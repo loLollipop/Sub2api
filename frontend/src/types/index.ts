@@ -1745,7 +1745,6 @@ export interface UsageLog {
   id: number
   user_id: number
   api_key_id: number
-  account_id: number | null
   request_id: string
   model: string
   service_tier?: string | null
@@ -1820,6 +1819,7 @@ export interface UsageLogAccountSummary {
 }
 
 export interface AdminUsageLog extends UsageLog {
+  account_id: number | null
   user_summary?: Pick<User, 'id' | 'email'> & { username?: string; deleted_at?: string | null }
   api_key_summary?: Pick<ApiKey, 'id' | 'name'>
   group_summary?: Pick<Group, 'id' | 'name'>

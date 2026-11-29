@@ -21,6 +21,18 @@ func TestCustomForwardedForUsesTrustedChain(t *testing.T) {
 	require.Equal(t, "198.51.100.7", GetClientIP(c))
 }
 
+func TestLegacyForwardedForUsesAllHeaderValues(t *testing.T) {
+	for _, headers := range [][]string{nil, {"X-Forwarded-For"}} {
+		c, _ := gin.CreateTestContext(httptest.NewRecorder())
+		c.Request = httptest.NewRequest("GET", "/", nil)
+		c.Request.RemoteAddr = "10.0.0.5:12345"
+		c.Request.Header.Add("X-Forwarded-For", "203.0.113.9")
+		c.Request.Header.Add("X-Forwarded-For", "198.51.100.7, 10.0.0.6")
+		SetForwardedIPSettings(c, true, headers, []string{"10.0.0.0/8"})
+		require.Equal(t, "198.51.100.7", GetSecurityClientIP(c, true))
+	}
+}
+
 func TestGetTrustedClientIPUsesGinClientIP(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 

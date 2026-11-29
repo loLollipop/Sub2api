@@ -24,9 +24,10 @@ import (
 )
 
 type OpsWSProxyConfig struct {
-	TrustProxy     bool
-	TrustedProxies []netip.Prefix
-	OriginPolicy   string
+	TrustProxy             bool
+	TrustedProxies         []netip.Prefix
+	OriginPolicy           string
+	TrustedProxiesExplicit bool
 }
 
 const (
@@ -315,7 +316,7 @@ func closeWS(conn *websocket.Conn, code int, reason string) {
 // QPSWSHandler handles realtime QPS push via WebSocket.
 // GET /api/v1/admin/ops/ws/qps
 func (h *OpsHandler) QPSWSHandler(c *gin.Context) {
-	clientIP := requestClientIP(c.Request)
+	clientIP := opsWSClientIP(c)
 
 	if h == nil || h.opsService == nil {
 		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "ops service not initialized"})
@@ -612,14 +613,18 @@ func requestClientIP(r *http.Request) string {
 
 	trustProxyHeaders := shouldTrustOpsWSProxyHeaders(r)
 	if trustProxyHeaders {
-		xff := strings.TrimSpace(r.Header.Get("X-Forwarded-For"))
+		xff := strings.TrimSpace(strings.Join(r.Header.Values("X-Forwarded-For"), ","))
 		if xff != "" {
-			// Use the left-most entry (original client). If multiple proxies add values, they are comma-separated.
-			xff = strings.TrimSpace(strings.Split(xff, ",")[0])
-			xff = strings.TrimPrefix(xff, "[")
-			xff = strings.TrimSuffix(xff, "]")
-			if addr, err := netip.ParseAddr(xff); err == nil && addr.IsValid() {
-				return addr.Unmap().String()
+			parts := strings.Split(xff, ",")
+			for i := len(parts) - 1; i >= 0; i-- {
+				addr, err := netip.ParseAddr(strings.Trim(strings.TrimSpace(parts[i]), "[]"))
+				if err != nil {
+					break
+				}
+				addr = addr.Unmap()
+				if !isAddrInTrustedProxies(addr, opsWSProxyConfig.TrustedProxies) {
+					return addr.String()
+				}
 			}
 		}
 	}
@@ -628,6 +633,16 @@ func requestClientIP(r *http.Request) string {
 		return peer.String()
 	}
 	return ""
+}
+
+func opsWSClientIP(c *gin.Context) string {
+	if c == nil || c.Request == nil {
+		return ""
+	}
+	if !opsWSProxyConfig.TrustProxy || opsWSProxyConfig.TrustedProxiesExplicit {
+		return requestClientIP(c.Request)
+	}
+	return servermiddleware.SecurityClientIP(c)
 }
 
 func isAddrInTrustedProxies(addr netip.Addr, trusted []netip.Prefix) bool {
@@ -666,6 +681,7 @@ func loadOpsWSProxyConfigFromEnv() OpsWSProxyConfig {
 			logger.LegacyPrintf("handler.admin.ops_ws", "[OpsWS] invalid %s entries ignored: %s", envOpsWSTrustedProxies, strings.Join(invalid, ", "))
 		}
 		cfg.TrustedProxies = prefixes
+		cfg.TrustedProxiesExplicit = true
 	}
 
 	if v := strings.TrimSpace(os.Getenv(envOpsWSOriginPolicy)); v != "" {

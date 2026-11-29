@@ -1208,7 +1208,7 @@ func (s *GeminiMessagesCompatService) Forward(ctx context.Context, c *gin.Contex
 				claudeResp, usageObj2 := convertGeminiToClaudeMessage(collected, originalModel, collectedBytes, false)
 				c.JSON(http.StatusOK, claudeResp)
 				usage = usageObj2
-				if usageObj != nil && (usageObj.InputTokens > 0 || usageObj.OutputTokens > 0) {
+				if usageObj != nil {
 					usage = usageObj
 				}
 			}
@@ -2703,6 +2703,7 @@ func collectGeminiSSEObserved(cfg *config.Config, body io.Reader, isOAuth bool, 
 
 	var last map[string]any
 	var lastWithParts map[string]any
+	var lastUsageMetadata any
 	var collectedTextParts []string // Collect all text parts for aggregation
 	usage := &ClaudeUsage{}
 	stats := geminiSSECollectStats{fallback: &geminiSSEFallbackBody{}}
@@ -2745,6 +2746,15 @@ func collectGeminiSSEObserved(cfg *config.Config, body io.Reader, isOAuth bool, 
 						last = parsed
 						if u := extractGeminiUsage(rawBytes); u != nil {
 							usage = u
+							lastUsageMetadata = parsed["usageMetadata"]
+						}
+						// Keep the response body and billing on the same latest measured
+						// counters even when the final usage frame contains no content.
+						if lastUsageMetadata != nil {
+							parsed["usageMetadata"] = lastUsageMetadata
+							if lastWithParts != nil {
+								lastWithParts["usageMetadata"] = lastUsageMetadata
+							}
 						}
 						if parts := extractGeminiParts(parsed); len(parts) > 0 {
 							lastWithParts = parsed
@@ -3275,35 +3285,40 @@ func isValidBase64(data string) bool {
 
 func extractGeminiUsage(data []byte) *ClaudeUsage {
 	usage := gjson.GetBytes(data, "usageMetadata")
-	if !usage.Exists() {
+	if !usage.IsObject() {
 		return nil
 	}
-	prompt := int(usage.Get("promptTokenCount").Int())
-	cand := int(usage.Get("candidatesTokenCount").Int())
-	cached := int(usage.Get("cachedContentTokenCount").Int())
-	thoughts := int(usage.Get("thoughtsTokenCount").Int())
+	prompt := usage.Get("promptTokenCount")
+	cand := usage.Get("candidatesTokenCount")
+	cached := usage.Get("cachedContentTokenCount")
+	thoughts := usage.Get("thoughtsTokenCount")
 
 	// 从 candidatesTokensDetails 提取 IMAGE 模态 token 数
-	imageTokens := 0
+	var imageTokens gjson.Result
 	candidateDetails := usage.Get("candidatesTokensDetails")
 	if candidateDetails.Exists() {
 		candidateDetails.ForEach(func(_, detail gjson.Result) bool {
 			if detail.Get("modality").String() == "IMAGE" {
-				imageTokens = int(detail.Get("tokenCount").Int())
+				imageTokens = detail.Get("tokenCount")
 				return false
 			}
 			return true
 		})
 	}
 
+	// Missing or null counters are placeholders; explicit zero is real usage.
+	if prompt.Type == gjson.Null && cand.Type == gjson.Null && cached.Type == gjson.Null &&
+		thoughts.Type == gjson.Null && imageTokens.Type == gjson.Null {
+		return nil
+	}
 	// 注意：Gemini 的 promptTokenCount 包含 cachedContentTokenCount，
 	// 但 Claude 的 input_tokens 不包含 cache_read_input_tokens，需要减去。
 	// prompt 被拦截时上游可能只报 cachedContentTokenCount，差值下限为 0。
 	return &ClaudeUsage{
-		InputTokens:          max(prompt-cached, 0),
-		OutputTokens:         cand + thoughts,
-		CacheReadInputTokens: cached,
-		ImageOutputTokens:    imageTokens,
+		InputTokens:          max(int(prompt.Int()-cached.Int()), 0),
+		OutputTokens:         int(cand.Int() + thoughts.Int()),
+		CacheReadInputTokens: int(cached.Int()),
+		ImageOutputTokens:    int(imageTokens.Int()),
 	}
 }
 

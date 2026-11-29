@@ -13,19 +13,21 @@
     "v0.2.22": "b0fa9f3e6eeab1968a53e1289b69daa4bb40ca2b",
     "v0.2.23": "5af9afb588c4b014b3df9db7d4073af1f8ae01b6",
     "v0.2.24": "5c2982a81b46e2142d0143d2f83c1ce9c4da1d24",
-    "v0.2.25": "348997267d756eab5729bb6b78a275a15d18796a"
+    "v0.2.25": "348997267d756eab5729bb6b78a275a15d18796a",
+    "v0.2.26": "9494105c7e350937a61bd78b3f913a5a10867f58"
   },
-  "latest_reviewed_main_commit": "348997267d756eab5729bb6b78a275a15d18796a",
+  "latest_reviewed_main_commit": "9494105c7e350937a61bd78b3f913a5a10867f58",
   "monitoring_policy": "official-releases-only; ignore draft, prerelease and unreleased branch commits",
-  "reviewed_release_tag": "v0.2.25",
-  "reviewed_release_commit": "348997267d756eab5729bb6b78a275a15d18796a",
+  "reviewed_release_tag": "v0.2.26",
+  "reviewed_release_commit": "9494105c7e350937a61bd78b3f913a5a10867f58",
   "checkpoint_meaning": "Selectively reviewed/backported source history, not a complete merge of the upstream release.",
   "base_commit": "60afb8d325785f37f0a09df02b5b21ad9ddf2960",
   "selection_policy": "selective-behavior-backport-with-regression-tests",
   "cumulative_sync": {
     "status": "selective_sync_recorded_with_resolved_historical_deferrals_and_explicit_remaining_scope",
-    "source_head": "348997267d756eab5729bb6b78a275a15d18796a",
+    "source_head": "9494105c7e350937a61bd78b3f913a5a10867f58",
     "implemented_with_local_regression": [
+      "Formal v0.2.26 selected slices: URL images/moderation, Responses length/tool-call/object-arguments fixes, Gemini metadata/wire accounting and AI Studio signatures, quota refresh/labels, OAuth verification, final retry reset and both Claude bridge usage header sampling. See maintenance/notes/upstream-sync-20261129-dual.md and complete per-commit selection ledger; explicit deferrals remain.",
       "Formal v0.2.25 selected deterministic passthrough errors/rules, Unicode-safe bounded error metadata and compact terminal codes. Account metadata/header identity features deferred. See maintenance/notes/upstream-sync-20261124-dual-canvas.md",
       "Formal v0.2.24 selective OAuth rotation CAS, ToolSearch/buffered output, Gemini/AG retry+quota,408/403,image-SSE,stop/Kimi,compactionTTL,conditional test sampling and account snapshot invalidation; selected slices only. See maintenance/notes/upstream-sync-20261123-dual.md",
       "Formal v0.2.23: GPT-6.1 Terra/GPT-6.2 Sol/Astra, Ultra Fast entitlements/pricing, OpenAI/Anthropic cache usage and TTL, bounded stream/schema/tool fixes, retention/dedup/privacy and UI adaptations; see maintenance/notes/upstream-sync-20261118-v0223.md and the complete path/commit ledger.",
@@ -186,13 +188,13 @@
     "2026-11-07: retain real terminal usage rather than disconnect truncation/estimation or 95% cache charging. HTTP request memory budgets are now fully adapted in this sync. Unrelated transport timeout/session-cache/background-worker redesign from457602c8f remains excluded."
   ],
   "observed_delta_review": {
-    "from_commit": "10ba8f9b4dc2e6023d4a9879ab77b21841babd10",
-    "to_commit": "b0fa9f3e6eeab1968a53e1289b69daa4bb40ca2b",
-    "status": "formal_v0222_selective_backport",
-    "scope": "Login identity nil handling; schema strict=false; mid-conversation system->developer; sealed function content; raw Gemini response_format/OAuth schema bytes; Antigravity items/type consistency; raw-cased count_tokens headers; client metadata.user_id; additional_tools declaration IDs; parent Codex prompt-cache namespace; HTML no-store/nonce; atomic group multiplier/RPM sync with last-entry wins and post-commit revisions.",
-    "review_depth": "Complete path/commit inventory and module-level selection; selected fixes and named incompatibilities received code-level review. Deferred runtime code was not all line-by-line audited.",
-    "observed_main_not_imported": "69d2fae91318359e4e25c0171eaf70364dad3629",
-    "evidence": "maintenance/notes/upstream-sync-20261118.md"
+    "from_commit": "348997267d756eab5729bb6b78a275a15d18796a",
+    "to_commit": "9494105c7e350937a61bd78b3f913a5a10867f58",
+    "status": "formal_v0226_selective_backport",
+    "scope": "URL images/moderation, Responses length/tool-call/object-arguments fixes, Gemini metadata/wire accounting and AI Studio signatures, quota refresh/labels, OAuth verification, final retry reset and both Claude bridge usage header sampling.",
+    "review_depth": "Complete commit/path inventory; selected implementations/callers/tests reviewed. Deferred groups are not claimed line-by-line audited. A checkpoint is not a complete merge.",
+    "evidence": "maintenance/notes/upstream-sync-20261129-dual.md",
+    "selection_ledger": "maintenance/notes/original-selection-ledger-20261129-v0226.json"
   },
   "sync_20261022": {
     "evidence": "maintenance/notes/upstream-sync-20261022.md",
@@ -354,7 +356,7 @@
     },
     "source_inventory": ".artifacts/dual-sync-20261118/original-selection-ledger.json"
   },
-  "latest_observed_main_commit": "81ce8356d9a289411987bdefeddc9710340d6d52",
+  "latest_observed_main_commit": "f53641e53c8da5efd959595c1eac696bdc0a3a57",
   "sync_20261118_v0223": {
     "evidence": "maintenance/notes/upstream-sync-20261118-v0223.md",
     "source_inventory": "maintenance/notes/original-selection-ledger-20261118-v0223.json",
@@ -602,5 +604,31 @@
     "release_status": "local_worktree_only",
     "prior_canvas_exclusion_superseded": true,
     "observed_main_not_imported": "0f6671457132425d1b84f3d80536b53e02942424"
+  },
+  "dual_sync_20261129": {
+    "baseline_head": "c5a9493ac79317788153472be25c00a2bf1006bf",
+    "from_release": "v0.2.25",
+    "to_release": "v0.2.26",
+    "source_commit": "9494105c7e350937a61bd78b3f913a5a10867f58",
+    "source_commits": 78,
+    "source_paths": 201,
+    "note": "maintenance/notes/upstream-sync-20261129-dual.md",
+    "ledger": "maintenance/notes/original-selection-ledger-20261129-v0226.json",
+    "personal_version": "2.1.76",
+    "publication": "User subsequently authorized GitHub submission and deployment as personal v2.1.77. Final PR/CI, immutable archive/GHCR identity, backup/isolated restore and production acceptance are recorded separately in development/diagnostics/sub2api-release-v2177-20261129/; synchronization-time evidence remains unchanged.",
+    "verification": {
+      "status": "passed_with_explicit_integration_limits",
+      "evidence": "development/diagnostics/sub2api-dual-sync-20261129/final-acceptance.json",
+      "backend_unique_top_level": 918,
+      "backend_unique_tests_and_subtests": 1940,
+      "frontend_unique_tests": 381,
+      "frontend_unique_test_files": 21,
+      "browser_checks": 3,
+      "frontend_production_build": "passed",
+      "backend_affected_packages_lint": "passed_complete_scope_including_tests",
+      "linux_amd64_embed_build": "passed",
+      "real_postgresql_integration": false,
+      "real_redis_integration": false
+    }
   }
 }

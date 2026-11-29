@@ -90,7 +90,7 @@ export function createFixtures(now = new Date()) {
       const cost = inputCost + outputCost + cacheReadCost + cacheCreationCost
       const stream = j % 4 !== 0
       usage.push({
-        id: usage.length + 1, user_id: user.id, api_key_id: key.id, account_id: null,
+        id: usage.length + 1, user_id: user.id, api_key_id: key.id,
         request_id: `demo-request-${day}-${j}`, model: models[group.id - 1],
         inbound_endpoint: group.platform === 'anthropic' ? '/v1/messages' : '/v1/responses',
         upstream_endpoint: null, group_id: group.id, subscription_id: null,

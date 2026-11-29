@@ -1,11 +1,16 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"image"
+	_ "image/gif"
+	_ "image/jpeg"
+	_ "image/png"
 	"io"
 	"mime"
 	"net"
@@ -18,9 +23,14 @@ import (
 	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/util/urlvalidator"
+	_ "golang.org/x/image/webp"
 )
 
-const defaultImageMaxDownloadBytes int64 = 32 << 20 // 32 MiB
+const (
+	defaultImageMaxDownloadBytes int64 = 32 << 20 // 32 MiB
+	maxUploadedImageDimension          = 16384
+	maxUploadedImagePixels       int64 = 64 * 1024 * 1024
+)
 
 // ImageStorage 把图片字节写入对象存储并返回可访问 URL。
 //
@@ -170,7 +180,24 @@ func isBlockedImageDownloadHost(host string) bool {
 	if ip := net.ParseIP(stripIPv6Zone(host)); ip != nil {
 		return strings.Contains(host, "%") || !urlvalidator.IsPublicNetIP(ip)
 	}
-	return false
+	// Proxy URL parsers may interpret numeric, shortened, octal or hexadecimal
+	// IPv4 spellings differently from Go's strict IP parser.
+	legacyIPv4 := true
+	for _, part := range strings.Split(host, ".") {
+		base := 10
+		if strings.HasPrefix(part, "0x") {
+			base, part = 16, part[2:]
+		}
+		if part == "" {
+			legacyIPv4 = false
+			break
+		}
+		if _, err := strconv.ParseUint(part, base, 64); err != nil {
+			legacyIPv4 = false
+			break
+		}
+	}
+	return legacyIPv4
 }
 
 // The proxy resolves its own destination. Local DNS validation is an additional
@@ -260,11 +287,16 @@ func (u *ImageResultUploader) fetchImageBytes(ctx context.Context, item map[stri
 		var b64 string
 		if err := json.Unmarshal(raw, &b64); err == nil {
 			if b64 = strings.TrimSpace(b64); b64 != "" {
-				data, err := base64.StdEncoding.DecodeString(b64)
+				decoder := base64.NewDecoder(base64.StdEncoding, strings.NewReader(b64))
+				data, err := io.ReadAll(io.LimitReader(decoder, u.maxDownloadBytes+1))
 				if err != nil {
 					return nil, "", fmt.Errorf("decode b64_json: %w", err)
 				}
-				return data, detectImageContentType(data), nil
+				if int64(len(data)) > u.maxDownloadBytes {
+					return nil, "", fmt.Errorf("decoded b64_json exceeds %d bytes", u.maxDownloadBytes)
+				}
+				contentType, err := validateImageBytes(data)
+				return data, contentType, err
 			}
 		}
 	}
@@ -315,6 +347,9 @@ func (u *ImageResultUploader) decodeImageDataURL(rawURL string) ([]byte, string,
 	if !strings.HasPrefix(declaredType, "image/") {
 		return nil, "", fmt.Errorf("decode image data URL: media type %q is not an image", declaredType)
 	}
+	if !isAllowedDeclaredImageType(declaredType) {
+		return nil, "", fmt.Errorf("decode image data URL: unsupported image media type %q", declaredType)
+	}
 
 	limit := u.maxDownloadBytes
 	if limit <= 0 {
@@ -329,11 +364,8 @@ func (u *ImageResultUploader) decodeImageDataURL(rawURL string) ([]byte, string,
 		return nil, "", fmt.Errorf("decoded image data URL exceeds %d bytes", limit)
 	}
 
-	contentType := detectedImageContentType(data)
-	if contentType == "" {
-		contentType = declaredType
-	}
-	return data, contentType, nil
+	contentType, err := validateImageBytes(data)
+	return data, contentType, err
 }
 
 func (u *ImageResultUploader) download(ctx context.Context, rawURL string) ([]byte, string, error) {
@@ -360,33 +392,50 @@ func (u *ImageResultUploader) download(ctx context.Context, rawURL string) ([]by
 	if int64(len(data)) > limit {
 		return nil, "", fmt.Errorf("downloaded image exceeds %d bytes", limit)
 	}
-	contentType := strings.ToLower(strings.TrimSpace(strings.Split(resp.Header.Get("Content-Type"), ";")[0]))
-	if !strings.HasPrefix(contentType, "image/") {
-		// 声明与嗅探都不是图片时拒绝，避免把任意响应体（内部接口的 JSON/HTML 等）转存给租户。
-		if contentType = detectedImageContentType(data); contentType == "" {
-			return nil, "", errors.New("download image: content is not an image")
-		}
-	}
-	return data, contentType, nil
+	contentType, err := validateImageBytes(data)
+	return data, contentType, err
 }
 
 func (u *ImageResultUploader) buildKey(taskID string, index int, contentType string) string {
 	return u.prefix + taskID + "-" + strconv.Itoa(index) + extensionForContentType(contentType)
 }
 
-func detectImageContentType(data []byte) string {
-	if ct := detectedImageContentType(data); ct != "" {
-		return ct
-	}
-	return "image/png"
-}
-
 func detectedImageContentType(data []byte) string {
-	ct := strings.TrimSpace(strings.Split(http.DetectContentType(data), ";")[0])
-	if strings.HasPrefix(ct, "image/") {
+	ct := strings.ToLower(strings.TrimSpace(strings.Split(http.DetectContentType(data), ";")[0]))
+	if isAllowedDeclaredImageType(ct) {
 		return ct
 	}
 	return ""
+}
+
+func isAllowedDeclaredImageType(contentType string) bool {
+	switch contentType {
+	case "image/png", "image/jpeg", "image/webp", "image/gif":
+		return true
+	default:
+		return false
+	}
+}
+
+// Validate dimensions before full decoding so compressed image bombs cannot
+// allocate an unbounded bitmap. MIME declarations alone do not validate bytes.
+func validateImageBytes(data []byte) (string, error) {
+	contentType := detectedImageContentType(data)
+	if contentType == "" {
+		return "", errors.New("content is not an image or uses an unsupported format")
+	}
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 {
+		return "", errors.New("invalid or undecodable image payload")
+	}
+	if cfg.Width > maxUploadedImageDimension || cfg.Height > maxUploadedImageDimension || int64(cfg.Width)*int64(cfg.Height) > maxUploadedImagePixels {
+		return "", fmt.Errorf("image dimensions %dx%d exceed allowed bounds", cfg.Width, cfg.Height)
+	}
+	decoded, decodedFormat, err := image.Decode(bytes.NewReader(data))
+	if err != nil || decoded == nil || decodedFormat != format || decoded.Bounds().Empty() {
+		return "", errors.New("invalid or undecodable image payload")
+	}
+	return contentType, nil
 }
 
 func extensionForContentType(ct string) string {

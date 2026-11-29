@@ -70,12 +70,13 @@ export const buildGrokUsageRefreshKey = (account: Pick<Account, 'platform' | 'ex
   ].join('|')
 }
 
-export const buildAccountUsageRefreshKey = (account: Pick<Account, 'id' | 'platform' | 'type' | 'updated_at' | 'last_used_at' | 'rate_limit_reset_at' | 'session_window_start' | 'session_window_end' | 'session_window_status' | 'extra'>): string => {
+export const buildAccountUsageRefreshKey = (account: Pick<Account, 'id' | 'platform' | 'type' | 'updated_at' | 'last_used_at' | 'rate_limit_reset_at' | 'session_window_start' | 'session_window_end' | 'session_window_status' | 'extra'> & Partial<Pick<Account, 'credentials'>>): string => {
   if (account.platform === 'openai') return buildOpenAIUsageRefreshKey(account)
 
   const isClaude = account.platform === 'anthropic' && (account.type === 'oauth' || account.type === 'setup-token')
   if (!isClaude && account.platform !== 'gemini') return ''
 
+  const credentials = account.credentials ?? {}
   const extra = account.extra ?? {}
   return serializeSnapshotRefreshValue([
     account.id,
@@ -92,6 +93,11 @@ export const buildAccountUsageRefreshKey = (account: Pick<Account, 'id' | 'platf
       extra.passive_usage_7d_reset ?? null,
       extra.passive_usage_7d_oi_utilization ?? null,
       extra.passive_usage_7d_oi_reset ?? null
-    ] : [])
+    ] : [
+      credentials.oauth_type ?? null,
+      credentials.project_id ?? null,
+      credentials.tier_id ?? null,
+      credentials.base_url ?? null
+    ])
   ])
 }

@@ -1,0 +1,5068 @@
+{
+  "source": "kiss-kedaya/sub2api",
+  "from_release": "v2.4.5",
+  "from_commit": "1e242d7a64c02d93f4f0c68023a436b99c3e8c16",
+  "to_release": "v2.4.11",
+  "to_commit": "7ccf32091154c40f032a18261aa63b7c8b48d4aa",
+  "source_commit_count": 26,
+  "source_changed_path_count": 508,
+  "review_depth": "Complete commit/path inventory; selected implementations/callers/tests reviewed. Deferred groups are not claimed line-by-line audited. A checkpoint is not a complete merge.",
+  "commits": [
+    {
+      "commit": "19a66d9575aae9446e2b998f0e3fad73502e4284",
+      "subject": "chore: sync VERSION to 2.4.5 [skip ci]",
+      "paths": [
+        "backend/cmd/server/VERSION"
+      ],
+      "decision": "metadata_only",
+      "reason": "Record source release/test/toolchain history only; preserve personal VERSION 2.1.76, dependencies and existing regression fixtures."
+    },
+    {
+      "commit": "30b141af500e0e728ee73b3f0dcd865769d1909f",
+      "subject": "perf(gateway): zero-alloc incomplete-input estimator and hot-path gjson/bytes/SSE trims (#727)",
+      "paths": [
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/handler/openai_ws_client_gone_test.go",
+        "backend/internal/pkg/ipnotice/request.go",
+        "backend/internal/service/content_moderation_input.go",
+        "backend/internal/service/grok_p2_test.go",
+        "backend/internal/service/incomplete_request_sanitize.go",
+        "backend/internal/service/incomplete_request_sanitize_test.go",
+        "backend/internal/service/incomplete_request_usage.go",
+        "backend/internal/service/incomplete_request_usage_test.go",
+        "backend/internal/service/openai_compact_body_signal.go",
+        "backend/internal/service/openai_gateway_chat_completions_raw.go",
+        "backend/internal/service/openai_gateway_forward.go",
+        "backend/internal/service/openai_gateway_grok_cache.go",
+        "backend/internal/service/openai_gateway_request_body.go",
+        "backend/internal/service/openai_gateway_response_handling.go",
+        "backend/internal/service/openai_gateway_scheduling.go",
+        "backend/internal/service/openai_raw_stream_truncation.go",
+        "backend/internal/service/openai_responses_lite_tools.go",
+        "backend/internal/service/openai_ws_execution_scope.go"
+      ],
+      "decision": "deferred",
+      "reason": "Estimator and gjson/bytes/SSE hot-path changes require equivalence and allocation benchmarks against local native routing and request-body contracts."
+    },
+    {
+      "commit": "f644ce6812a4624e29c678314b379b16431f2921",
+      "subject": "chore: sync VERSION to 2.4.6 [skip ci]",
+      "paths": [
+        "backend/cmd/server/VERSION"
+      ],
+      "decision": "metadata_only",
+      "reason": "Record source release/test/toolchain history only; preserve personal VERSION 2.1.76, dependencies and existing regression fixtures."
+    },
+    {
+      "commit": "1ce5386c8dbcf5971866709de6d8cbe75eb3da4e",
+      "subject": "fix(gateway): preserve Kimi tool_call_id history, Anthropic 401/msg_ IDs, and 400001 errors (#728)",
+      "paths": [
+        "backend/cmd/cleanup-ingress-reject-logs/main.go",
+        "backend/cmd/cleanup-ingress-reject-logs/main_test.go",
+        "backend/internal/handler/openai_chat_completions.go",
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/handler/ops_error_logger.go",
+        "backend/internal/handler/ops_error_logger_test.go",
+        "backend/internal/pkg/apicompat/chatcompletions_anthropic_bridge.go",
+        "backend/internal/pkg/apicompat/chatcompletions_anthropic_bridge_test.go",
+        "backend/internal/server/middleware/api_key_auth.go",
+        "backend/internal/server/middleware/api_key_auth_test.go",
+        "backend/internal/server/middleware/middleware.go",
+        "backend/internal/service/cn_providers_test.go",
+        "backend/internal/service/deepseek_callid_scope_test.go",
+        "backend/internal/service/openai_body_rewrite_probe_test.go",
+        "backend/internal/service/openai_gateway_cc_pipeline.go",
+        "backend/internal/service/openai_gateway_chat_completions_raw_test.go",
+        "backend/internal/service/openai_gateway_messages_anthropic_native.go",
+        "backend/internal/service/openai_gateway_messages_anthropic_native_test.go",
+        "backend/internal/service/openai_gateway_request_body.go",
+        "backend/internal/service/track1_body_pipeline_equiv_test.go",
+        "backend/internal/service/upstream_financial_error.go",
+        "backend/internal/service/upstream_financial_error_test.go"
+      ],
+      "decision": "partial_backport",
+      "reason": "Adopt Anthropic 401 authentication_error envelope and msg_ IDs. Preserve local provider-scoped call-ID rewriting, tool history and 400001 financial classification; do not import the entire Kimi/DeepSeek rewrite."
+    },
+    {
+      "commit": "75ff0c5d983b8a8f3165520e50f6fb648a45db84",
+      "subject": "fix(frontend): prevent docs sidebar password-manager autofill and restore usage table vertical wheel scrolling (#729)",
+      "paths": [
+        "frontend/src/components/admin/usage/InflightUsagePanel.vue",
+        "frontend/src/components/admin/usage/UsageFilters.vue",
+        "frontend/src/components/admin/usage/__tests__/UsageFilters.spec.ts",
+        "frontend/src/components/common/DataTable.vue",
+        "frontend/src/components/common/SearchInput.vue",
+        "frontend/src/components/common/__tests__/DataTable.spec.ts",
+        "frontend/src/components/common/__tests__/SearchInput.spec.ts",
+        "frontend/src/components/docs/AgentSetupGuide.vue",
+        "frontend/src/components/docs/DocsApiKeyBar.vue",
+        "frontend/src/components/docs/DocsSearchModal.vue",
+        "frontend/src/style.css",
+        "frontend/src/views/admin/GroupCacheTestView.vue",
+        "frontend/src/views/admin/GroupsView.vue",
+        "frontend/src/views/admin/ProxiesView.vue",
+        "frontend/src/views/admin/UsersView.vue",
+        "frontend/src/views/admin/ops/components/OpsSystemLogTable.vue",
+        "frontend/src/views/public/DocsView.vue",
+        "frontend/src/views/public/__tests__/DocsView.spec.ts",
+        "frontend/src/views/user/BatchImageGuideView.vue",
+        "frontend/src/views/user/UsageView.vue"
+      ],
+      "decision": "partial_backport",
+      "reason": "Adapt search autofill attributes and inflight usage vertical wheel chaining to the existing Vue interface. Local DataTable already permits vertical wheel propagation; do not import source documentation/theme framework."
+    },
+    {
+      "commit": "aca20f4714881507f1bac20bd79fc972b425ea7b",
+      "subject": "feat(monitor): group watch bell subscriptions & multi-channel alerts (#730)",
+      "paths": [
+        "backend/cmd/server/payment_runtime.go",
+        "backend/cmd/server/wire_gen.go",
+        "backend/internal/handler/group_watch_handler.go",
+        "backend/internal/handler/group_watch_handler_test.go",
+        "backend/internal/handler/handler.go",
+        "backend/internal/handler/wire.go",
+        "backend/internal/repository/group_watch_repo.go",
+        "backend/internal/repository/wire.go",
+        "backend/internal/server/routes/user.go",
+        "backend/internal/service/admin_group.go",
+        "backend/internal/service/admin_service.go",
+        "backend/internal/service/channel_monitor_v2_aggregator.go",
+        "backend/internal/service/group_watch_service.go",
+        "backend/internal/service/group_watch_service_test.go",
+        "backend/internal/service/notification_email_service.go",
+        "backend/internal/service/wire.go",
+        "backend/migrations/350_user_group_watch_subscriptions.sql",
+        "backend/migrations/user_group_watch_migration_test.go",
+        "frontend/dev/mock-api.ts",
+        "frontend/src/api/groupWatch.ts",
+        "frontend/src/api/index.ts",
+        "frontend/src/components/common/AnnouncementBell.vue",
+        "frontend/src/components/common/__tests__/AnnouncementBell.spec.ts",
+        "frontend/src/components/user/monitor/ChannelMonitorV3Card.vue",
+        "frontend/src/components/user/monitor/GroupWatchBellButton.vue",
+        "frontend/src/components/user/monitor/__tests__/GroupWatchBellButton.spec.ts",
+        "frontend/src/i18n/locales/en/channelMonitorV3.ts",
+        "frontend/src/i18n/locales/en/misc.ts",
+        "frontend/src/i18n/locales/zh/channelMonitorV3.ts",
+        "frontend/src/i18n/locales/zh/misc.ts",
+        "frontend/src/stores/announcements.ts",
+        "frontend/src/views/user/ChannelStatusV3View.vue",
+        "frontend/src/views/user/__tests__/ChannelStatusV3View.platformGroups.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Multi-channel monitoring subscriptions require absent subscription API/state and migration350 as one feature."
+    },
+    {
+      "commit": "407baf2f41591e6884cbd32ceffb0c5cffcd0f8a",
+      "subject": "chore: sync VERSION to 2.4.7 [skip ci]",
+      "paths": [
+        "backend/cmd/server/VERSION"
+      ],
+      "decision": "metadata_only",
+      "reason": "Record source release/test/toolchain history only; preserve personal VERSION 2.1.76, dependencies and existing regression fixtures."
+    },
+    {
+      "commit": "df53b39c9d74a5f01fa8f148ad5be44be342db9c",
+      "subject": "fix(subscription): support anchored 24h daily quota reset mode per group (#726) (#731)",
+      "paths": [
+        "backend/ent/group.go",
+        "backend/ent/group/group.go",
+        "backend/ent/group/where.go",
+        "backend/ent/group_create.go",
+        "backend/ent/group_update.go",
+        "backend/ent/migrate/schema.go",
+        "backend/ent/mutation.go",
+        "backend/ent/runtime/runtime.go",
+        "backend/ent/schema/group.go",
+        "backend/internal/domain/constants.go",
+        "backend/internal/handler/admin/group_handler.go",
+        "backend/internal/handler/admin/group_handler_daily_reset_mode_test.go",
+        "backend/internal/handler/admin/scoped_admin_subscription_response.go",
+        "backend/internal/handler/dto/mappers.go",
+        "backend/internal/handler/dto/subscription_daily_reset_test.go",
+        "backend/internal/handler/dto/types.go",
+        "backend/internal/handler/gateway_key_account.go",
+        "backend/internal/handler/gateway_key_account_test.go",
+        "backend/internal/repository/api_key_repo.go",
+        "backend/internal/repository/group_repo.go",
+        "backend/internal/repository/user_subscription_repo.go",
+        "backend/internal/repository/user_subscription_repo_list_unit_test.go",
+        "backend/internal/server/api_contract_test.go",
+        "backend/internal/server/middleware/api_key_auth.go",
+        "backend/internal/server/middleware/api_key_auth_google.go",
+        "backend/internal/service/admin_group.go",
+        "backend/internal/service/admin_group_duplicate.go",
+        "backend/internal/service/admin_group_duplicate_test.go",
+        "backend/internal/service/admin_service.go",
+        "backend/internal/service/api_key_auth_cache.go",
+        "backend/internal/service/api_key_auth_cache_impl.go",
+        "backend/internal/service/domain_constants.go",
+        "backend/internal/service/group.go",
+        "backend/internal/service/subscription_anchored_24h_test.go",
+        "backend/internal/service/subscription_monthly_window_test.go",
+        "backend/internal/service/subscription_service.go",
+        "backend/internal/service/user_subscription.go",
+        "backend/migrations/351_group_daily_reset_mode.sql",
+        "backend/migrations/group_daily_reset_mode_migration_test.go",
+        "frontend/dev/fixtures.ts",
+        "frontend/src/i18n/locales/en/admin/overview.ts",
+        "frontend/src/i18n/locales/zh/admin/overview.ts",
+        "frontend/src/types/index.ts",
+        "frontend/src/utils/__tests__/subscriptionQuota.spec.ts",
+        "frontend/src/utils/subscriptionQuota.ts",
+        "frontend/src/views/admin/GroupsView.vue",
+        "frontend/src/views/admin/SubscriptionsView.vue",
+        "frontend/src/views/admin/__tests__/GroupsView.dailyResetMode.spec.ts",
+        "frontend/src/views/admin/__tests__/SubscriptionsView.dailyResetDisplay.spec.ts",
+        "frontend/src/views/user/SubscriptionsView.vue",
+        "frontend/src/views/user/__tests__/SubscriptionsView.dailyResetDisplay.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Anchored daily quota reset introduces subscription schema/migration351 and changes quota accounting; preserve existing local reset contract."
+    },
+    {
+      "commit": "d0e02953cdbe535dab178fcaae1daf6091b4fc22",
+      "subject": "fix(security): harden backup restore SQL lexer, image storage SSRF/SVG, and outbound HTTP clients (#732)",
+      "paths": [
+        "backend/internal/cryptopay/config.go",
+        "backend/internal/cryptopay/config_test.go",
+        "backend/internal/cryptopay/deposit_info_test.go",
+        "backend/internal/cryptopay/explorer/txlist.go",
+        "backend/internal/cryptopay/explorer/txlist_test.go",
+        "backend/internal/cryptopay/nativeprice/provider.go",
+        "backend/internal/cryptopay/nativeprice/provider_test.go",
+        "backend/internal/cryptopay/notify/notify.go",
+        "backend/internal/cryptopay/notify/notify_test.go",
+        "backend/internal/cryptopay/sweep_destination.go",
+        "backend/internal/repository/backup_pg_dumper.go",
+        "backend/internal/repository/backup_pg_dumper_test.go",
+        "backend/internal/service/backup_service.go",
+        "backend/internal/service/backup_service_test.go",
+        "backend/internal/service/image_storage.go",
+        "backend/internal/service/image_storage_settings.go",
+        "backend/internal/service/image_storage_settings_test.go",
+        "backend/internal/service/image_storage_test.go",
+        "backend/internal/service/upstream_billing_probe.go",
+        "backend/internal/service/upstream_billing_probe_test.go",
+        "backend/internal/service/upstream_channel_captcha.go",
+        "backend/internal/service/upstream_channel_captcha_test.go",
+        "backend/internal/service/upstream_channel_service.go"
+      ],
+      "decision": "partial_backport",
+      "reason": "Adopt SQL restore lexer plus cancel/kill-before-EOF; preserve local dump lock and encrypted/schema backup service. Adopt bounded actual bitmap decoding and reject SVG/noncanonical numeric IPv4 in image upload/download. Object-store endpoint settings, moderation credential-origin binding, billing probes and other outbound clients remain deferred pending shared safe-dial/proxy/private-endpoint compatibility; retired crypto and absent managed-channel/captcha modules are excluded. This is not complete outbound HTTP hardening."
+    },
+    {
+      "commit": "196a9d039bc74c0a233a0ed236657f0d7f596860",
+      "subject": "fix(security): harden affiliate reversal, provisional revoke, admin step-up, monitor privacy and ops WS IP (#733)",
+      "paths": [
+        "backend/cmd/server/wire_gen.go",
+        "backend/internal/handler/admin/ops_ws_handler.go",
+        "backend/internal/handler/admin/ops_ws_handler_test.go",
+        "backend/internal/handler/channel_monitor_user_handler.go",
+        "backend/internal/handler/channel_monitor_user_handler_test.go",
+        "backend/internal/handler/channel_monitor_v2_handler.go",
+        "backend/internal/handler/channel_monitor_v2_handler_test.go",
+        "backend/internal/handler/openai_gateway_handler_test.go",
+        "backend/internal/pkg/adminroutepolicy/policy.go",
+        "backend/internal/pkg/adminroutepolicy/policy_test.go",
+        "backend/internal/repository/affiliate_repo.go",
+        "backend/internal/repository/affiliate_repo_integration_test.go",
+        "backend/internal/repository/affiliate_repo_test.go",
+        "backend/internal/repository/group_quality_events_repo_test.go",
+        "backend/internal/securityaudit/prompt_config_store.go",
+        "backend/internal/securityaudit/prompt_config_test.go",
+        "backend/internal/securityaudit/prompt_outbound_convergence_test.go",
+        "backend/internal/securityaudit/prompt_outbound_security.go",
+        "backend/internal/securityaudit/prompt_outbound_security_test.go",
+        "backend/internal/securityaudit/prompt_service.go",
+        "backend/internal/server/routes/admin_step_up_routes_test.go",
+        "backend/internal/service/affiliate_service.go",
+        "backend/internal/service/affiliate_service_test.go",
+        "backend/internal/service/channel_monitor_aggregator.go",
+        "backend/internal/service/channel_monitor_endpoint_test.go",
+        "backend/internal/service/channel_monitor_service.go",
+        "backend/internal/service/content_moderation.go",
+        "backend/internal/service/content_moderation_engines.go",
+        "backend/internal/service/content_moderation_engines_test.go",
+        "backend/internal/service/group_quality_chanshui_summary.go",
+        "backend/internal/service/group_quality_check_port.go",
+        "backend/internal/service/group_quality_privacy_test.go",
+        "backend/internal/service/payment_provisional_revoke.go",
+        "backend/internal/service/payment_provisional_revoke_test.go",
+        "frontend/src/api/channelMonitorV2.ts",
+        "frontend/src/components/user/monitor/__tests__/ChannelMonitorV3QualityHistory.spec.ts"
+      ],
+      "decision": "partial_backport",
+      "reason": "Adapt Ops WebSocket trusted-proxy chain right-to-left, repeated XFF headers and malformed-hop peer fallback, including shared default IP parser. Existing Origin/Host checks remain. Affiliate/provisional accounting and monitor/admin observer changes require separate local transaction, cache and authorization review."
+    },
+    {
+      "commit": "d6c3371c52ff06aebca57a13fccedfa216aa652d",
+      "subject": "fix(security): harden OAuth 2FA/Passkey, bind revocation, OIDC SSRF, uak_ scope & expired keys (#734)",
+      "paths": [
+        "backend/internal/handler/admin/setting_handler_auth_source_defaults_test.go",
+        "backend/internal/handler/admin/setting_handler_update.go",
+        "backend/internal/handler/api_key_verification_handler.go",
+        "backend/internal/handler/auth_dingtalk_oauth.go",
+        "backend/internal/handler/auth_email_oauth.go",
+        "backend/internal/handler/auth_handler.go",
+        "backend/internal/handler/auth_linuxdo_oauth.go",
+        "backend/internal/handler/auth_linuxdo_oauth_test.go",
+        "backend/internal/handler/auth_oauth_pending_flow.go",
+        "backend/internal/handler/auth_oauth_pending_flow_test.go",
+        "backend/internal/handler/auth_oidc_oauth.go",
+        "backend/internal/handler/auth_oidc_oauth_test.go",
+        "backend/internal/handler/auth_security_track1_test.go",
+        "backend/internal/handler/auth_wechat_oauth.go",
+        "backend/internal/handler/gateway_key_account.go",
+        "backend/internal/handler/gateway_key_account_test.go",
+        "backend/internal/handler/gateway_key_info.go",
+        "backend/internal/handler/gateway_key_info_test.go",
+        "backend/internal/handler/personal_api_key_handler_test.go",
+        "backend/internal/handler/totp_handler.go",
+        "backend/internal/handler/user_handler.go",
+        "backend/internal/server/middleware/api_key_auth.go",
+        "backend/internal/server/middleware/api_key_auth_google.go",
+        "backend/internal/server/middleware/api_key_auth_google_test.go",
+        "backend/internal/server/middleware/api_key_auth_test.go",
+        "backend/internal/server/middleware/key_info_rate_limit.go",
+        "backend/internal/server/middleware/key_info_rate_limit_test.go",
+        "backend/internal/server/middleware/user_personal_api_key_auth.go",
+        "backend/internal/server/middleware/user_personal_api_key_auth_test.go",
+        "backend/internal/server/routes/auth.go",
+        "backend/internal/server/routes/auth_routes_security_test.go",
+        "backend/internal/server/routes/gateway_key_account_test.go",
+        "backend/internal/server/routes/gateway_key_info_test.go",
+        "backend/internal/service/auth_email_binding.go",
+        "backend/internal/service/auth_email_oauth_auto.go",
+        "backend/internal/service/auth_email_oauth_auto_test.go",
+        "backend/internal/service/auth_oauth_email_flow.go",
+        "backend/internal/service/auth_security_track1_test.go",
+        "backend/internal/service/auth_service.go",
+        "backend/internal/service/setting_oauth.go",
+        "backend/internal/service/totp_service.go",
+        "backend/internal/service/twofa_grant.go",
+        "frontend/src/views/auth/DingTalkCallbackView.vue",
+        "frontend/src/views/auth/LinuxDoCallbackView.vue",
+        "frontend/src/views/auth/OAuthCallbackView.vue",
+        "frontend/src/views/auth/OidcCallbackView.vue",
+        "frontend/src/views/auth/WechatCallbackView.vue",
+        "frontend/src/views/auth/__tests__/DingTalkCallbackView.spec.ts",
+        "frontend/src/views/auth/__tests__/LinuxDoCallbackView.spec.ts",
+        "frontend/src/views/auth/__tests__/OAuthCallbackView.spec.ts",
+        "frontend/src/views/auth/__tests__/OidcCallbackView.spec.ts",
+        "frontend/src/views/auth/__tests__/WechatCallbackView.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "MFA/Passkey/recovery/revocation and uak_ rely on missing module/schema contracts. OIDC outbound safety needs the broader safe client/dial helper stack while retaining authorized private endpoints and proxies; explicitly not adopted in this sync."
+    },
+    {
+      "commit": "0eae049e5145fff7108cdf98c40b9a8da7508ee3",
+      "subject": "fix(service): deduplicate OIDC URL origin helper name after #733/#734 merge",
+      "paths": [
+        "backend/internal/service/setting_oauth.go"
+      ],
+      "decision": "not_applicable",
+      "reason": "OIDC helper rename only resolves symbols introduced by the deferred preceding security group."
+    },
+    {
+      "commit": "43c41fc76a37e958cd38987fda3f9e9f48df7f28",
+      "subject": "chore: sync VERSION to 2.4.8 [skip ci]",
+      "paths": [
+        "backend/cmd/server/VERSION"
+      ],
+      "decision": "metadata_only",
+      "reason": "Record source release/test/toolchain history only; preserve personal VERSION 2.1.76, dependencies and existing regression fixtures."
+    },
+    {
+      "commit": "3ac84f90aa9e4ef3cbc858883f04faebd1504d8b",
+      "subject": "perf(db): 隔离保留期清理、流量内存攒批、优化 outbox 认领及迁移 352/353 (#735)",
+      "paths": [
+        "backend/internal/repository/balance_outbox_retention_test.go",
+        "backend/internal/repository/live_balance_adjustment_outbox_integration_test.go",
+        "backend/internal/repository/live_balance_adjustment_outbox_repo.go",
+        "backend/internal/repository/live_balance_adjustment_outbox_repo_test.go",
+        "backend/internal/repository/usage_connections.go",
+        "backend/internal/repository/usage_connections_batch_test.go",
+        "backend/internal/repository/usage_retention_test.go",
+        "backend/internal/service/user_traffic_delivery.go",
+        "backend/internal/service/user_traffic_delivery_test.go",
+        "backend/migrations/352_usage_logs_delete_trigger_statement.sql",
+        "backend/migrations/353_drop_redundant_user_traffic_indexes_notx.sql",
+        "backend/migrations/usage_logs_delete_trigger_and_traffic_indexes_migration_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Retention trigger, traffic indexes and outbox batch refactor require migrations352/353 and independent database validation."
+    },
+    {
+      "commit": "f19fe2e6157eff2cbf43cd1ce962533670ace4ad",
+      "subject": "perf(gateway): 优化 SSE 流式、自动化观察器、定价索引与传输解压热路径 (#737)",
+      "paths": [
+        "backend/internal/handler/ops_automation_observer.go",
+        "backend/internal/handler/ops_automation_observer_fastpath_test.go",
+        "backend/internal/pkg/httputil/body.go",
+        "backend/internal/pkg/httputil/body_pool_test.go",
+        "backend/internal/repository/http_upstream.go",
+        "backend/internal/repository/http_upstream_fastpath_test.go",
+        "backend/internal/service/gateway_anthropic_passthrough.go",
+        "backend/internal/service/gateway_anthropic_passthrough_fastpath_test.go",
+        "backend/internal/service/openai_gateway_fastpath_test.go",
+        "backend/internal/service/openai_gateway_passthrough.go",
+        "backend/internal/service/openai_gateway_response_handling.go",
+        "backend/internal/service/pricing_service.go",
+        "backend/internal/service/pricing_service_fastpath_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "SSE/decompression/pricing-index optimizations require contract equivalence and benchmarks; absent observer expansion is not imported."
+    },
+    {
+      "commit": "5ff2d00cdd0436894a16421b412d2fbf5a66f2b2",
+      "subject": "fix(ops): 清理按表容错与ctid小批、错误日志异步落库清洗、请求ID默认精确查询及Nginx keepalive修复 (#736)",
+      "paths": [
+        "backend/internal/repository/ops_error_where_test.go",
+        "backend/internal/repository/ops_repo.go",
+        "backend/internal/repository/ops_repo_args_test.go",
+        "backend/internal/repository/ops_repo_batch_insert_test.go",
+        "backend/internal/repository/usage_log_repo_query.go",
+        "backend/internal/repository/usage_log_repo_request_id_search_test.go",
+        "backend/internal/repository/usage_log_repo_request_type_test.go",
+        "backend/internal/service/ops_cleanup_executor.go",
+        "backend/internal/service/ops_cleanup_service.go",
+        "backend/internal/service/ops_cleanup_service_test.go",
+        "deploy/nginx/00-kedaya-upgrade-map.conf",
+        "deploy/nginx/kedaya-origin",
+        "deploy/nginx/sub2api-17777"
+      ],
+      "decision": "deferred",
+      "reason": "ctid cleanup batches, asynchronous error-log writes, request-ID filtering and Nginx changes are a separate operations/data-retention group."
+    },
+    {
+      "commit": "6cbdcf6677aec5410df3b4505c4fa619a0649a65",
+      "subject": "perf(repository): 削减热路径 Redis RTT、合并计费 CTE 与索引迁移 354/355 (#738)",
+      "paths": [
+        "backend/internal/repository/account_repo.go",
+        "backend/internal/repository/account_repo_last_used_unit_test.go",
+        "backend/internal/repository/billing_cache.go",
+        "backend/internal/repository/billing_cache_user_platform_quota_test.go",
+        "backend/internal/repository/concurrency_cache.go",
+        "backend/internal/repository/concurrency_cache_perf_test.go",
+        "backend/internal/repository/gateway_cache.go",
+        "backend/internal/repository/gateway_cache_reasoning_test.go",
+        "backend/internal/repository/live_balance_initialization_snapshot.go",
+        "backend/internal/repository/live_balance_initialization_snapshot_test.go",
+        "backend/internal/repository/media_billing_job_repo_test.go",
+        "backend/internal/repository/migrations_runner.go",
+        "backend/internal/repository/perf_migrations_354_355_test.go",
+        "backend/internal/repository/usage_billing_backlog_guard_unit_test.go",
+        "backend/internal/repository/usage_billing_direct_pg_hold_test.go",
+        "backend/internal/repository/usage_billing_merge_guard_integration_test.go",
+        "backend/internal/repository/usage_billing_merge_unit_test.go",
+        "backend/internal/repository/usage_billing_repo.go",
+        "backend/internal/repository/usage_billing_repo_unit_test.go",
+        "backend/internal/repository/user_rpm_cache.go",
+        "backend/internal/repository/user_rpm_cache_test.go",
+        "backend/internal/service/openai_gateway_responses_chat_fallback.go",
+        "backend/internal/service/openai_gateway_responses_chat_fallback_test.go",
+        "backend/migrations/354_billing_settlements_user_unsettled_index_notx.sql",
+        "backend/migrations/355_cmv2_hist_rollup_global_bucket_index_notx.sql"
+      ],
+      "decision": "deferred",
+      "reason": "Redis RTT/merged billing CTE and migrations354/355 change financial and storage contracts; do not import without local ledger adaptation and integration tests."
+    },
+    {
+      "commit": "c2b57cbed99f9e31f0c85226f3fc9d764cbfff87",
+      "subject": "chore: sync VERSION to 2.4.9 [skip ci]",
+      "paths": [
+        "backend/cmd/server/VERSION"
+      ],
+      "decision": "metadata_only",
+      "reason": "Record source release/test/toolchain history only; preserve personal VERSION 2.1.76, dependencies and existing regression fixtures."
+    },
+    {
+      "commit": "7b1c2c23e7c70c0a29a6efbae56d5d64784c0209",
+      "subject": "perf(gateway): pool request body read chunks and optimize OpenAI WS state store maps (#739)",
+      "paths": [
+        "backend/internal/pkg/httputil/body.go",
+        "backend/internal/pkg/httputil/body_memory_test.go",
+        "backend/internal/service/openai_ws_state_store.go",
+        "backend/internal/service/openai_ws_state_store_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Chunk pooling and WS state-map optimization need buffer ownership/lifecycle and benchmark evidence."
+    },
+    {
+      "commit": "acea54b7ca3df8a5077f807c1304c8548d266d69",
+      "subject": "perf(gateway): zero-copy single-pass session seed & span-preserving DeepSeek message normalization (#740)",
+      "paths": [
+        "backend/internal/service/deepseek_tool_pairing.go",
+        "backend/internal/service/deepseek_tool_pairing_test.go",
+        "backend/internal/service/json_span_patch_test.go",
+        "backend/internal/service/openai_compat_prompt_cache_key.go",
+        "backend/internal/service/openai_content_session_seed.go",
+        "backend/internal/service/openai_content_session_seed_benchmark_test.go",
+        "backend/internal/service/openai_content_session_seed_test.go",
+        "backend/internal/service/track1_body_pipeline_equiv_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Single-pass seed/DeepSeek rewriting must preserve duplicate-field rejection, routing scope and original request bytes."
+    },
+    {
+      "commit": "7b11153be21786c350e56d77287b28a06e560478",
+      "subject": "feat(subsite): 完整分站系统（M1-M4 + Plan B 边缘 TLS + 红蓝队安全与计费加固） (#741)",
+      "paths": [
+        "backend/cmd/server/wire.go",
+        "backend/cmd/server/wire_gen.go",
+        "backend/cmd/server/wire_gen_test.go",
+        "backend/ent/announcement.go",
+        "backend/ent/announcement/announcement.go",
+        "backend/ent/announcement/where.go",
+        "backend/ent/announcement_create.go",
+        "backend/ent/announcement_update.go",
+        "backend/ent/group.go",
+        "backend/ent/group/group.go",
+        "backend/ent/group/where.go",
+        "backend/ent/group_create.go",
+        "backend/ent/group_update.go",
+        "backend/ent/migrate/schema.go",
+        "backend/ent/mutation.go",
+        "backend/ent/paymentorder.go",
+        "backend/ent/paymentorder/paymentorder.go",
+        "backend/ent/paymentorder/where.go",
+        "backend/ent/paymentorder_create.go",
+        "backend/ent/paymentorder_update.go",
+        "backend/ent/redeemcode.go",
+        "backend/ent/redeemcode/redeemcode.go",
+        "backend/ent/redeemcode/where.go",
+        "backend/ent/redeemcode_create.go",
+        "backend/ent/redeemcode_update.go",
+        "backend/ent/runtime/runtime.go",
+        "backend/ent/schema/announcement.go",
+        "backend/ent/schema/group.go",
+        "backend/ent/schema/payment_order.go",
+        "backend/ent/schema/redeem_code.go",
+        "backend/ent/schema/user.go",
+        "backend/ent/user.go",
+        "backend/ent/user/user.go",
+        "backend/ent/user/where.go",
+        "backend/ent/user_create.go",
+        "backend/ent/user_update.go",
+        "backend/internal/config/config.go",
+        "backend/internal/config/subsite_config_test.go",
+        "backend/internal/domain/announcement.go",
+        "backend/internal/handler/admin/announcement_handler_stepup_test.go",
+        "backend/internal/handler/admin/subsite_handler.go",
+        "backend/internal/handler/admin/subsite_handler_test.go",
+        "backend/internal/handler/auth_dingtalk_oauth.go",
+        "backend/internal/handler/auth_email_oauth.go",
+        "backend/internal/handler/auth_handler.go",
+        "backend/internal/handler/auth_linuxdo_oauth.go",
+        "backend/internal/handler/auth_oauth_pending_flow.go",
+        "backend/internal/handler/auth_oidc_oauth.go",
+        "backend/internal/handler/auth_subsite_oauth.go",
+        "backend/internal/handler/auth_wechat_oauth.go",
+        "backend/internal/handler/dto/settings.go",
+        "backend/internal/handler/handler.go",
+        "backend/internal/handler/setting_handler.go",
+        "backend/internal/handler/subsite_admin_handler.go",
+        "backend/internal/handler/subsite_admin_handler_test.go",
+        "backend/internal/handler/subsite_handler.go",
+        "backend/internal/handler/subsite_handler_test.go",
+        "backend/internal/handler/subsite_redteam_security_test.go",
+        "backend/internal/handler/wire.go",
+        "backend/internal/pkg/adminroutepolicy/policy.go",
+        "backend/internal/repository/announcement_repo.go",
+        "backend/internal/repository/api_key_repo.go",
+        "backend/internal/repository/batch_image_repo.go",
+        "backend/internal/repository/redeem_code_repo.go",
+        "backend/internal/repository/subsite_cache.go",
+        "backend/internal/repository/subsite_cache_test.go",
+        "backend/internal/repository/subsite_repo.go",
+        "backend/internal/repository/subsite_repo_test.go",
+        "backend/internal/repository/ticket_repo.go",
+        "backend/internal/repository/ticket_repo_test.go",
+        "backend/internal/repository/user_repo.go",
+        "backend/internal/repository/wire.go",
+        "backend/internal/server/http.go",
+        "backend/internal/server/middleware/audit_log.go",
+        "backend/internal/server/middleware/cors.go",
+        "backend/internal/server/middleware/subsite_owner_auth.go",
+        "backend/internal/server/middleware/subsite_owner_auth_test.go",
+        "backend/internal/server/middleware/subsite_redteam_middleware_test.go",
+        "backend/internal/server/middleware/subsite_tenant.go",
+        "backend/internal/server/middleware/subsite_tenant_test.go",
+        "backend/internal/server/middleware/user_personal_api_key_auth.go",
+        "backend/internal/server/middleware/wire.go",
+        "backend/internal/server/router.go",
+        "backend/internal/server/routes/admin.go",
+        "backend/internal/server/routes/admin_route_coverage_test.go",
+        "backend/internal/server/routes/auth.go",
+        "backend/internal/server/routes/stepup_route_matrix_test.go",
+        "backend/internal/server/routes/subsite_admin.go",
+        "backend/internal/service/affiliate_service.go",
+        "backend/internal/service/announcement.go",
+        "backend/internal/service/announcement_service.go",
+        "backend/internal/service/announcement_service_test.go",
+        "backend/internal/service/api_key_auth_cache.go",
+        "backend/internal/service/api_key_auth_cache_impl.go",
+        "backend/internal/service/api_key_service.go",
+        "backend/internal/service/audit_log.go",
+        "backend/internal/service/auth_email_oauth_auto.go",
+        "backend/internal/service/auth_oauth_email_flow.go",
+        "backend/internal/service/auth_service.go",
+        "backend/internal/service/batch_image.go",
+        "backend/internal/service/batch_image_processor_test.go",
+        "backend/internal/service/batch_image_public.go",
+        "backend/internal/service/batch_image_settlement.go",
+        "backend/internal/service/batch_image_worker_runtime.go",
+        "backend/internal/service/email_service.go",
+        "backend/internal/service/gateway_service.go",
+        "backend/internal/service/gateway_usage_billing.go",
+        "backend/internal/service/gemini_cached_content_charge.go",
+        "backend/internal/service/group.go",
+        "backend/internal/service/media_billing.go",
+        "backend/internal/service/media_billing_job.go",
+        "backend/internal/service/notification_email_service.go",
+        "backend/internal/service/openai_gateway_service.go",
+        "backend/internal/service/openai_gateway_usage.go",
+        "backend/internal/service/payment_fulfillment.go",
+        "backend/internal/service/payment_order.go",
+        "backend/internal/service/payment_provisional_revoke.go",
+        "backend/internal/service/payment_refund.go",
+        "backend/internal/service/payment_resume_service.go",
+        "backend/internal/service/payment_service.go",
+        "backend/internal/service/redeem_code.go",
+        "backend/internal/service/redeem_service.go",
+        "backend/internal/service/setting_features.go",
+        "backend/internal/service/setting_public.go",
+        "backend/internal/service/settings_view.go",
+        "backend/internal/service/subsite_billing_adversarial_test.go",
+        "backend/internal/service/subsite_console.go",
+        "backend/internal/service/subsite_context.go",
+        "backend/internal/service/subsite_dns.go",
+        "backend/internal/service/subsite_m3_test.go",
+        "backend/internal/service/subsite_oauth_broker.go",
+        "backend/internal/service/subsite_pricing.go",
+        "backend/internal/service/subsite_service.go",
+        "backend/internal/service/subsite_test.go",
+        "backend/internal/service/subsite_thaw_worker.go",
+        "backend/internal/service/ticket.go",
+        "backend/internal/service/totp_service.go",
+        "backend/internal/service/turnstile_service.go",
+        "backend/internal/service/user.go",
+        "backend/internal/service/user_group_rate_resolver.go",
+        "backend/internal/service/wire.go",
+        "backend/internal/web/embed_on.go",
+        "backend/internal/web/html_cache.go",
+        "backend/internal/web/html_cache_subsite_test.go",
+        "backend/migrations/356_subsite_core_tables.sql",
+        "backend/migrations/357_users_subsite_id.sql",
+        "backend/migrations/358_users_subsite_id_index_notx.sql",
+        "backend/migrations/359_groups_subsite_distribution.sql",
+        "backend/migrations/360_announcements_subsite_id.sql",
+        "backend/migrations/361_payment_orders_subsite_id.sql",
+        "backend/migrations/362_support_tickets_subsite_id.sql",
+        "backend/migrations/363_redeem_codes_subsite_id.sql",
+        "backend/migrations/364_announcements_subsite_id_index_notx.sql",
+        "backend/migrations/365_payment_orders_subsite_id_index_notx.sql",
+        "backend/migrations/366_support_tickets_subsite_id_index_notx.sql",
+        "backend/migrations/367_redeem_codes_subsite_id_index_notx.sql",
+        "backend/migrations/368_batch_image_jobs_subsite_rates.sql",
+        "backend/migrations/subsite_migration_test.go",
+        "deploy/caddy/Caddyfile.subsite.example",
+        "deploy/nginx/subsite-stream-sni-plan-b.conf.example",
+        "frontend/dev/fixtures.ts",
+        "frontend/dev/mock-api.spec.ts",
+        "frontend/dev/mock-api.ts",
+        "frontend/dev/subsite-mock.ts",
+        "frontend/src/api/__tests__/auth-subsite-broker.spec.ts",
+        "frontend/src/api/admin/index.ts",
+        "frontend/src/api/admin/stepUpCallSites.baseline.json",
+        "frontend/src/api/admin/subsites.ts",
+        "frontend/src/api/auth.ts",
+        "frontend/src/api/client.ts",
+        "frontend/src/api/index.ts",
+        "frontend/src/api/subsiteAdmin.ts",
+        "frontend/src/components/auth/EmailVerifyCard.vue",
+        "frontend/src/components/common/DataTable.vue",
+        "frontend/src/components/common/PlatformTypeBadge.vue",
+        "frontend/src/components/layout/AppSidebar.vue",
+        "frontend/src/components/layout/AuthLayout.vue",
+        "frontend/src/components/layout/ConsoleNavigationSearch.vue",
+        "frontend/src/components/layout/UserMenu.vue",
+        "frontend/src/composables/useSubsiteOwnerAccess.ts",
+        "frontend/src/i18n/locales/en/admin/index.ts",
+        "frontend/src/i18n/locales/en/admin/subsites.ts",
+        "frontend/src/i18n/locales/en/common.ts",
+        "frontend/src/i18n/locales/en/index.ts",
+        "frontend/src/i18n/locales/en/subsiteAdmin.ts",
+        "frontend/src/i18n/locales/zh/admin/index.ts",
+        "frontend/src/i18n/locales/zh/admin/subsites.ts",
+        "frontend/src/i18n/locales/zh/common.ts",
+        "frontend/src/i18n/locales/zh/index.ts",
+        "frontend/src/i18n/locales/zh/subsiteAdmin.ts",
+        "frontend/src/router/__tests__/guards.spec.ts",
+        "frontend/src/router/guards.ts",
+        "frontend/src/router/records.ts",
+        "frontend/src/router/simpleMode.ts",
+        "frontend/src/stores/app.ts",
+        "frontend/src/stores/auth.ts",
+        "frontend/src/style.css",
+        "frontend/src/types/index.ts",
+        "frontend/src/utils/oauthCallback.ts",
+        "frontend/src/utils/subsiteFormat.ts",
+        "frontend/src/utils/url.ts",
+        "frontend/src/views/admin/SubsitesView.vue",
+        "frontend/src/views/admin/__tests__/SubsitesView.spec.ts",
+        "frontend/src/views/auth/DingTalkCallbackView.vue",
+        "frontend/src/views/auth/DingTalkEmailCompletionView.vue",
+        "frontend/src/views/auth/LinuxDoCallbackView.vue",
+        "frontend/src/views/auth/LoginView.vue",
+        "frontend/src/views/auth/OAuthCallbackView.vue",
+        "frontend/src/views/auth/OidcCallbackView.vue",
+        "frontend/src/views/auth/RegisterView.vue",
+        "frontend/src/views/auth/SubsiteCallbackView.vue",
+        "frontend/src/views/auth/WechatCallbackView.vue",
+        "frontend/src/views/auth/__tests__/OAuthCallbackView.spec.ts",
+        "frontend/src/views/auth/__tests__/SubsiteCallbackView.spec.ts",
+        "frontend/src/views/user/SubsiteAdminView.vue",
+        "frontend/src/views/user/__tests__/SubsiteAdminView.spec.ts"
+      ],
+      "decision": "excluded",
+      "reason": "Subsite tenancy, domain, owner pricing and migrations356-368 conflict with retained local routing/billing scope and introduce a separate product module."
+    },
+    {
+      "commit": "23991f4c1066587f2d776db2e3b465c92c60f2ca",
+      "subject": "chore: sync VERSION to 2.4.10 [skip ci]",
+      "paths": [
+        "backend/cmd/server/VERSION"
+      ],
+      "decision": "metadata_only",
+      "reason": "Record source release/test/toolchain history only; preserve personal VERSION 2.1.76, dependencies and existing regression fixtures."
+    },
+    {
+      "commit": "9ad39a95919efc78a2a4ba66b3f4a98a50e17703",
+      "subject": "fix(security): default-deny uak_ writes, strip user account_id/account_cost and fix exhausted isValid (#742)",
+      "paths": [
+        "backend/internal/handler/admin/observer_usage_test.go",
+        "backend/internal/handler/dto/group_mapper_profit_visibility_test.go",
+        "backend/internal/handler/dto/mappers.go",
+        "backend/internal/handler/dto/mappers_usage_test.go",
+        "backend/internal/handler/dto/observer_usage_test.go",
+        "backend/internal/handler/dto/types.go",
+        "backend/internal/handler/dto/usage_inflight.go",
+        "backend/internal/handler/dto/usage_inflight_test.go",
+        "backend/internal/handler/gateway_handler.go",
+        "backend/internal/handler/gateway_handler_usage_test.go",
+        "backend/internal/server/api_contract_test.go",
+        "backend/internal/server/middleware/jwt_auth.go",
+        "backend/internal/server/middleware/user_personal_api_key_auth.go",
+        "backend/internal/server/middleware/user_personal_api_key_auth_test.go"
+      ],
+      "decision": "partial_backport",
+      "reason": "Remove account_id from user usage/inflight DTOs and account_cost from public model stats; retain admin data. Quota-limited, wallet and subscription responses report key status, key expiry and key quota exhaustion consistently in isValid; existing balance/subscription accounting remains. uak_ write policy has no local module."
+    },
+    {
+      "commit": "37353bba93e462f5fef6f4574cb215a842bcf22c",
+      "subject": "feat(subsite): inline domain onboarding wizard, configurable CNAME target, live checks & UX polish (#743)",
+      "paths": [
+        "backend/internal/handler/admin/subsite_handler.go",
+        "backend/internal/handler/admin/subsite_handler_test.go",
+        "backend/internal/handler/subsite_admin_handler.go",
+        "backend/internal/handler/subsite_admin_handler_test.go",
+        "backend/internal/handler/subsite_redteam_security_test.go",
+        "backend/internal/repository/subsite_repo.go",
+        "backend/internal/server/middleware/audit_log.go",
+        "backend/internal/server/middleware/subsite_owner_auth.go",
+        "backend/internal/server/middleware/subsite_owner_auth_test.go",
+        "backend/internal/server/routes/admin.go",
+        "backend/internal/server/routes/admin_route_coverage_test.go",
+        "backend/internal/server/routes/subsite_admin.go",
+        "backend/internal/service/domain_constants.go",
+        "backend/internal/service/subsite_billing_adversarial_test.go",
+        "backend/internal/service/subsite_console.go",
+        "backend/internal/service/subsite_service.go",
+        "backend/internal/service/subsite_test.go",
+        "frontend/dev/mock-api.spec.ts",
+        "frontend/dev/subsite-mock.ts",
+        "frontend/src/api/admin/stepUpCallSites.baseline.json",
+        "frontend/src/api/admin/subsites.ts",
+        "frontend/src/api/subsiteAdmin.ts",
+        "frontend/src/i18n/locales/en/admin/subsites.ts",
+        "frontend/src/i18n/locales/en/common.ts",
+        "frontend/src/i18n/locales/en/subsiteAdmin.ts",
+        "frontend/src/i18n/locales/zh/admin/subsites.ts",
+        "frontend/src/i18n/locales/zh/common.ts",
+        "frontend/src/i18n/locales/zh/subsiteAdmin.ts",
+        "frontend/src/utils/subsiteFormat.ts",
+        "frontend/src/views/admin/SubsitesView.vue",
+        "frontend/src/views/admin/__tests__/SubsitesView.spec.ts",
+        "frontend/src/views/user/SubsiteAdminView.vue",
+        "frontend/src/views/user/__tests__/SubsiteAdminView.spec.ts"
+      ],
+      "decision": "excluded",
+      "reason": "Subsite tenancy, domain, owner pricing and migrations356-368 conflict with retained local routing/billing scope and introduce a separate product module."
+    },
+    {
+      "commit": "3b6424342107c492feab3cf5193930981e6250ff",
+      "subject": "style(theme): harmonize global Light & Dark color contrast (anti-glare + WCAG AA) (#744)",
+      "paths": [
+        "frontend/index.html",
+        "frontend/src/__tests__/coreStylesCraft.spec.ts",
+        "frontend/src/components/admin/theme/ThemeCustomizer.vue",
+        "frontend/src/components/charts/__tests__/ModelDistributionChart.spec.ts",
+        "frontend/src/components/charts/chartTheme.ts",
+        "frontend/src/components/common/DataTable.vue",
+        "frontend/src/components/layout/AppSidebar.vue",
+        "frontend/src/components/layout/UserMenu.vue",
+        "frontend/src/composables/__tests__/useSiteTheme.spec.ts",
+        "frontend/src/composables/useSiteTheme.ts",
+        "frontend/src/style.css",
+        "frontend/src/styles/console-elevation.css",
+        "frontend/src/styles/console-studio.css",
+        "frontend/src/styles/console-workspace.css",
+        "frontend/src/styles/nuxt-ui-theme.css",
+        "frontend/src/styles/onboarding.css"
+      ],
+      "decision": "excluded",
+      "reason": "Preserve personal Vue theme and contrast/layout conventions; do not replace the global theme."
+    },
+    {
+      "commit": "7ccf32091154c40f032a18261aa63b7c8b48d4aa",
+      "subject": "feat(subsite): add one-click bulk setup for distributable groups & owner pricing (#745)",
+      "paths": [
+        "backend/internal/handler/admin/subsite_handler.go",
+        "backend/internal/handler/admin/subsite_handler_test.go",
+        "backend/internal/handler/subsite_admin_handler.go",
+        "backend/internal/handler/subsite_admin_handler_test.go",
+        "backend/internal/repository/subsite_repo.go",
+        "backend/internal/server/middleware/audit_log.go",
+        "backend/internal/server/routes/admin.go",
+        "backend/internal/server/routes/admin_route_coverage_test.go",
+        "backend/internal/server/routes/subsite_admin.go",
+        "backend/internal/service/subsite_console.go",
+        "frontend/dev/mock-api.spec.ts",
+        "frontend/dev/subsite-mock.ts",
+        "frontend/src/__tests__/nuxtUiBatch1.spec.ts",
+        "frontend/src/api/admin/stepUpCallSites.baseline.json",
+        "frontend/src/api/admin/subsites.ts",
+        "frontend/src/api/subsiteAdmin.ts",
+        "frontend/src/i18n/locales/en/admin/subsites.ts",
+        "frontend/src/i18n/locales/en/subsiteAdmin.ts",
+        "frontend/src/i18n/locales/zh/admin/subsites.ts",
+        "frontend/src/i18n/locales/zh/subsiteAdmin.ts",
+        "frontend/src/views/admin/SubsitesView.vue",
+        "frontend/src/views/admin/__tests__/SubsitesView.spec.ts",
+        "frontend/src/views/user/SubsiteAdminView.vue",
+        "frontend/src/views/user/__tests__/SubsiteAdminView.spec.ts"
+      ],
+      "decision": "excluded",
+      "reason": "Subsite tenancy, domain, owner pricing and migrations356-368 conflict with retained local routing/billing scope and introduce a separate product module."
+    }
+  ],
+  "paths": [
+    {
+      "path": "backend/cmd/cleanup-ingress-reject-logs/main.go",
+      "locally_changed": false,
+      "source_commits": [
+        "1ce5386c8dbcf5971866709de6d8cbe75eb3da4e"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/cmd/cleanup-ingress-reject-logs/main_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "1ce5386c8dbcf5971866709de6d8cbe75eb3da4e"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/cmd/server/VERSION",
+      "locally_changed": false,
+      "source_commits": [
+        "19a66d9575aae9446e2b998f0e3fad73502e4284",
+        "f644ce6812a4624e29c678314b379b16431f2921",
+        "407baf2f41591e6884cbd32ceffb0c5cffcd0f8a",
+        "43c41fc76a37e958cd38987fda3f9e9f48df7f28",
+        "c2b57cbed99f9e31f0c85226f3fc9d764cbfff87",
+        "23991f4c1066587f2d776db2e3b465c92c60f2ca"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/cmd/server/payment_runtime.go",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/cmd/server/wire.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/cmd/server/wire_gen.go",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b",
+        "196a9d039bc74c0a233a0ed236657f0d7f596860",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/cmd/server/wire_gen_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/announcement.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/announcement/announcement.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/announcement/where.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/announcement_create.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/announcement_update.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/group.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/group/group.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/group/where.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/group_create.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/group_update.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/migrate/schema.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/mutation.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/paymentorder.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/paymentorder/paymentorder.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/paymentorder/where.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/paymentorder_create.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/paymentorder_update.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/redeemcode.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/redeemcode/redeemcode.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/redeemcode/where.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/redeemcode_create.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/redeemcode_update.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/runtime/runtime.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/schema/announcement.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/schema/group.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/schema/payment_order.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/schema/redeem_code.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/schema/user.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/user.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/user/user.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/user/where.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/user_create.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/ent/user_update.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/config/config.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/config/subsite_config_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/cryptopay/config.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d0e02953cdbe535dab178fcaae1daf6091b4fc22"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/cryptopay/config_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d0e02953cdbe535dab178fcaae1daf6091b4fc22"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/cryptopay/deposit_info_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d0e02953cdbe535dab178fcaae1daf6091b4fc22"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/cryptopay/explorer/txlist.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d0e02953cdbe535dab178fcaae1daf6091b4fc22"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/cryptopay/explorer/txlist_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d0e02953cdbe535dab178fcaae1daf6091b4fc22"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/cryptopay/nativeprice/provider.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d0e02953cdbe535dab178fcaae1daf6091b4fc22"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/cryptopay/nativeprice/provider_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d0e02953cdbe535dab178fcaae1daf6091b4fc22"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/cryptopay/notify/notify.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d0e02953cdbe535dab178fcaae1daf6091b4fc22"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/cryptopay/notify/notify_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d0e02953cdbe535dab178fcaae1daf6091b4fc22"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/cryptopay/sweep_destination.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d0e02953cdbe535dab178fcaae1daf6091b4fc22"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/domain/announcement.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/domain/constants.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/admin/announcement_handler_stepup_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/admin/group_handler.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/admin/group_handler_daily_reset_mode_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/admin/observer_usage_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "9ad39a95919efc78a2a4ba66b3f4a98a50e17703"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/admin/ops_ws_handler.go",
+      "locally_changed": true,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/admin/ops_ws_handler_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/admin/scoped_admin_subscription_response.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/admin/setting_handler_auth_source_defaults_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/admin/setting_handler_update.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/admin/subsite_handler.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c",
+        "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/admin/subsite_handler_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c",
+        "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/api_key_verification_handler.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/auth_dingtalk_oauth.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/auth_email_oauth.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/auth_handler.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/auth_linuxdo_oauth.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/auth_linuxdo_oauth_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/auth_oauth_pending_flow.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/auth_oauth_pending_flow_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/auth_oidc_oauth.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/auth_oidc_oauth_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/auth_security_track1_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/auth_subsite_oauth.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/auth_wechat_oauth.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/channel_monitor_user_handler.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/channel_monitor_user_handler_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/channel_monitor_v2_handler.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/channel_monitor_v2_handler_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/dto/group_mapper_profit_visibility_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "9ad39a95919efc78a2a4ba66b3f4a98a50e17703"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/dto/mappers.go",
+      "locally_changed": true,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c",
+        "9ad39a95919efc78a2a4ba66b3f4a98a50e17703"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/dto/mappers_usage_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "9ad39a95919efc78a2a4ba66b3f4a98a50e17703"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/dto/observer_usage_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "9ad39a95919efc78a2a4ba66b3f4a98a50e17703"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/dto/settings.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/dto/subscription_daily_reset_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/dto/types.go",
+      "locally_changed": true,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c",
+        "9ad39a95919efc78a2a4ba66b3f4a98a50e17703"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/dto/usage_inflight.go",
+      "locally_changed": true,
+      "source_commits": [
+        "9ad39a95919efc78a2a4ba66b3f4a98a50e17703"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/dto/usage_inflight_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "9ad39a95919efc78a2a4ba66b3f4a98a50e17703"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/gateway_handler.go",
+      "locally_changed": true,
+      "source_commits": [
+        "9ad39a95919efc78a2a4ba66b3f4a98a50e17703"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/gateway_handler_usage_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "9ad39a95919efc78a2a4ba66b3f4a98a50e17703"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/gateway_key_account.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c",
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/gateway_key_account_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c",
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/gateway_key_info.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/gateway_key_info_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/group_watch_handler.go",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/group_watch_handler_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/handler.go",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/openai_chat_completions.go",
+      "locally_changed": false,
+      "source_commits": [
+        "1ce5386c8dbcf5971866709de6d8cbe75eb3da4e"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/openai_gateway_handler.go",
+      "locally_changed": false,
+      "source_commits": [
+        "30b141af500e0e728ee73b3f0dcd865769d1909f",
+        "1ce5386c8dbcf5971866709de6d8cbe75eb3da4e"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/openai_gateway_handler_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/openai_ws_client_gone_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "30b141af500e0e728ee73b3f0dcd865769d1909f"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/ops_automation_observer.go",
+      "locally_changed": false,
+      "source_commits": [
+        "f19fe2e6157eff2cbf43cd1ce962533670ace4ad"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/ops_automation_observer_fastpath_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "f19fe2e6157eff2cbf43cd1ce962533670ace4ad"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/ops_error_logger.go",
+      "locally_changed": false,
+      "source_commits": [
+        "1ce5386c8dbcf5971866709de6d8cbe75eb3da4e"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/ops_error_logger_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "1ce5386c8dbcf5971866709de6d8cbe75eb3da4e"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/personal_api_key_handler_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/setting_handler.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/subsite_admin_handler.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c",
+        "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/subsite_admin_handler_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c",
+        "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/subsite_handler.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/subsite_handler_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/subsite_redteam_security_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/totp_handler.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/user_handler.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/wire.go",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/adminroutepolicy/policy.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/adminroutepolicy/policy_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/apicompat/chatcompletions_anthropic_bridge.go",
+      "locally_changed": true,
+      "source_commits": [
+        "1ce5386c8dbcf5971866709de6d8cbe75eb3da4e"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/apicompat/chatcompletions_anthropic_bridge_test.go",
+      "locally_changed": true,
+      "source_commits": [
+        "1ce5386c8dbcf5971866709de6d8cbe75eb3da4e"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/httputil/body.go",
+      "locally_changed": false,
+      "source_commits": [
+        "f19fe2e6157eff2cbf43cd1ce962533670ace4ad",
+        "7b1c2c23e7c70c0a29a6efbae56d5d64784c0209"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/httputil/body_memory_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b1c2c23e7c70c0a29a6efbae56d5d64784c0209"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/httputil/body_pool_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "f19fe2e6157eff2cbf43cd1ce962533670ace4ad"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/ipnotice/request.go",
+      "locally_changed": false,
+      "source_commits": [
+        "30b141af500e0e728ee73b3f0dcd865769d1909f"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/account_repo.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/account_repo_last_used_unit_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/affiliate_repo.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/affiliate_repo_integration_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/affiliate_repo_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/announcement_repo.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/api_key_repo.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/backup_pg_dumper.go",
+      "locally_changed": true,
+      "source_commits": [
+        "d0e02953cdbe535dab178fcaae1daf6091b4fc22"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/backup_pg_dumper_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d0e02953cdbe535dab178fcaae1daf6091b4fc22"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/balance_outbox_retention_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "3ac84f90aa9e4ef3cbc858883f04faebd1504d8b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/batch_image_repo.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/billing_cache.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/billing_cache_user_platform_quota_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/concurrency_cache.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/concurrency_cache_perf_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/gateway_cache.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/gateway_cache_reasoning_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/group_quality_events_repo_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/group_repo.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/group_watch_repo.go",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/http_upstream.go",
+      "locally_changed": false,
+      "source_commits": [
+        "f19fe2e6157eff2cbf43cd1ce962533670ace4ad"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/http_upstream_fastpath_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "f19fe2e6157eff2cbf43cd1ce962533670ace4ad"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/live_balance_adjustment_outbox_integration_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "3ac84f90aa9e4ef3cbc858883f04faebd1504d8b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/live_balance_adjustment_outbox_repo.go",
+      "locally_changed": false,
+      "source_commits": [
+        "3ac84f90aa9e4ef3cbc858883f04faebd1504d8b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/live_balance_adjustment_outbox_repo_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "3ac84f90aa9e4ef3cbc858883f04faebd1504d8b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/live_balance_initialization_snapshot.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/live_balance_initialization_snapshot_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/media_billing_job_repo_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/migrations_runner.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/ops_error_where_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "5ff2d00cdd0436894a16421b412d2fbf5a66f2b2"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/ops_repo.go",
+      "locally_changed": false,
+      "source_commits": [
+        "5ff2d00cdd0436894a16421b412d2fbf5a66f2b2"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/ops_repo_args_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "5ff2d00cdd0436894a16421b412d2fbf5a66f2b2"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/ops_repo_batch_insert_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "5ff2d00cdd0436894a16421b412d2fbf5a66f2b2"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/perf_migrations_354_355_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/redeem_code_repo.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/subsite_cache.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/subsite_cache_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/subsite_repo.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c",
+        "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/subsite_repo_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/ticket_repo.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/ticket_repo_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/usage_billing_backlog_guard_unit_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/usage_billing_direct_pg_hold_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/usage_billing_merge_guard_integration_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/usage_billing_merge_unit_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/usage_billing_repo.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/usage_billing_repo_unit_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/usage_connections.go",
+      "locally_changed": false,
+      "source_commits": [
+        "3ac84f90aa9e4ef3cbc858883f04faebd1504d8b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/usage_connections_batch_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "3ac84f90aa9e4ef3cbc858883f04faebd1504d8b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/usage_log_repo_query.go",
+      "locally_changed": false,
+      "source_commits": [
+        "5ff2d00cdd0436894a16421b412d2fbf5a66f2b2"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/usage_log_repo_request_id_search_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "5ff2d00cdd0436894a16421b412d2fbf5a66f2b2"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/usage_log_repo_request_type_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "5ff2d00cdd0436894a16421b412d2fbf5a66f2b2"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/usage_retention_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "3ac84f90aa9e4ef3cbc858883f04faebd1504d8b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/user_repo.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/user_rpm_cache.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/user_rpm_cache_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/user_subscription_repo.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/user_subscription_repo_list_unit_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/wire.go",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/securityaudit/prompt_config_store.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/securityaudit/prompt_config_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/securityaudit/prompt_outbound_convergence_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/securityaudit/prompt_outbound_security.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/securityaudit/prompt_outbound_security_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/securityaudit/prompt_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/api_contract_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c",
+        "9ad39a95919efc78a2a4ba66b3f4a98a50e17703"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/http.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/middleware/api_key_auth.go",
+      "locally_changed": true,
+      "source_commits": [
+        "1ce5386c8dbcf5971866709de6d8cbe75eb3da4e",
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c",
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/middleware/api_key_auth_google.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c",
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/middleware/api_key_auth_google_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/middleware/api_key_auth_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "1ce5386c8dbcf5971866709de6d8cbe75eb3da4e",
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/middleware/audit_log.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c",
+        "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/middleware/cors.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/middleware/jwt_auth.go",
+      "locally_changed": false,
+      "source_commits": [
+        "9ad39a95919efc78a2a4ba66b3f4a98a50e17703"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/middleware/key_info_rate_limit.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/middleware/key_info_rate_limit_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/middleware/middleware.go",
+      "locally_changed": true,
+      "source_commits": [
+        "1ce5386c8dbcf5971866709de6d8cbe75eb3da4e"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/middleware/subsite_owner_auth.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/middleware/subsite_owner_auth_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/middleware/subsite_redteam_middleware_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/middleware/subsite_tenant.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/middleware/subsite_tenant_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/middleware/user_personal_api_key_auth.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d",
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "9ad39a95919efc78a2a4ba66b3f4a98a50e17703"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/middleware/user_personal_api_key_auth_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d",
+        "9ad39a95919efc78a2a4ba66b3f4a98a50e17703"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/middleware/wire.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/router.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/routes/admin.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c",
+        "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/routes/admin_route_coverage_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c",
+        "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/routes/admin_step_up_routes_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/routes/auth.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/routes/auth_routes_security_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/routes/gateway_key_account_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/routes/gateway_key_info_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/routes/stepup_route_matrix_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/routes/subsite_admin.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c",
+        "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/routes/user.go",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/admin_group.go",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b",
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/admin_group_duplicate.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/admin_group_duplicate_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/admin_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b",
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/affiliate_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/affiliate_service_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/announcement.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/announcement_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/announcement_service_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/api_key_auth_cache.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/api_key_auth_cache_impl.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/api_key_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/audit_log.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/auth_email_binding.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/auth_email_oauth_auto.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/auth_email_oauth_auto_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/auth_oauth_email_flow.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/auth_security_track1_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/auth_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/backup_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d0e02953cdbe535dab178fcaae1daf6091b4fc22"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/backup_service_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d0e02953cdbe535dab178fcaae1daf6091b4fc22"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/batch_image.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/batch_image_processor_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/batch_image_public.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/batch_image_settlement.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/batch_image_worker_runtime.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/channel_monitor_aggregator.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/channel_monitor_endpoint_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/channel_monitor_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/channel_monitor_v2_aggregator.go",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/cn_providers_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "1ce5386c8dbcf5971866709de6d8cbe75eb3da4e"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/content_moderation.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/content_moderation_engines.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/content_moderation_engines_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/content_moderation_input.go",
+      "locally_changed": true,
+      "source_commits": [
+        "30b141af500e0e728ee73b3f0dcd865769d1909f"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/deepseek_callid_scope_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "1ce5386c8dbcf5971866709de6d8cbe75eb3da4e"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/deepseek_tool_pairing.go",
+      "locally_changed": false,
+      "source_commits": [
+        "acea54b7ca3df8a5077f807c1304c8548d266d69"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/deepseek_tool_pairing_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "acea54b7ca3df8a5077f807c1304c8548d266d69"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/domain_constants.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/email_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/gateway_anthropic_passthrough.go",
+      "locally_changed": false,
+      "source_commits": [
+        "f19fe2e6157eff2cbf43cd1ce962533670ace4ad"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/gateway_anthropic_passthrough_fastpath_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "f19fe2e6157eff2cbf43cd1ce962533670ace4ad"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/gateway_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/gateway_usage_billing.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/gemini_cached_content_charge.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/grok_p2_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "30b141af500e0e728ee73b3f0dcd865769d1909f"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/group.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/group_quality_chanshui_summary.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/group_quality_check_port.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/group_quality_privacy_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/group_watch_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/group_watch_service_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/image_storage.go",
+      "locally_changed": true,
+      "source_commits": [
+        "d0e02953cdbe535dab178fcaae1daf6091b4fc22"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/image_storage_settings.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d0e02953cdbe535dab178fcaae1daf6091b4fc22"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/image_storage_settings_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d0e02953cdbe535dab178fcaae1daf6091b4fc22"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/image_storage_test.go",
+      "locally_changed": true,
+      "source_commits": [
+        "d0e02953cdbe535dab178fcaae1daf6091b4fc22"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/incomplete_request_sanitize.go",
+      "locally_changed": false,
+      "source_commits": [
+        "30b141af500e0e728ee73b3f0dcd865769d1909f"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/incomplete_request_sanitize_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "30b141af500e0e728ee73b3f0dcd865769d1909f"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/incomplete_request_usage.go",
+      "locally_changed": false,
+      "source_commits": [
+        "30b141af500e0e728ee73b3f0dcd865769d1909f"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/incomplete_request_usage_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "30b141af500e0e728ee73b3f0dcd865769d1909f"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/json_span_patch_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "acea54b7ca3df8a5077f807c1304c8548d266d69"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/media_billing.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/media_billing_job.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/notification_email_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_body_rewrite_probe_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "1ce5386c8dbcf5971866709de6d8cbe75eb3da4e"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_compact_body_signal.go",
+      "locally_changed": false,
+      "source_commits": [
+        "30b141af500e0e728ee73b3f0dcd865769d1909f"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_compat_prompt_cache_key.go",
+      "locally_changed": false,
+      "source_commits": [
+        "acea54b7ca3df8a5077f807c1304c8548d266d69"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_content_session_seed.go",
+      "locally_changed": false,
+      "source_commits": [
+        "acea54b7ca3df8a5077f807c1304c8548d266d69"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_content_session_seed_benchmark_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "acea54b7ca3df8a5077f807c1304c8548d266d69"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_content_session_seed_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "acea54b7ca3df8a5077f807c1304c8548d266d69"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_cc_pipeline.go",
+      "locally_changed": true,
+      "source_commits": [
+        "1ce5386c8dbcf5971866709de6d8cbe75eb3da4e"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_chat_completions_raw.go",
+      "locally_changed": false,
+      "source_commits": [
+        "30b141af500e0e728ee73b3f0dcd865769d1909f"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_chat_completions_raw_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "1ce5386c8dbcf5971866709de6d8cbe75eb3da4e"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_fastpath_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "f19fe2e6157eff2cbf43cd1ce962533670ace4ad"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_forward.go",
+      "locally_changed": false,
+      "source_commits": [
+        "30b141af500e0e728ee73b3f0dcd865769d1909f"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_grok_cache.go",
+      "locally_changed": false,
+      "source_commits": [
+        "30b141af500e0e728ee73b3f0dcd865769d1909f"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_messages_anthropic_native.go",
+      "locally_changed": false,
+      "source_commits": [
+        "1ce5386c8dbcf5971866709de6d8cbe75eb3da4e"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_messages_anthropic_native_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "1ce5386c8dbcf5971866709de6d8cbe75eb3da4e"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_passthrough.go",
+      "locally_changed": false,
+      "source_commits": [
+        "f19fe2e6157eff2cbf43cd1ce962533670ace4ad"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_request_body.go",
+      "locally_changed": false,
+      "source_commits": [
+        "30b141af500e0e728ee73b3f0dcd865769d1909f",
+        "1ce5386c8dbcf5971866709de6d8cbe75eb3da4e"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_response_handling.go",
+      "locally_changed": false,
+      "source_commits": [
+        "30b141af500e0e728ee73b3f0dcd865769d1909f",
+        "f19fe2e6157eff2cbf43cd1ce962533670ace4ad"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_responses_chat_fallback.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_responses_chat_fallback_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_scheduling.go",
+      "locally_changed": false,
+      "source_commits": [
+        "30b141af500e0e728ee73b3f0dcd865769d1909f"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_usage.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_raw_stream_truncation.go",
+      "locally_changed": false,
+      "source_commits": [
+        "30b141af500e0e728ee73b3f0dcd865769d1909f"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_responses_lite_tools.go",
+      "locally_changed": false,
+      "source_commits": [
+        "30b141af500e0e728ee73b3f0dcd865769d1909f"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_ws_execution_scope.go",
+      "locally_changed": false,
+      "source_commits": [
+        "30b141af500e0e728ee73b3f0dcd865769d1909f"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_ws_state_store.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b1c2c23e7c70c0a29a6efbae56d5d64784c0209"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_ws_state_store_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b1c2c23e7c70c0a29a6efbae56d5d64784c0209"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/ops_cleanup_executor.go",
+      "locally_changed": false,
+      "source_commits": [
+        "5ff2d00cdd0436894a16421b412d2fbf5a66f2b2"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/ops_cleanup_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "5ff2d00cdd0436894a16421b412d2fbf5a66f2b2"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/ops_cleanup_service_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "5ff2d00cdd0436894a16421b412d2fbf5a66f2b2"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/payment_fulfillment.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/payment_order.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/payment_provisional_revoke.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/payment_provisional_revoke_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/payment_refund.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/payment_resume_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/payment_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/pricing_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "f19fe2e6157eff2cbf43cd1ce962533670ace4ad"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/pricing_service_fastpath_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "f19fe2e6157eff2cbf43cd1ce962533670ace4ad"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/redeem_code.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/redeem_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/setting_features.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/setting_oauth.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d",
+        "0eae049e5145fff7108cdf98c40b9a8da7508ee3"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/setting_public.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/settings_view.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/subscription_anchored_24h_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/subscription_monthly_window_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/subscription_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/subsite_billing_adversarial_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/subsite_console.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c",
+        "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/subsite_context.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/subsite_dns.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/subsite_m3_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/subsite_oauth_broker.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/subsite_pricing.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/subsite_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/subsite_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/subsite_thaw_worker.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/ticket.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/totp_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/track1_body_pipeline_equiv_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "1ce5386c8dbcf5971866709de6d8cbe75eb3da4e",
+        "acea54b7ca3df8a5077f807c1304c8548d266d69"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/turnstile_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/twofa_grant.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/upstream_billing_probe.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d0e02953cdbe535dab178fcaae1daf6091b4fc22"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/upstream_billing_probe_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d0e02953cdbe535dab178fcaae1daf6091b4fc22"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/upstream_channel_captcha.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d0e02953cdbe535dab178fcaae1daf6091b4fc22"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/upstream_channel_captcha_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d0e02953cdbe535dab178fcaae1daf6091b4fc22"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/upstream_channel_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "d0e02953cdbe535dab178fcaae1daf6091b4fc22"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/upstream_financial_error.go",
+      "locally_changed": false,
+      "source_commits": [
+        "1ce5386c8dbcf5971866709de6d8cbe75eb3da4e"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/upstream_financial_error_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "1ce5386c8dbcf5971866709de6d8cbe75eb3da4e"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/user.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/user_group_rate_resolver.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/user_subscription.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/user_traffic_delivery.go",
+      "locally_changed": false,
+      "source_commits": [
+        "3ac84f90aa9e4ef3cbc858883f04faebd1504d8b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/user_traffic_delivery_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "3ac84f90aa9e4ef3cbc858883f04faebd1504d8b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/wire.go",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/web/embed_on.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/web/html_cache.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/web/html_cache_subsite_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/migrations/350_user_group_watch_subscriptions.sql",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/migrations/351_group_daily_reset_mode.sql",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/migrations/352_usage_logs_delete_trigger_statement.sql",
+      "locally_changed": false,
+      "source_commits": [
+        "3ac84f90aa9e4ef3cbc858883f04faebd1504d8b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/migrations/353_drop_redundant_user_traffic_indexes_notx.sql",
+      "locally_changed": false,
+      "source_commits": [
+        "3ac84f90aa9e4ef3cbc858883f04faebd1504d8b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/migrations/354_billing_settlements_user_unsettled_index_notx.sql",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/migrations/355_cmv2_hist_rollup_global_bucket_index_notx.sql",
+      "locally_changed": false,
+      "source_commits": [
+        "6cbdcf6677aec5410df3b4505c4fa619a0649a65"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/migrations/356_subsite_core_tables.sql",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/migrations/357_users_subsite_id.sql",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/migrations/358_users_subsite_id_index_notx.sql",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/migrations/359_groups_subsite_distribution.sql",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/migrations/360_announcements_subsite_id.sql",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/migrations/361_payment_orders_subsite_id.sql",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/migrations/362_support_tickets_subsite_id.sql",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/migrations/363_redeem_codes_subsite_id.sql",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/migrations/364_announcements_subsite_id_index_notx.sql",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/migrations/365_payment_orders_subsite_id_index_notx.sql",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/migrations/366_support_tickets_subsite_id_index_notx.sql",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/migrations/367_redeem_codes_subsite_id_index_notx.sql",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/migrations/368_batch_image_jobs_subsite_rates.sql",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/migrations/group_daily_reset_mode_migration_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/migrations/subsite_migration_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/migrations/usage_logs_delete_trigger_and_traffic_indexes_migration_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "3ac84f90aa9e4ef3cbc858883f04faebd1504d8b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/migrations/user_group_watch_migration_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "deploy/caddy/Caddyfile.subsite.example",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "deploy/nginx/00-kedaya-upgrade-map.conf",
+      "locally_changed": false,
+      "source_commits": [
+        "5ff2d00cdd0436894a16421b412d2fbf5a66f2b2"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "deploy/nginx/kedaya-origin",
+      "locally_changed": false,
+      "source_commits": [
+        "5ff2d00cdd0436894a16421b412d2fbf5a66f2b2"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "deploy/nginx/sub2api-17777",
+      "locally_changed": false,
+      "source_commits": [
+        "5ff2d00cdd0436894a16421b412d2fbf5a66f2b2"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "deploy/nginx/subsite-stream-sni-plan-b.conf.example",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/dev/fixtures.ts",
+      "locally_changed": true,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "frontend/dev/mock-api.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c",
+        "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/dev/mock-api.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/dev/subsite-mock.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c",
+        "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/index.html",
+      "locally_changed": false,
+      "source_commits": [
+        "3b6424342107c492feab3cf5193930981e6250ff"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/__tests__/coreStylesCraft.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "3b6424342107c492feab3cf5193930981e6250ff"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/__tests__/nuxtUiBatch1.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/api/__tests__/auth-subsite-broker.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/api/admin/index.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/api/admin/stepUpCallSites.baseline.json",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c",
+        "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/api/admin/subsites.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c",
+        "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/api/auth.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/api/channelMonitorV2.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/api/client.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/api/groupWatch.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/api/index.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/api/subsiteAdmin.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c",
+        "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/admin/theme/ThemeCustomizer.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "3b6424342107c492feab3cf5193930981e6250ff"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/admin/usage/InflightUsagePanel.vue",
+      "locally_changed": true,
+      "source_commits": [
+        "75ff0c5d983b8a8f3165520e50f6fb648a45db84"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/admin/usage/UsageFilters.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "75ff0c5d983b8a8f3165520e50f6fb648a45db84"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/admin/usage/__tests__/UsageFilters.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "75ff0c5d983b8a8f3165520e50f6fb648a45db84"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/auth/EmailVerifyCard.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/charts/__tests__/ModelDistributionChart.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "3b6424342107c492feab3cf5193930981e6250ff"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/charts/chartTheme.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "3b6424342107c492feab3cf5193930981e6250ff"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/common/AnnouncementBell.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/common/DataTable.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "75ff0c5d983b8a8f3165520e50f6fb648a45db84",
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "3b6424342107c492feab3cf5193930981e6250ff"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/common/PlatformTypeBadge.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/common/SearchInput.vue",
+      "locally_changed": true,
+      "source_commits": [
+        "75ff0c5d983b8a8f3165520e50f6fb648a45db84"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/common/__tests__/AnnouncementBell.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/common/__tests__/DataTable.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "75ff0c5d983b8a8f3165520e50f6fb648a45db84"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/common/__tests__/SearchInput.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "75ff0c5d983b8a8f3165520e50f6fb648a45db84"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/docs/AgentSetupGuide.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "75ff0c5d983b8a8f3165520e50f6fb648a45db84"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/docs/DocsApiKeyBar.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "75ff0c5d983b8a8f3165520e50f6fb648a45db84"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/docs/DocsSearchModal.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "75ff0c5d983b8a8f3165520e50f6fb648a45db84"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/layout/AppSidebar.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "3b6424342107c492feab3cf5193930981e6250ff"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/layout/AuthLayout.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/layout/ConsoleNavigationSearch.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/layout/UserMenu.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "3b6424342107c492feab3cf5193930981e6250ff"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/user/monitor/ChannelMonitorV3Card.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/user/monitor/GroupWatchBellButton.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/user/monitor/__tests__/ChannelMonitorV3QualityHistory.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "196a9d039bc74c0a233a0ed236657f0d7f596860"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/user/monitor/__tests__/GroupWatchBellButton.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/composables/__tests__/useSiteTheme.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "3b6424342107c492feab3cf5193930981e6250ff"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/composables/useSiteTheme.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "3b6424342107c492feab3cf5193930981e6250ff"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/composables/useSubsiteOwnerAccess.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/i18n/locales/en/admin/index.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/i18n/locales/en/admin/overview.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/i18n/locales/en/admin/subsites.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c",
+        "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/i18n/locales/en/channelMonitorV3.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/i18n/locales/en/common.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/i18n/locales/en/index.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/i18n/locales/en/misc.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/i18n/locales/en/subsiteAdmin.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c",
+        "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/i18n/locales/zh/admin/index.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/i18n/locales/zh/admin/overview.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/i18n/locales/zh/admin/subsites.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c",
+        "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/i18n/locales/zh/channelMonitorV3.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/i18n/locales/zh/common.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/i18n/locales/zh/index.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/i18n/locales/zh/misc.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/i18n/locales/zh/subsiteAdmin.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c",
+        "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/router/__tests__/guards.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/router/guards.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/router/records.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/router/simpleMode.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/stores/announcements.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/stores/app.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/stores/auth.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/style.css",
+      "locally_changed": false,
+      "source_commits": [
+        "75ff0c5d983b8a8f3165520e50f6fb648a45db84",
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "3b6424342107c492feab3cf5193930981e6250ff"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/styles/console-elevation.css",
+      "locally_changed": false,
+      "source_commits": [
+        "3b6424342107c492feab3cf5193930981e6250ff"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/styles/console-studio.css",
+      "locally_changed": false,
+      "source_commits": [
+        "3b6424342107c492feab3cf5193930981e6250ff"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/styles/console-workspace.css",
+      "locally_changed": false,
+      "source_commits": [
+        "3b6424342107c492feab3cf5193930981e6250ff"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/styles/nuxt-ui-theme.css",
+      "locally_changed": false,
+      "source_commits": [
+        "3b6424342107c492feab3cf5193930981e6250ff"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/styles/onboarding.css",
+      "locally_changed": false,
+      "source_commits": [
+        "3b6424342107c492feab3cf5193930981e6250ff"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/types/index.ts",
+      "locally_changed": true,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/utils/__tests__/subscriptionQuota.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/utils/oauthCallback.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/utils/subscriptionQuota.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/utils/subsiteFormat.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/utils/url.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/GroupCacheTestView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "75ff0c5d983b8a8f3165520e50f6fb648a45db84"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/GroupsView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "75ff0c5d983b8a8f3165520e50f6fb648a45db84",
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/ProxiesView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "75ff0c5d983b8a8f3165520e50f6fb648a45db84"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/SubscriptionsView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/SubsitesView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c",
+        "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/UsersView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "75ff0c5d983b8a8f3165520e50f6fb648a45db84"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/__tests__/GroupsView.dailyResetMode.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/__tests__/SubscriptionsView.dailyResetDisplay.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/__tests__/SubsitesView.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c",
+        "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/ops/components/OpsSystemLogTable.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "75ff0c5d983b8a8f3165520e50f6fb648a45db84"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/auth/DingTalkCallbackView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/auth/DingTalkEmailCompletionView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/auth/LinuxDoCallbackView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/auth/LoginView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/auth/OAuthCallbackView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/auth/OidcCallbackView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/auth/RegisterView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/auth/SubsiteCallbackView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/auth/WechatCallbackView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/auth/__tests__/DingTalkCallbackView.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/auth/__tests__/LinuxDoCallbackView.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/auth/__tests__/OAuthCallbackView.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d",
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/auth/__tests__/OidcCallbackView.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/auth/__tests__/SubsiteCallbackView.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/auth/__tests__/WechatCallbackView.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "d6c3371c52ff06aebca57a13fccedfa216aa652d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/public/DocsView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "75ff0c5d983b8a8f3165520e50f6fb648a45db84"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/public/__tests__/DocsView.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "75ff0c5d983b8a8f3165520e50f6fb648a45db84"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/user/BatchImageGuideView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "75ff0c5d983b8a8f3165520e50f6fb648a45db84"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/user/ChannelStatusV3View.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/user/SubscriptionsView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/user/SubsiteAdminView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c",
+        "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/user/UsageView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "75ff0c5d983b8a8f3165520e50f6fb648a45db84"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/user/__tests__/ChannelStatusV3View.platformGroups.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "aca20f4714881507f1bac20bd79fc972b425ea7b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/user/__tests__/SubscriptionsView.dailyResetDisplay.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "df53b39c9d74a5f01fa8f148ad5be44be342db9c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/user/__tests__/SubsiteAdminView.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "7b11153be21786c350e56d77287b28a06e560478",
+        "37353bba93e462f5fef6f4574cb215a842bcf22c",
+        "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    }
+  ],
+  "preserved": [
+    "Personal VERSION 2.1.76; no commit/push/release/deployment.",
+    "Personal native routing, real terminal usage billing, prices/multipliers, Images API/batch/group features and Vue theme.",
+    "Infinite canvas remains removed.",
+    "Four preexisting user test files, existing migrations, dependencies and production/deployment settings remain unchanged.",
+    "Mandatory update artifact checksum validation remains enforced."
+  ],
+  "publication": "User subsequently authorized GitHub submission and deployment as personal v2.1.77. Final PR/CI, immutable archive/GHCR identity, backup/isolated restore and production acceptance are recorded separately in development/diagnostics/sub2api-release-v2177-20261129/; synchronization-time evidence remains unchanged."
+}

@@ -6,6 +6,8 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"image"
+	"image/png"
 	"io"
 	"net"
 	"net/http"
@@ -18,9 +20,13 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// pngBytes is a minimal payload whose signature makes http.DetectContentType
-// report image/png.
-var pngBytes = []byte("\x89PNG\r\n\x1a\nfake-png-payload")
+var pngBytes = func() []byte {
+	var buffer bytes.Buffer
+	if err := png.Encode(&buffer, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
+		panic(err)
+	}
+	return buffer.Bytes()
+}()
 
 type savedImage struct {
 	key         string
@@ -372,6 +378,11 @@ func TestImageDownloadTransportRejectsNonPublicHosts(t *testing.T) {
 	hosts := []string{
 		"http://127.0.0.1:18082/a.gif",
 		"http://localhost/a.png",
+		"http://127.1/a.png",
+		"http://2130706433/a.png",
+		"http://0177.0.0.1/a.png",
+		"http://0x7f000001/a.png",
+		"http://0x7f.0.0.1/a.png",
 		"http://LOCALHOST./a.png",
 		"http://foo.localhost/a.png",
 		"http://10.0.0.8/a.png",
@@ -501,7 +512,7 @@ func TestImageResultUploaderDownloadContentTypes(t *testing.T) {
 		{name: "declared png", contentType: "image/png", body: pngBytes, wantType: "image/png"},
 		{name: "octet-stream sniffed png", contentType: "application/octet-stream", body: pngBytes, wantType: "image/png"},
 		{name: "missing header sniffed png", body: pngBytes, wantType: "image/png"},
-		{name: "declared avif not sniffable", contentType: "Image/AVIF; charset=binary", body: avif, wantType: "image/avif"},
+		{name: "declared avif not sniffable", contentType: "Image/AVIF; charset=binary", body: avif, wantErr: "unsupported format"},
 		{name: "json body", contentType: "application/json", body: []byte(`{"ok":true}`), wantErr: "content is not an image"},
 		{name: "html body", contentType: "text/html", body: []byte("<html>admin</html>"), wantErr: "content is not an image"},
 		{name: "empty body", body: nil, wantErr: "content is not an image"},

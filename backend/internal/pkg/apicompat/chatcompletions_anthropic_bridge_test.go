@@ -349,7 +349,7 @@ func TestChatCompletionsResponseToAnthropic_TextOnly(t *testing.T) {
 	}
 
 	out := ChatCompletionsResponseToAnthropic(resp, "claude-sonnet-4-20250514")
-	require.Equal(t, "chatcmpl-1", out.ID)
+	require.Equal(t, "msg_1", out.ID)
 	require.Equal(t, "claude-sonnet-4-20250514", out.Model)
 	require.Len(t, out.Content, 1)
 	require.Equal(t, "text", out.Content[0].Type)

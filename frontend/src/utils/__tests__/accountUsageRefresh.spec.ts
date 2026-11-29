@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { buildAccountUsageRefreshKey, buildGrokUsageRefreshKey, buildOpenAIUsageRefreshKey } from '../accountUsageRefresh'
+import type { Account } from '@/types'
 
 describe('buildAccountUsageRefreshKey', () => {
+  it('refreshes Gemini usage after a quota tier or endpoint change without tracking secret rotation', () => {
+    const base = { id: 1, platform: 'gemini', type: 'oauth', credentials: {}, extra: {} } as Account
+    const key = buildAccountUsageRefreshKey(base)
+    for (const field of ['oauth_type', 'project_id', 'tier_id', 'base_url']) {
+      expect(buildAccountUsageRefreshKey({ ...base, credentials: { [field]: 'changed' } })).not.toBe(key)
+    }
+    expect(buildAccountUsageRefreshKey({ ...base, credentials: { access_token: 'synthetic-rotated-token' } })).toBe(key)
+  })
+
   it.each(['oauth', 'setup-token'])('tracks every Claude %s passive snapshot input', (type) => {
     const base = { id: 1, platform: 'anthropic', type, extra: {} } as any
     for (const field of ['last_used_at', 'session_window_start', 'session_window_end', 'session_window_status']) {

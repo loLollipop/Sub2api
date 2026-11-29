@@ -5,7 +5,16 @@
     </div>
     <input
       :value="modelValue"
-      type="text"
+      type="search"
+      name="list-search"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+      spellcheck="false"
+      data-lpignore="true"
+      data-1p-ignore="true"
+      data-bwignore="true"
+      data-form-type="other"
       class="input pl-10"
       :placeholder="placeholder"
       @input="handleInput"

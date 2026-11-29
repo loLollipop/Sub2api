@@ -1,7 +1,7 @@
 package repository
 
 import (
-	"bufio"
+	"bytes"
 	"context"
 	"database/sql"
 	"database/sql/driver"
@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io"
 	"os/exec"
-	"strings"
 	"sync"
 	"time"
 
@@ -119,7 +118,14 @@ func (d *PgDumper) Restore(ctx context.Context, data io.Reader) error {
 		"--set=ON_ERROR_STOP=1",
 	}
 
-	cmd := exec.CommandContext(ctx, "psql", args...)
+	cmdCtx, cancelCmd := context.WithCancel(ctx)
+	defer cancelCmd()
+
+	commandContext := d.commandContext
+	if commandContext == nil {
+		commandContext = exec.CommandContext
+	}
+	cmd := commandContext(cmdCtx, "psql", args...)
 	if d.cfg.Password != "" {
 		cmd.Env = append(cmd.Environ(), "PGPASSWORD="+d.cfg.Password)
 	}
@@ -127,84 +133,56 @@ func (d *PgDumper) Restore(ctx context.Context, data io.Reader) error {
 		cmd.Env = append(cmd.Environ(), "PGSSLMODE="+d.cfg.SSLMode)
 	}
 
-	safeData, scanDone := safeRestoreSQLReader(data)
-	cmd.Stdin = safeData
+	var output bytes.Buffer
+	cmd.Stdout = &output
+	cmd.Stderr = &output
 
-	output, err := cmd.CombinedOutput()
-	if scanErr := <-scanDone; scanErr != nil {
-		return fmt.Errorf("unsafe backup SQL: %w", scanErr)
-	}
+	stdinPipe, err := cmd.StdinPipe()
 	if err != nil {
-		return fmt.Errorf("%v: %s", err, string(output))
+		return fmt.Errorf("create psql stdin pipe: %w", err)
 	}
-	return nil
-}
+	if err := cmd.Start(); err != nil {
+		_ = stdinPipe.Close()
+		return fmt.Errorf("start psql: %w", err)
+	}
 
-// safeRestoreSQLReader rejects psql client commands that can execute a shell
-// command or access files on the API host. Plain pg_dump output still streams
-// through unchanged, including COPY data and dump control markers.
-func safeRestoreSQLReader(data io.Reader) (io.Reader, <-chan error) {
-	pr, pw := io.Pipe()
-	done := make(chan error, 1)
+	type restoreStreamResult struct {
+		scanErr error
+		readErr error
+	}
+	streamDone := make(chan restoreStreamResult, 1)
 	go func() {
-		defer close(done)
-		r := bufio.NewReader(data)
-		inCopyData := false
-		for {
-			line, err := r.ReadString('\n')
-			if len(line) > 0 {
-				if !inCopyData {
-					if command := unsafeRestorePSQLCommand(line); command != "" {
-						reason := fmt.Errorf("psql meta-command \\%s is not allowed", command)
-						_ = pw.CloseWithError(reason)
-						done <- reason
-						return
-					}
-					inCopyData = isRestoreCopyStart(line)
-				} else if strings.TrimSpace(line) == `\.` {
-					inCopyData = false
-				}
-				if _, writeErr := io.WriteString(pw, line); writeErr != nil {
-					done <- writeErr
-					return
-				}
-			}
-			if err != nil {
-				if err != io.EOF {
-					_ = pw.CloseWithError(err)
-					done <- err
-					return
-				}
-				_ = pw.Close()
-				done <- nil
-				return
+		defer close(streamDone)
+		onReject := func() {
+			// Terminate psql before stdin can ever reach EOF so --single-transaction
+			// rolls back instead of committing the already-streamed prefix.
+			cancelCmd()
+			if cmd.Process != nil {
+				_ = cmd.Process.Kill()
 			}
 		}
+		scanErr, readErr := streamSafeRestoreSQL(data, stdinPipe, onReject, true)
+		if scanErr == nil && readErr == nil {
+			// Only signal EOF when the entire stream validated cleanly.
+			_ = stdinPipe.Close()
+		}
+		streamDone <- restoreStreamResult{scanErr: scanErr, readErr: readErr}
 	}()
-	return pr, done
-}
 
-func unsafeRestorePSQLCommand(line string) string {
-	trimmed := strings.TrimSpace(line)
-	if len(trimmed) < 2 || trimmed[0] != '\\' {
-		return ""
+	err = cmd.Wait()
+	// Ensure the pipe is closed after psql exits (for early SQL failures or killed runs).
+	_ = stdinPipe.Close()
+	streamRes := <-streamDone
+	if streamRes.scanErr != nil {
+		return fmt.Errorf("unsafe backup SQL: %w", streamRes.scanErr)
 	}
-	fields := strings.Fields(trimmed[1:])
-	if len(fields) == 0 {
-		return ""
+	if streamRes.readErr != nil {
+		return fmt.Errorf("read backup SQL: %w", streamRes.readErr)
 	}
-	command := strings.ToLower(fields[0])
-	switch command {
-	case "!", "shell", "include", "ir", "copy", "o", "out", "write", "edit", "g", "gx", "gexec":
-		return command
-	default:
-		return ""
+	if err != nil {
+		return fmt.Errorf("%v: %s", err, output.String())
 	}
-}
-
-func isRestoreCopyStart(line string) bool {
-	normalized := strings.ToLower(strings.TrimSpace(line))
-	return strings.HasPrefix(normalized, "copy ") && strings.HasSuffix(normalized, " from stdin;")
+	return nil
 }
 
 // cmdReadCloser wraps a command stdout pipe and waits for the process on Close

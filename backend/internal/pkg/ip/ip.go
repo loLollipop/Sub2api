@@ -150,7 +150,7 @@ func resolveCustomForwardedClientIP(c *gin.Context, headers []string, trustedPro
 }
 
 func resolveLegacyForwardedHeaderIP(c *gin.Context, trustedProxies []netip.Prefix) string {
-	if client := rightmostForwardedForClientIP(c.GetHeader("X-Forwarded-For"), trustedProxies); client != "" {
+	if client := rightmostForwardedForClientIP(strings.Join(c.Request.Header.Values("X-Forwarded-For"), ","), trustedProxies); client != "" {
 		return client
 	}
 	if realIP := normalizeValidIP(c.GetHeader("X-Real-IP")); realIP != "" {

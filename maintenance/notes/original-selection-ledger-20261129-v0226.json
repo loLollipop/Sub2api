@@ -1,0 +1,2630 @@
+{
+  "source": "Wei-Shaw/sub2api",
+  "from_release": "v0.2.25",
+  "from_commit": "348997267d756eab5729bb6b78a275a15d18796a",
+  "to_release": "v0.2.26",
+  "to_commit": "9494105c7e350937a61bd78b3f913a5a10867f58",
+  "source_commit_count": 78,
+  "source_changed_path_count": 201,
+  "review_depth": "Complete commit/path inventory; selected implementations/callers/tests reviewed. Deferred groups are not claimed line-by-line audited. A checkpoint is not a complete merge.",
+  "commits": [
+    {
+      "commit": "2e8b1ad7fa294f06282903d609db5396a3336a25",
+      "subject": "fix(antigravity): preserve fractional quota utilization",
+      "paths": [
+        "backend/internal/service/account_usage_service.go",
+        "backend/internal/service/antigravity_quota_fetcher.go",
+        "backend/internal/service/antigravity_quota_fetcher_test.go",
+        "frontend/src/components/account/AccountUsageCell.vue",
+        "frontend/src/components/account/UsageProgressBar.vue",
+        "frontend/src/components/account/__tests__/AccountUsageCell.spec.ts",
+        "frontend/src/components/account/__tests__/UsageProgressBar.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Fractional Antigravity utilization needs a coordinated quota type/API/UI migration; retain current representation this round."
+    },
+    {
+      "commit": "e8d71b932ea515f122fbd492ee429048b42231c1",
+      "subject": "fix(accounts): show local Antigravity usage statistics",
+      "paths": [
+        "frontend/src/components/account/AccountUsageCell.vue",
+        "frontend/src/components/account/__tests__/AccountUsageCell.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Antigravity local-usage display changes account UI/report semantics and is separate from the selected refresh/label fixes."
+    },
+    {
+      "commit": "3d23cc9958e7a0e440351beb4783adf625c95bdf",
+      "subject": "fix(antigravity): keep parallel tool results before media",
+      "paths": [
+        "backend/internal/pkg/antigravity/request_transformer.go",
+        "backend/internal/pkg/antigravity/request_transformer_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Parallel tool-result/media ordering requires transformer and multimodal request regressions as a complete protocol slice."
+    },
+    {
+      "commit": "0cceee50e07ba45c24c7e8f62503796df3ff76c2",
+      "subject": "fix(frontend): keep long quota labels clear of progress bars",
+      "paths": [
+        "frontend/src/components/account/UsageProgressBar.vue",
+        "frontend/src/components/account/__tests__/UsageProgressBar.spec.ts"
+      ],
+      "decision": "backported",
+      "reason": "Long quota labels use minimum width without colliding with the progress bar."
+    },
+    {
+      "commit": "1dfd0224cd513be90ef3e8f2537acdd57f5b7bda",
+      "subject": "fix(apicompat): preserve Anthropic URL image sources",
+      "paths": [
+        "backend/internal/pkg/apicompat/anthropic_image_sources_test.go",
+        "backend/internal/pkg/apicompat/anthropic_to_responses.go",
+        "backend/internal/pkg/apicompat/types.go"
+      ],
+      "decision": "backported",
+      "reason": "Preserve Anthropic source.url images through shared Responses/Chat conversion helper."
+    },
+    {
+      "commit": "28eb088cd663f8ba1e5726352ed46970aab96d02",
+      "subject": "fix(kimi): recognize K3.1 Pro models and enable Codex reasoning",
+      "paths": [
+        "backend/internal/service/composite_platform.go",
+        "backend/internal/service/composite_platform_test.go",
+        "backend/internal/service/openai_codex_models_service.go",
+        "backend/internal/service/openai_codex_models_service_test.go",
+        "backend/internal/service/openai_gateway_request_body.go",
+        "backend/internal/service/openai_gpt56_max_test.go",
+        "backend/internal/service/openai_model_mapping.go",
+        "backend/internal/service/openai_oauth_model_support_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Kimi K3.1 catalog/reasoning/placeholder and bundled pricing require coordinated local capability, mapping and price decisions; preserve current prices and request intent."
+    },
+    {
+      "commit": "8dc297ce94b99001832e20f67d92e8950f04fb97",
+      "subject": "fix(kimi): add bundled K3.1 Pro reference pricing",
+      "paths": [
+        "backend/internal/service/pricing_service_test.go",
+        "backend/resources/model-pricing/model_prices_and_context_window.json"
+      ],
+      "decision": "deferred",
+      "reason": "Kimi K3.1 catalog/reasoning/placeholder and bundled pricing require coordinated local capability, mapping and price decisions; preserve current prices and request intent."
+    },
+    {
+      "commit": "ccac47e187135392bb900010ab4b0720a878a819",
+      "subject": "fix(kimi): expose K3.1 options and preserve explicit disabled reasoning",
+      "paths": [
+        "backend/internal/service/openai_gateway_request_body.go",
+        "backend/internal/service/openai_kimi_k31_compat_test.go",
+        "frontend/src/composables/__tests__/useModelWhitelist.spec.ts",
+        "frontend/src/composables/useModelWhitelist.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Kimi K3.1 catalog/reasoning/placeholder and bundled pricing require coordinated local capability, mapping and price decisions; preserve current prices and request intent."
+    },
+    {
+      "commit": "95efb93c7ae2708d5f58b1f197646dfe32c7f964",
+      "subject": "fix(openai): fail over Sol tool requests on Chat-only accounts",
+      "paths": [
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/handler/openai_responses_tools_failover_test.go",
+        "backend/internal/service/gateway_service.go",
+        "backend/internal/service/openai_gateway_responses_chat_fallback.go",
+        "backend/internal/service/openai_responses_tools_failover_test.go"
+      ],
+      "decision": "already_covered",
+      "reason": "Local Chat-only tools capability failover and client 400 classification already preserve account health semantics."
+    },
+    {
+      "commit": "a4a9c3404ba9f32e203e025e1c75354bf7d2d046",
+      "subject": "test(openai): use input-item additional tools fixture",
+      "paths": [
+        "backend/internal/service/openai_responses_tools_failover_test.go"
+      ],
+      "decision": "metadata_only",
+      "reason": "Record source release/test/toolchain history only; preserve personal VERSION 2.1.76, dependencies and existing regression fixtures."
+    },
+    {
+      "commit": "71fa80873d7c214065344c537992954d7a680695",
+      "subject": "test(openai): assert failover through selector calls and account state",
+      "paths": [
+        "backend/internal/handler/openai_responses_tools_failover_test.go"
+      ],
+      "decision": "metadata_only",
+      "reason": "Record source release/test/toolchain history only; preserve personal VERSION 2.1.76, dependencies and existing regression fixtures."
+    },
+    {
+      "commit": "c62ccd5ee038f9a1bf30558b71e8efdfac9e23a2",
+      "subject": "test(openai): cover Terra compatibility failover",
+      "paths": [
+        "backend/internal/service/openai_responses_tools_failover_test.go"
+      ],
+      "decision": "metadata_only",
+      "reason": "Record source release/test/toolchain history only; preserve personal VERSION 2.1.76, dependencies and existing regression fixtures."
+    },
+    {
+      "commit": "38605c1fe89ac5b49b2deb159e9633a2262ef0fb",
+      "subject": "test(openai): keep invalid Terra effort out of capability failover",
+      "paths": [
+        "backend/internal/service/openai_responses_tools_failover_test.go"
+      ],
+      "decision": "metadata_only",
+      "reason": "Record source release/test/toolchain history only; preserve personal VERSION 2.1.76, dependencies and existing regression fixtures."
+    },
+    {
+      "commit": "217925ca0b19c812c1dd69ed49da75cbecd60180",
+      "subject": "test(gateway): isolate signed-history allocation measurement",
+      "paths": [
+        "backend/internal/service/gateway_thinking_filter_precheck_test.go"
+      ],
+      "decision": "metadata_only",
+      "reason": "Record source release/test/toolchain history only; preserve personal VERSION 2.1.76, dependencies and existing regression fixtures."
+    },
+    {
+      "commit": "b74ed3cda478edba812ef9bfa2014b1d27a7857c",
+      "subject": "test(grok): synchronize free-quota refresh tests",
+      "paths": [
+        "backend/internal/service/grok_free_quota_gate_test.go",
+        "backend/internal/service/openai_gateway_grok_search_billing_test.go"
+      ],
+      "decision": "metadata_only",
+      "reason": "Record source release/test/toolchain history only; preserve personal VERSION 2.1.76, dependencies and existing regression fixtures."
+    },
+    {
+      "commit": "5c69ca4c26a45f96d49e92fa50aec9d3476b75c6",
+      "subject": "build: use Go 1.27.4 to address standard library security finding",
+      "paths": [
+        ".github/workflows/backend-ci.yml",
+        ".github/workflows/release.yml",
+        ".github/workflows/security-scan.yml",
+        "Dockerfile",
+        "backend/go.mod"
+      ],
+      "decision": "metadata_only",
+      "reason": "Record source release/test/toolchain history only; preserve personal VERSION 2.1.76, dependencies and existing regression fixtures."
+    },
+    {
+      "commit": "5f12044f59d6cc317f9bf64861fc023c02620434",
+      "subject": "fix(accounts): refetch Claude and Gemini usage cells when auto-refresh updates a row",
+      "paths": [
+        "frontend/src/components/account/AccountUsageCell.vue",
+        "frontend/src/components/account/__tests__/AccountUsageCell.usageRefresh.spec.ts",
+        "frontend/src/utils/__tests__/accountUsageRefresh.spec.ts",
+        "frontend/src/utils/accountUsageRefresh.ts",
+        "frontend/src/views/admin/AccountsView.vue",
+        "frontend/src/views/admin/__tests__/AccountsView.lite.spec.ts"
+      ],
+      "decision": "already_covered",
+      "reason": "Existing row snapshot refresh key already covers Claude/Gemini updated_at, last_used_at and subscription window changes; add the separate quota-tier correction this round."
+    },
+    {
+      "commit": "eb4d34c5e1a127752c9573b9b807643284ca3af7",
+      "subject": "test(antigravity): stabilize repeated pre-content keepalives",
+      "paths": [
+        "backend/internal/service/antigravity_gateway_compat_test.go"
+      ],
+      "decision": "metadata_only",
+      "reason": "Record source release/test/toolchain history only; preserve personal VERSION 2.1.76, dependencies and existing regression fixtures."
+    },
+    {
+      "commit": "fb9ba3f7dd3c068ae9b114b892ca9b51310e90c6",
+      "subject": "test(openai): synchronize WebSocket TTFT fixtures",
+      "paths": [
+        "backend/internal/service/openai_ws_v2_passthrough_ttft_mode_test.go"
+      ],
+      "decision": "metadata_only",
+      "reason": "Record source release/test/toolchain history only; preserve personal VERSION 2.1.76, dependencies and existing regression fixtures."
+    },
+    {
+      "commit": "e281ae3e88b560e57eec5d765a5838e16e22bb55",
+      "subject": "test(oauth): make late refresh deadline deterministic",
+      "paths": [
+        "backend/internal/service/oauth_refresh_api_test.go"
+      ],
+      "decision": "metadata_only",
+      "reason": "Record source release/test/toolchain history only; preserve personal VERSION 2.1.76, dependencies and existing regression fixtures."
+    },
+    {
+      "commit": "27f044d45e775932c66887af84d8ca7bb84b817c",
+      "subject": "test(grok): skip setup resets for private quota caches",
+      "paths": [
+        "backend/internal/service/grok_free_quota_gate_test.go",
+        "backend/internal/service/openai_gateway_grok_search_billing_test.go"
+      ],
+      "decision": "metadata_only",
+      "reason": "Record source release/test/toolchain history only; preserve personal VERSION 2.1.76, dependencies and existing regression fixtures."
+    },
+    {
+      "commit": "8ea6cd527ff8278b935020b5b13a5b12231c5997",
+      "subject": "fix(update): require checksum verification before installing update",
+      "paths": [
+        "backend/internal/service/update_service.go",
+        "backend/internal/service/update_service_test.go"
+      ],
+      "decision": "already_covered",
+      "reason": "Local update installer already requires a verified checksum; keep this stronger invariant."
+    },
+    {
+      "commit": "08970a804b1a64c6f90141c456ebecff385170cc",
+      "subject": "test: reproduce stale Antigravity cooldown after final retry",
+      "paths": [
+        "backend/internal/service/antigravity_retry_reset_test.go"
+      ],
+      "decision": "backported",
+      "reason": "Honor a valid same-model reset from the final retry, including longer delays; preserve capacity/credits/financial behavior. Local regression also covers source reproduction commit08970a804."
+    },
+    {
+      "commit": "5f9c4d0135e03cea65661095dea795a61d0d748c",
+      "subject": "fix(antigravity): honor final retry reset when cooling models",
+      "paths": [
+        "backend/internal/service/antigravity_gateway_retry.go"
+      ],
+      "decision": "backported",
+      "reason": "Honor a valid same-model reset from the final retry, including longer delays; preserve capacity/credits/financial behavior. Local regression also covers source reproduction commit08970a804."
+    },
+    {
+      "commit": "88b1924bd9711a458c5e78deb45c0178725e0810",
+      "subject": "fix(openai): normalize standalone terminal context",
+      "paths": [
+        "backend/internal/handler/openai_page_context.go",
+        "backend/internal/handler/openai_page_context_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Standalone terminal context normalization needs local client/request fixtures and route contract review."
+    },
+    {
+      "commit": "bb110fda5307a6cefa2718b72627a3623ed23546",
+      "subject": "fix(ops): show requester in request error details",
+      "paths": [
+        "frontend/src/views/admin/ops/components/OpsErrorDetailModal.vue",
+        "frontend/src/views/admin/ops/components/__tests__/OpsErrorDetailModal.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Requester display in Ops details is an independent admin UI/privacy mapping change."
+    },
+    {
+      "commit": "cc2a2616d84d2d685818a37e784a381474f2e5dc",
+      "subject": "fix(accounts): refetch Gemini usage when the account's quota tier changes",
+      "paths": [
+        "frontend/src/components/account/AccountUsageCell.vue",
+        "frontend/src/components/account/__tests__/AccountUsageCell.spec.ts",
+        "frontend/src/components/account/__tests__/AccountUsageCell.usageRefresh.spec.ts",
+        "frontend/src/utils/__tests__/accountUsageRefresh.spec.ts",
+        "frontend/src/utils/accountUsageRefresh.ts",
+        "frontend/src/views/admin/__tests__/AccountsView.lite.spec.ts"
+      ],
+      "decision": "backported",
+      "reason": "Gemini refresh key includes nonsecret endpoint/project/oauth/quota-tier identity, while old callers may omit credentials."
+    },
+    {
+      "commit": "20a6b86a4a66ca3408dfd7fd0e4a8bbe9c01052c",
+      "subject": "test(gateway): measure signed-history allocations in a child process",
+      "paths": [
+        "backend/internal/service/gateway_thinking_filter_precheck_test.go"
+      ],
+      "decision": "metadata_only",
+      "reason": "Record source release/test/toolchain history only; preserve personal VERSION 2.1.76, dependencies and existing regression fixtures."
+    },
+    {
+      "commit": "c3219a14ed48c5a8cf2c53f3a346686f77110721",
+      "subject": "fix(gateway): do not overwrite a sticky rebind after a long forward",
+      "paths": [
+        "backend/internal/handler/gateway_handler.go",
+        "backend/internal/handler/gateway_sticky_writeback_test.go",
+        "backend/internal/repository/gateway_cache.go",
+        "backend/internal/repository/gateway_cache_integration_test.go",
+        "backend/internal/repository/gateway_cache_sticky_cas_test.go",
+        "backend/internal/service/gateway_service.go"
+      ],
+      "decision": "deferred",
+      "reason": "Sticky rebind CAS must be adapted with local long-forward cache concurrency and ownership tests."
+    },
+    {
+      "commit": "14f949cbe2d94ddba9aab81aed611c6673e65b55",
+      "subject": "test: use precise quota utilization type",
+      "paths": [
+        "backend/internal/service/antigravity_quota_fetcher_test.go"
+      ],
+      "decision": "metadata_only",
+      "reason": "Record source release/test/toolchain history only; preserve personal VERSION 2.1.76, dependencies and existing regression fixtures."
+    },
+    {
+      "commit": "bff0f1554fb2d6f31f736bf8dc6e2bf4bfba2b95",
+      "subject": "fix(antigravity): skip SSE comment keepalives for js-genai < 1.32 (Gemini CLI)",
+      "paths": [
+        "backend/internal/service/gemini_sse_comment_compat.go",
+        "backend/internal/service/gemini_sse_comment_compat_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Old Gemini CLI/js-genai keepalive compatibility helper is absent locally; add only with client identification and SSE lifecycle regression."
+    },
+    {
+      "commit": "30fe563b1fc97fb73891abdc81f8403b8b339ebe",
+      "subject": "fix(gateway): restore tool names split across stream deltas",
+      "paths": [
+        "backend/internal/service/gateway_forward_as_chat_completions.go",
+        "backend/internal/service/gateway_forward_as_responses.go",
+        "backend/internal/service/gateway_tool_rewrite_stream.go",
+        "backend/internal/service/gateway_tool_rewrite_stream_test.go",
+        "backend/internal/service/gateway_upstream_response.go"
+      ],
+      "decision": "deferred",
+      "reason": "Tool-name restoration spans native/Chat/Responses streams and terminal boundaries; defer as one complete protocol group."
+    },
+    {
+      "commit": "3b6095912cdf2391fa81c275dd872cc80832b694",
+      "subject": "fix(frontend): theme the MCP consent dropdowns with the common Select",
+      "paths": [
+        "frontend/src/views/auth/MCPOAuthAuthorizeView.vue",
+        "frontend/src/views/auth/__tests__/MCPOAuthAuthorizeView.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "MCP consent dropdown restyling is outside retained personal Vue theme scope."
+    },
+    {
+      "commit": "33ce4ae91484946c1db425349c970a627d8534d2",
+      "subject": "fix(openai): recover sooner after transport reachability failures",
+      "paths": [
+        "backend/internal/service/gateway_upstream_transport_error.go",
+        "backend/internal/service/gemini_upstream_transport_error.go",
+        "backend/internal/service/openai_upstream_transport_error.go",
+        "backend/internal/service/openai_upstream_transport_error_handle_test.go",
+        "backend/internal/service/openai_upstream_transport_error_test.go",
+        "deploy/.env.example",
+        "deploy/config.example.yaml"
+      ],
+      "decision": "deferred",
+      "reason": "Transport recovery changes multi-provider cooldown/health policy; requires local retry/config compatibility."
+    },
+    {
+      "commit": "f3a0a652451d4ce395e98f5ad3cd7732ef80a29b",
+      "subject": "fix(ratelimit): 智谱平台过载 429 改用秒级冷却",
+      "paths": [
+        "backend/internal/service/ratelimit_cn_frequency_429_test.go",
+        "backend/internal/service/ratelimit_cn_providers.go"
+      ],
+      "decision": "deferred",
+      "reason": "Zhipu 429 cooldown granularity needs provider-specific reset/classification verification."
+    },
+    {
+      "commit": "0f6671457132425d1b84f3d80536b53e02942424",
+      "subject": "chore: sync VERSION to 0.2.25 [skip ci]",
+      "paths": [
+        "backend/cmd/server/VERSION"
+      ],
+      "decision": "metadata_only",
+      "reason": "Record source release/test/toolchain history only; preserve personal VERSION 2.1.76, dependencies and existing regression fixtures."
+    },
+    {
+      "commit": "52b5d71d607327edff2a9d46566c9519182615e0",
+      "subject": "fix(gemini): preserve stream usage after empty metadata",
+      "paths": [
+        "backend/internal/service/gemini_messages_compat_service.go",
+        "backend/internal/service/gemini_messages_compat_service_test.go"
+      ],
+      "decision": "backported",
+      "reason": "Ignore missing/null/empty metadata placeholders, honor explicit zero, cache-only and image-only counters. Collected wire metadata and ForwardResult agree on the latest measured counters."
+    },
+    {
+      "commit": "0c7d3ff58c64075aed0cb2f819a4e47d80bca7be",
+      "subject": "fix(accounts): show proxy account counts in account dialogs",
+      "paths": [
+        "frontend/src/components/common/__tests__/ProxySelector.testing.spec.ts",
+        "frontend/src/views/admin/AccountsView.vue",
+        "frontend/src/views/admin/__tests__/AccountsView.bulkEdit.spec.ts",
+        "frontend/src/views/admin/__tests__/AccountsView.lite.spec.ts",
+        "frontend/src/views/admin/__tests__/AccountsView.priorityColumn.spec.ts",
+        "frontend/src/views/admin/__tests__/AccountsView.schedulerScore.spec.ts",
+        "frontend/src/views/admin/__tests__/AccountsView.selectAllResults.spec.ts",
+        "frontend/src/views/admin/__tests__/AccountsView.sparkShadow.spec.ts",
+        "frontend/src/views/admin/__tests__/AccountsView.usageWindowsHint.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Proxy count picker display/refresh/error ownership is a separate complete UI state group."
+    },
+    {
+      "commit": "8decae97790c4875b07e940819233878262688a7",
+      "subject": "feat(accounts): show upstream error counts in today stats and usage trend",
+      "paths": [
+        "backend/cmd/server/wire_gen.go",
+        "backend/internal/pkg/usagestats/usage_log_types.go",
+        "backend/internal/repository/usage_log_repo_integration_test.go",
+        "backend/internal/repository/usage_log_repo_stats.go",
+        "backend/internal/service/account_usage_service.go",
+        "backend/internal/service/account_usage_upstream_errors_test.go",
+        "backend/internal/service/wire.go",
+        "frontend/src/components/account/AccountTodayStatsCell.vue",
+        "frontend/src/components/account/__tests__/AccountTodayStatsCell.spec.ts",
+        "frontend/src/components/admin/account/AccountStatsModal.vue",
+        "frontend/src/components/admin/account/__tests__/AccountStatsModal.spec.ts",
+        "frontend/src/i18n/locales/en/admin/accounts.ts",
+        "frontend/src/i18n/locales/zh/admin/accounts.ts",
+        "frontend/src/types/index.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Account error trend/counts need repository aggregation, DTO and UI integration."
+    },
+    {
+      "commit": "876f137d8fbfa1dd873fd31831d18f10241dc3eb",
+      "subject": "feat(antigravity): let upstream choose Gemini stream summaries",
+      "paths": [
+        "backend/internal/config/config.go",
+        "backend/internal/config/config_test.go",
+        "backend/internal/service/antigravity_gateway_compat.go",
+        "backend/internal/service/antigravity_gateway_compat_test.go",
+        "deploy/config.example.yaml"
+      ],
+      "decision": "deferred",
+      "reason": "Upstream-selected Gemini summaries introduce stream configuration/default behavior changes."
+    },
+    {
+      "commit": "2b836b7b7c26c8f14ccd26d10c2a8404830bb640",
+      "subject": "fix(antigravity): handle versionless system identity openers",
+      "paths": [
+        "backend/internal/pkg/antigravity/attribution_test.go",
+        "backend/internal/pkg/antigravity/request_transformer.go",
+        "backend/internal/service/antigravity_gateway_compat_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Versionless identity opener needs request-transformer fixtures for local clients."
+    },
+    {
+      "commit": "fe72ddf1ae7e027958ca0724f48fbcf64e037987",
+      "subject": "fix(moderation): allocate async moderation queue on demand",
+      "paths": [
+        "backend/internal/service/content_moderation.go",
+        "backend/internal/service/content_moderation_queue_contract_test.go",
+        "backend/internal/service/content_moderation_queue_lazy_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "On-demand moderation queue optimization requires zero-value service, capacity and wake-worker lifecycle tests; not part of URL-source extraction."
+    },
+    {
+      "commit": "1f5ca63440be22303352787c45e08fedf7982f98",
+      "subject": "fix(openai): account SSE keepalive bytes across failover attempts",
+      "paths": [
+        "backend/internal/handler/openai_responses_passthrough_keepalive_failover_test.go",
+        "backend/internal/service/openai_compact_sse_keepalive.go",
+        "backend/internal/service/openai_compact_sse_keepalive_test.go"
+      ],
+      "decision": "already_covered",
+      "reason": "Local compact SSE keepalive tracks committed bytes and handler failover uses that state."
+    },
+    {
+      "commit": "f90198a5ee971af481c0a68534158b938d56fc42",
+      "subject": "fix(codex): include Command Code image capabilities in model catalogs",
+      "paths": [
+        "backend/internal/service/openai_codex_models_service.go",
+        "backend/internal/service/openai_codex_models_service_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Command Code image capabilities and per-account image-input model declarations expand model catalogs beyond this correction scope."
+    },
+    {
+      "commit": "b3fdd01f0bea95e2b9ce22dcffabec41dacb85be",
+      "subject": "fix(opencode): 上游 User-Agent 版本更新至 1.19.6 并支持环境变量覆盖",
+      "paths": [
+        "backend/internal/service/openai_opencode_session.go",
+        "backend/internal/service/openai_opencode_session_test.go"
+      ],
+      "decision": "not_applicable",
+      "reason": "Local OpenCode path only forwards the session header to HTTPS opencode.ai; the source UA resolver/session-hint JSON framework is absent. Do not introduce the entire framework for its isolated UA/JSON fixes."
+    },
+    {
+      "commit": "1ba1ae8ef026f80a9282d9f2f7ea8098207f540a",
+      "subject": "feat(proxy): show exit IP and last check time in proxy list",
+      "paths": [
+        "backend/internal/handler/dto/mappers.go",
+        "backend/internal/handler/dto/types.go",
+        "backend/internal/service/admin_proxy.go",
+        "backend/internal/service/admin_service.go",
+        "backend/internal/service/proxy.go",
+        "frontend/src/i18n/locales/en/admin/resources.ts",
+        "frontend/src/i18n/locales/zh/admin/resources.ts",
+        "frontend/src/types/index.ts",
+        "frontend/src/views/admin/ProxiesView.vue"
+      ],
+      "decision": "deferred",
+      "reason": "Proxy exit IP/check time is an admin DTO/UI feature, not outgoing URL validation."
+    },
+    {
+      "commit": "afd87f38be65d5bbd37e6a94ed744952772cd31c",
+      "subject": "fix(frontend): keep help tooltips aligned after scrolling",
+      "paths": [
+        "frontend/src/components/common/HelpTooltip.vue",
+        "frontend/src/components/common/__tests__/HelpTooltip.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Tooltip positioning changes are a separate UI group; preserve the existing local responsive tooltip behavior."
+    },
+    {
+      "commit": "21a95dbaa870aaa7dce1e2a461af5996b6a78e99",
+      "subject": "feat(openai): let API-key accounts opt into reasoning_content on raw Chat Completions",
+      "paths": [
+        "backend/internal/service/openai_gateway_chat_completions_raw.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_cc_reasoning.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_cc_reasoning_test.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_max_tokens_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Raw Chat reasoning_content opt-in needs local account Extra/stream passthrough contract adaptation."
+    },
+    {
+      "commit": "5c95c63e15e2ace07baaa60867f72edf5abee49a",
+      "subject": "feat(codex): let accounts declare image-input models",
+      "paths": [
+        "backend/internal/service/openai_codex_models_service.go",
+        "backend/internal/service/openai_codex_models_service_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Command Code image capabilities and per-account image-input model declarations expand model catalogs beyond this correction scope."
+    },
+    {
+      "commit": "2945ecf89b831f2f4dfcc458f36d7226abe601bc",
+      "subject": "fix(openai): default DeepSeek effort to high in the Anthropic bridge",
+      "paths": [
+        "backend/internal/service/openai_codex_models_service.go",
+        "backend/internal/service/openai_compat_model.go",
+        "backend/internal/service/openai_messages_effort_policy_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Changing default DeepSeek effort can alter user request intent; retain local defaults/explicit disabled rules."
+    },
+    {
+      "commit": "a1c7be6e907f1c932cb6e966d4692395ea89ebc5",
+      "subject": "feat(channel): optionally show actual response model to users",
+      "paths": [
+        "backend/cmd/server/wire_gen.go",
+        "backend/internal/handler/dto/mappers.go",
+        "backend/internal/handler/dto/mappers_usage_test.go",
+        "backend/internal/handler/dto/types.go",
+        "backend/internal/handler/usage_handler.go",
+        "backend/internal/handler/usage_handler_daily_test.go",
+        "backend/internal/handler/usage_handler_request_type_test.go",
+        "backend/internal/server/api_contract_test.go",
+        "backend/internal/service/channel.go",
+        "backend/internal/service/channel_expose_response_model_test.go",
+        "backend/internal/service/channel_service.go",
+        "frontend/src/components/admin/usage/UsageTable.vue",
+        "frontend/src/components/admin/usage/__tests__/UsageTable.spec.ts",
+        "frontend/src/i18n/locales/en/admin/channels.ts",
+        "frontend/src/i18n/locales/en/dashboard.ts",
+        "frontend/src/i18n/locales/zh/admin/channels.ts",
+        "frontend/src/i18n/locales/zh/dashboard.ts",
+        "frontend/src/types/index.ts",
+        "frontend/src/views/admin/ChannelsView.vue",
+        "frontend/src/views/admin/__tests__/ChannelsView.exposeResponseModel.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Actual-response-model user exposure and username admin export require explicit UI/privacy field scope."
+    },
+    {
+      "commit": "8c4336eb581a330cea2a03aaf825deb915aab365",
+      "subject": "fix(usage): chain Localized on user usage DTO mapping line",
+      "paths": [
+        "backend/internal/handler/usage_handler.go"
+      ],
+      "decision": "already_covered",
+      "reason": "Both local user usage mappers call Localized with Accept-Language."
+    },
+    {
+      "commit": "fc2471c2d52af464b3bb0ea4dd5eb1678a5b2029",
+      "subject": "feat(usage): add toggleable username column to admin usage table and export",
+      "paths": [
+        "frontend/src/components/admin/usage/UsageTable.vue",
+        "frontend/src/components/admin/usage/__tests__/UsageTable.spec.ts",
+        "frontend/src/i18n/locales/en/admin/resources.ts",
+        "frontend/src/i18n/locales/zh/admin/resources.ts",
+        "frontend/src/views/admin/UsageView.vue",
+        "frontend/src/views/admin/__tests__/UsageView.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Actual-response-model user exposure and username admin export require explicit UI/privacy field scope."
+    },
+    {
+      "commit": "b5e9549c547817b3af4ace1acd64b660e0231a6c",
+      "subject": "fix(antigravity): honor group mcp_xml_inject in Claude transform options",
+      "paths": [
+        "backend/internal/service/antigravity_gateway_mcp_xml_test.go",
+        "backend/internal/service/antigravity_gateway_service.go"
+      ],
+      "decision": "deferred",
+      "reason": "Group MCP XML injection flag consumption needs dedicated transformer true/false regressions; not claimed covered by this sync."
+    },
+    {
+      "commit": "c5622ce6cfa7e666a0400803de9a5105e8f32145",
+      "subject": "feat(openai): 同步 Codex v0.172.0 内置基础提示词并补齐 5.6/6.0 模板",
+      "paths": [
+        "backend/internal/pkg/openai/codex_gpt61_sol.json",
+        "backend/internal/pkg/openai/codex_gpt61_terra.json",
+        "backend/internal/pkg/openai/codex_gpt62_astra.json",
+        "backend/internal/pkg/openai/codex_gpt62_sol.json",
+        "backend/internal/pkg/openai/constants.go",
+        "backend/internal/pkg/openai/instructions_gpt5_1.txt",
+        "backend/internal/pkg/openai/instructions_gpt5_2.txt",
+        "backend/internal/pkg/openai/instructions_gpt5_5.txt",
+        "backend/internal/pkg/openai/instructions_gpt5_6.txt",
+        "backend/internal/pkg/openai/instructions_gpt6_astra.txt",
+        "backend/internal/pkg/openai/instructions_gpt6_luna.txt",
+        "backend/internal/pkg/openai/instructions_gpt6_sol.txt",
+        "backend/internal/pkg/openai/instructions_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Codex prompt/template/model changes can alter forwarded request semantics and require a separate compatibility review."
+    },
+    {
+      "commit": "85cf1143326b8f6d4b9d3fd17b24b1b955e14de4",
+      "subject": "fix(gateway): reduce large request allocation and retention",
+      "paths": [
+        "backend/internal/pkg/requestmodel/requestmodel.go",
+        "backend/internal/pkg/requestmodel/requestmodel_test.go",
+        "backend/internal/service/hot_path_zero_copy_test.go",
+        "backend/internal/service/openai_compact_body_signal.go",
+        "backend/internal/service/openai_compact_memory_test.go",
+        "backend/internal/service/openai_opencode_session.go",
+        "backend/internal/service/openai_opencode_session_test.go",
+        "docs/changes/2026-11-12-request-memory.md"
+      ],
+      "decision": "deferred",
+      "reason": "Large request allocation/lifetime refactor overlaps existing local ownership/budget contracts and needs independent measurement."
+    },
+    {
+      "commit": "6637b280aab04d97c7c6572f17d79d81d10e7d31",
+      "subject": "fix(gateway): report Anthropic thinking_tokens as reasoning_tokens",
+      "paths": [
+        "backend/internal/pkg/apicompat/anthropic_thinking_tokens_usage_test.go",
+        "backend/internal/pkg/apicompat/anthropic_to_responses_response.go",
+        "backend/internal/pkg/apicompat/types.go",
+        "backend/internal/service/gateway_forward_as_chat_completions_test.go",
+        "backend/internal/service/gateway_forward_as_responses.go",
+        "backend/internal/service/gateway_forward_as_responses_test.go",
+        "backend/internal/service/gateway_service.go"
+      ],
+      "decision": "deferred",
+      "reason": "Anthropic thinking-token reasoning breakdown needs shared type/Chat/Responses mapping regressions without changing billed totals; no adoption claimed."
+    },
+    {
+      "commit": "126d7743e2a34de764593d60560af9474ebfd1f6",
+      "subject": "fix(responses): include requested model in compact failure events",
+      "paths": [
+        "backend/internal/service/openai_compact_sse_keepalive_test.go",
+        "backend/internal/service/openai_compact_stream_bridge.go",
+        "backend/internal/service/openai_compact_stream_failure_created_at_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Compact failure-event model/created-at needs the complete compact lifecycle regression group."
+    },
+    {
+      "commit": "650fab97d2c3340b32dc0fbf6818087db0cdaaed",
+      "subject": "fix: sample Claude usage on chat completions",
+      "paths": [
+        "backend/internal/service/gateway_forward_as_chat_completions.go",
+        "backend/internal/service/gateway_forward_as_chat_completions_test.go"
+      ],
+      "decision": "backported",
+      "reason": "Sample Claude usage headers after successful 2xx responses for OAuth/setup-token accounts on both Chat and Responses bridges; API-key behavior unchanged."
+    },
+    {
+      "commit": "75e6df8f4a6e0b931f6ac6c55d3e3de03abbd2f3",
+      "subject": "fix(risk-control): record image safety-system rejections in the risk center",
+      "paths": [
+        "backend/internal/handler/openai_images.go",
+        "backend/internal/handler/openai_images_safety.go",
+        "backend/internal/handler/openai_images_safety_test.go",
+        "backend/internal/service/content_moderation_image_safety.go",
+        "backend/internal/service/content_moderation_image_safety_test.go",
+        "frontend/src/i18n/locales/en/admin/channels.ts",
+        "frontend/src/i18n/locales/zh/admin/channels.ts",
+        "frontend/src/views/admin/RiskControlView.vue"
+      ],
+      "decision": "deferred",
+      "reason": "Image safety rejection logging/classification adds persistent user content and risk UI; only source URL moderation extraction is selected."
+    },
+    {
+      "commit": "fd2f9770a225811b1e0cfe1ab47de604a9c85695",
+      "subject": "fix(accounts): show proxy account counts on the right and keep them fresh",
+      "paths": [
+        "frontend/src/components/common/ProxySelector.vue",
+        "frontend/src/components/common/__tests__/ProxySelector.accountCount.spec.ts",
+        "frontend/src/components/common/__tests__/ProxySelector.testing.spec.ts",
+        "frontend/src/i18n/locales/en/admin/resources.ts",
+        "frontend/src/i18n/locales/zh/admin/resources.ts",
+        "frontend/src/views/admin/AccountsView.vue",
+        "frontend/src/views/admin/__tests__/AccountsView.lite.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Proxy count picker display/refresh/error ownership is a separate complete UI state group."
+    },
+    {
+      "commit": "2ad419706d4cd52bd34b6afd928722cc9feac32e",
+      "subject": "fix(accounts): keep older proxy counts when a newer refresh fails",
+      "paths": [
+        "frontend/src/components/common/__tests__/ProxySelector.accountCount.spec.ts",
+        "frontend/src/views/admin/AccountsView.vue",
+        "frontend/src/views/admin/__tests__/AccountsView.lite.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Proxy count picker display/refresh/error ownership is a separate complete UI state group."
+    },
+    {
+      "commit": "397f66aebf80a0dd144cd12a3785f91378fd1b53",
+      "subject": "fix(risk-control): tighten image safety detection and display",
+      "paths": [
+        "backend/internal/repository/content_moderation_repo.go",
+        "backend/internal/repository/content_moderation_repo_test.go",
+        "backend/internal/service/content_moderation_image_safety.go",
+        "backend/internal/service/content_moderation_image_safety_test.go",
+        "frontend/src/views/admin/RiskControlView.vue",
+        "frontend/src/views/admin/__tests__/RiskControlView.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Image safety rejection logging/classification adds persistent user content and risk UI; only source URL moderation extraction is selected."
+    },
+    {
+      "commit": "5d3ec1aa16378c3ab61246049801faed73bcf65c",
+      "subject": "fix(usage): keep token/cost detail tooltips inside the viewport",
+      "paths": [
+        "frontend/src/components/admin/usage/UsageTable.vue",
+        "frontend/src/components/admin/usage/__tests__/UsageTable.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Tooltip positioning changes are a separate UI group; preserve the existing local responsive tooltip behavior."
+    },
+    {
+      "commit": "8cbd318de30a0b34f19853c0e0cf02e17640c2a5",
+      "subject": "fix(frontend): keep info tooltips inside the viewport on mobile",
+      "paths": [
+        "frontend/src/components/account/CreateAccountModal.vue",
+        "frontend/src/components/account/EditAccountModal.vue",
+        "frontend/src/components/admin/usage/UsageStatsCards.vue",
+        "frontend/src/components/admin/usage/UsageTable.vue",
+        "frontend/src/components/admin/usage/__tests__/UsageStatsCards.spec.ts",
+        "frontend/src/components/admin/usage/__tests__/UsageTable.spec.ts",
+        "frontend/src/components/common/HelpTooltip.vue",
+        "frontend/src/components/common/__tests__/HelpTooltip.spec.ts",
+        "frontend/src/utils/floatingPanel.ts",
+        "frontend/src/views/admin/GroupsView.vue"
+      ],
+      "decision": "deferred",
+      "reason": "Tooltip positioning changes are a separate UI group; preserve the existing local responsive tooltip behavior."
+    },
+    {
+      "commit": "cbe5bfd1cba44c6a775445a1a035401f3d8ad4fd",
+      "subject": "fix(gateway): sample Claude usage on the Responses bridge too",
+      "paths": [
+        "backend/internal/service/gateway_forward_as_chat_completions_test.go",
+        "backend/internal/service/gateway_forward_as_responses.go"
+      ],
+      "decision": "backported",
+      "reason": "Sample Claude usage headers after successful 2xx responses for OAuth/setup-token accounts on both Chat and Responses bridges; API-key behavior unchanged."
+    },
+    {
+      "commit": "8950e12524b01955ae339cb64f52c34b1d06043e",
+      "subject": "fix(gateway): keep OpenCode session hints valid JSON",
+      "paths": [
+        "backend/internal/service/openai_compact_memory_test.go",
+        "backend/internal/service/openai_opencode_session.go",
+        "backend/internal/service/openai_opencode_session_test.go"
+      ],
+      "decision": "not_applicable",
+      "reason": "Local OpenCode path only forwards the session header to HTTPS opencode.ai; the source UA resolver/session-hint JSON framework is absent. Do not introduce the entire framework for its isolated UA/JSON fixes."
+    },
+    {
+      "commit": "fa375e60e1808157cecd6ae15703820330bfc85d",
+      "subject": "fix(kimi): keep stripping the Codex none placeholder for K3.1",
+      "paths": [
+        "backend/internal/service/openai_gateway_request_body.go",
+        "backend/internal/service/openai_kimi_k31_compat_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Kimi K3.1 catalog/reasoning/placeholder and bundled pricing require coordinated local capability, mapping and price decisions; preserve current prices and request intent."
+    },
+    {
+      "commit": "959d365324b57cc9e1118588fb4bd0b9cbf795c0",
+      "subject": "fix(moderation): moderate Anthropic URL image sources",
+      "paths": [
+        "backend/internal/service/content_moderation_input.go",
+        "backend/internal/service/content_moderation_input_test.go"
+      ],
+      "decision": "backported",
+      "reason": "Include Anthropic source.url images in existing moderation extraction."
+    },
+    {
+      "commit": "a0522fae7f3a4ddd48c1f46888c6d2232e396ac7",
+      "subject": "fix(apicompat): Chat→Responses 流在 length 截断时以 response.incomplete 收尾",
+      "paths": [
+        "backend/internal/pkg/apicompat/chatcompletions_responses_bridge.go",
+        "backend/internal/pkg/apicompat/chatcompletions_responses_stream_lifecycle_test.go",
+        "backend/internal/pkg/apicompat/chatcompletions_responses_terminal_event_test.go"
+      ],
+      "decision": "backported",
+      "reason": "Emit response.incomplete on length truncation while retaining terminal usage accounting."
+    },
+    {
+      "commit": "289791ab2b9022846a316facf990a5bf48228898",
+      "subject": "fix(gateway): 原生 Anthropic 流保留 message_start 已上报的 output_tokens",
+      "paths": [
+        "backend/internal/service/gateway_anthropic_passthrough.go",
+        "backend/internal/service/gateway_message_start_output_usage_test.go",
+        "backend/internal/service/gateway_streaming_test.go",
+        "backend/internal/service/gateway_upstream_response.go",
+        "backend/internal/service/openai_gateway_native_anthropic_observation_test.go"
+      ],
+      "decision": "already_covered",
+      "reason": "Native Anthropic passthrough and shared upstream response paths already read message_start output_tokens."
+    },
+    {
+      "commit": "418bcedbbd1538b504c35011f627a628758e987b",
+      "subject": "fix(auth): 第三方首登建号表单不再按全局邮箱验证开关隐藏验证码",
+      "paths": [
+        "frontend/src/components/auth/PendingOAuthCreateAccountForm.vue",
+        "frontend/src/components/auth/__tests__/PendingOAuthCreateAccountForm.spec.ts"
+      ],
+      "decision": "backported",
+      "reason": "OAuth first-signup always displays/sends email verification required by backend, regardless of ordinary signup setting."
+    },
+    {
+      "commit": "c2f3bcfe3f7d55a2c062b99dd5d4c7cb1c25890f",
+      "subject": "fix(antigravity): QUOTA_EXHAUSTED 429 立即冷却并切换账号，不再同号退避重试",
+      "paths": [
+        "backend/internal/service/antigravity_bare429_request_scope_test.go",
+        "backend/internal/service/antigravity_gateway_claude.go",
+        "backend/internal/service/antigravity_gateway_retry.go",
+        "backend/internal/service/antigravity_gateway_service.go",
+        "backend/internal/service/antigravity_quota_exhausted_switch_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "QUOTA_EXHAUSTED immediate switch intersects credits fallback and Claude signature/budget retries; retain local cooldown limits pending complete failover tests."
+    },
+    {
+      "commit": "59caf6d08b812398dcfcd302251302138b683fb5",
+      "subject": "fix(apicompat): keep index-less parallel tool calls separate",
+      "paths": [
+        "backend/internal/pkg/apicompat/chatcompletions_responses_bridge.go",
+        "backend/internal/pkg/apicompat/chatcompletions_responses_null_tool_index_test.go"
+      ],
+      "decision": "backported",
+      "reason": "Assign distinct slots to parallel streamed tool calls with missing index."
+    },
+    {
+      "commit": "63b5e11e0403915e140e590345760ddc2ee93471",
+      "subject": "fix(apicompat): merge assistant commentary after tool calls",
+      "paths": [
+        "backend/internal/pkg/apicompat/chatcompletions_responses_bridge.go",
+        "backend/internal/pkg/apicompat/chatcompletions_responses_request_invariants_test.go"
+      ],
+      "decision": "already_covered",
+      "reason": "Local appendAssistantMessage already merges adjacent assistant text and tool calls."
+    },
+    {
+      "commit": "bb58d8103e45d7634379c1beb51c57ee160e7ded",
+      "subject": "fix(apicompat): accept JSON object arguments in ResponsesInputItem",
+      "paths": [
+        "backend/internal/pkg/apicompat/responses_input_arguments_test.go",
+        "backend/internal/pkg/apicompat/types.go"
+      ],
+      "decision": "backported",
+      "reason": "Accept raw non-string JSON arguments in ResponsesInputItem without losing object arguments."
+    },
+    {
+      "commit": "efda6f6fb0f187668cb5fa9b52ff1791f2376d98",
+      "subject": "fix(openai): add Gemini thought signatures to AI Studio tool-call history",
+      "paths": [
+        "backend/internal/service/openai_gateway_cc_pipeline.go",
+        "backend/internal/service/openai_gateway_gemini_thought_signature.go",
+        "backend/internal/service/openai_gateway_gemini_thought_signature_test.go"
+      ],
+      "decision": "backported",
+      "reason": "Inject missing Gemini tool-history thought signatures only for the exact HTTPS AI Studio host; preserve existing signatures and other upstream bytes."
+    },
+    {
+      "commit": "9494105c7e350937a61bd78b3f913a5a10867f58",
+      "subject": "Revert \"Merge pull request #7672 from william-drakemond/fix/updater-require-checksum\"",
+      "paths": [
+        "backend/internal/service/update_service.go",
+        "backend/internal/service/update_service_test.go"
+      ],
+      "decision": "excluded",
+      "reason": "Source reverts mandatory checksum validation; preserve local enforced installer checksum verification."
+    }
+  ],
+  "paths": [
+    {
+      "path": "backend/cmd/server/VERSION",
+      "locally_changed": false,
+      "source_commits": [
+        "0f6671457132425d1b84f3d80536b53e02942424"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/cmd/server/wire_gen.go",
+      "locally_changed": false,
+      "source_commits": [
+        "8decae97790c4875b07e940819233878262688a7",
+        "a1c7be6e907f1c932cb6e966d4692395ea89ebc5"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/config/config.go",
+      "locally_changed": false,
+      "source_commits": [
+        "876f137d8fbfa1dd873fd31831d18f10241dc3eb"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/config/config_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "876f137d8fbfa1dd873fd31831d18f10241dc3eb"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/dto/mappers.go",
+      "locally_changed": true,
+      "source_commits": [
+        "1ba1ae8ef026f80a9282d9f2f7ea8098207f540a",
+        "a1c7be6e907f1c932cb6e966d4692395ea89ebc5"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/dto/mappers_usage_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "a1c7be6e907f1c932cb6e966d4692395ea89ebc5"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/dto/types.go",
+      "locally_changed": true,
+      "source_commits": [
+        "1ba1ae8ef026f80a9282d9f2f7ea8098207f540a",
+        "a1c7be6e907f1c932cb6e966d4692395ea89ebc5"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/gateway_handler.go",
+      "locally_changed": true,
+      "source_commits": [
+        "c3219a14ed48c5a8cf2c53f3a346686f77110721"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/gateway_sticky_writeback_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "c3219a14ed48c5a8cf2c53f3a346686f77110721"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/openai_gateway_handler.go",
+      "locally_changed": false,
+      "source_commits": [
+        "95efb93c7ae2708d5f58b1f197646dfe32c7f964"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/openai_images.go",
+      "locally_changed": false,
+      "source_commits": [
+        "75e6df8f4a6e0b931f6ac6c55d3e3de03abbd2f3"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/openai_images_safety.go",
+      "locally_changed": false,
+      "source_commits": [
+        "75e6df8f4a6e0b931f6ac6c55d3e3de03abbd2f3"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/openai_images_safety_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "75e6df8f4a6e0b931f6ac6c55d3e3de03abbd2f3"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/openai_page_context.go",
+      "locally_changed": false,
+      "source_commits": [
+        "88b1924bd9711a458c5e78deb45c0178725e0810"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/openai_page_context_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "88b1924bd9711a458c5e78deb45c0178725e0810"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/openai_responses_passthrough_keepalive_failover_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "1f5ca63440be22303352787c45e08fedf7982f98"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/openai_responses_tools_failover_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "95efb93c7ae2708d5f58b1f197646dfe32c7f964",
+        "71fa80873d7c214065344c537992954d7a680695"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/usage_handler.go",
+      "locally_changed": false,
+      "source_commits": [
+        "a1c7be6e907f1c932cb6e966d4692395ea89ebc5",
+        "8c4336eb581a330cea2a03aaf825deb915aab365"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/usage_handler_daily_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "a1c7be6e907f1c932cb6e966d4692395ea89ebc5"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/handler/usage_handler_request_type_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "a1c7be6e907f1c932cb6e966d4692395ea89ebc5"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/antigravity/attribution_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "2b836b7b7c26c8f14ccd26d10c2a8404830bb640"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/antigravity/request_transformer.go",
+      "locally_changed": false,
+      "source_commits": [
+        "3d23cc9958e7a0e440351beb4783adf625c95bdf",
+        "2b836b7b7c26c8f14ccd26d10c2a8404830bb640"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/antigravity/request_transformer_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "3d23cc9958e7a0e440351beb4783adf625c95bdf"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/apicompat/anthropic_image_sources_test.go",
+      "locally_changed": true,
+      "source_commits": [
+        "1dfd0224cd513be90ef3e8f2537acdd57f5b7bda"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/apicompat/anthropic_thinking_tokens_usage_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6637b280aab04d97c7c6572f17d79d81d10e7d31"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/apicompat/anthropic_to_responses.go",
+      "locally_changed": true,
+      "source_commits": [
+        "1dfd0224cd513be90ef3e8f2537acdd57f5b7bda"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/apicompat/anthropic_to_responses_response.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6637b280aab04d97c7c6572f17d79d81d10e7d31"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/apicompat/chatcompletions_responses_bridge.go",
+      "locally_changed": true,
+      "source_commits": [
+        "a0522fae7f3a4ddd48c1f46888c6d2232e396ac7",
+        "59caf6d08b812398dcfcd302251302138b683fb5",
+        "63b5e11e0403915e140e590345760ddc2ee93471"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/apicompat/chatcompletions_responses_null_tool_index_test.go",
+      "locally_changed": true,
+      "source_commits": [
+        "59caf6d08b812398dcfcd302251302138b683fb5"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/apicompat/chatcompletions_responses_request_invariants_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "63b5e11e0403915e140e590345760ddc2ee93471"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/apicompat/chatcompletions_responses_stream_lifecycle_test.go",
+      "locally_changed": true,
+      "source_commits": [
+        "a0522fae7f3a4ddd48c1f46888c6d2232e396ac7"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/apicompat/chatcompletions_responses_terminal_event_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "a0522fae7f3a4ddd48c1f46888c6d2232e396ac7"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/apicompat/responses_input_arguments_test.go",
+      "locally_changed": true,
+      "source_commits": [
+        "bb58d8103e45d7634379c1beb51c57ee160e7ded"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/apicompat/types.go",
+      "locally_changed": true,
+      "source_commits": [
+        "1dfd0224cd513be90ef3e8f2537acdd57f5b7bda",
+        "6637b280aab04d97c7c6572f17d79d81d10e7d31",
+        "bb58d8103e45d7634379c1beb51c57ee160e7ded"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/openai/codex_gpt61_sol.json",
+      "locally_changed": false,
+      "source_commits": [
+        "c5622ce6cfa7e666a0400803de9a5105e8f32145"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/openai/codex_gpt61_terra.json",
+      "locally_changed": false,
+      "source_commits": [
+        "c5622ce6cfa7e666a0400803de9a5105e8f32145"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/openai/codex_gpt62_astra.json",
+      "locally_changed": false,
+      "source_commits": [
+        "c5622ce6cfa7e666a0400803de9a5105e8f32145"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/openai/codex_gpt62_sol.json",
+      "locally_changed": false,
+      "source_commits": [
+        "c5622ce6cfa7e666a0400803de9a5105e8f32145"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/openai/constants.go",
+      "locally_changed": false,
+      "source_commits": [
+        "c5622ce6cfa7e666a0400803de9a5105e8f32145"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/openai/instructions_gpt5_1.txt",
+      "locally_changed": false,
+      "source_commits": [
+        "c5622ce6cfa7e666a0400803de9a5105e8f32145"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/openai/instructions_gpt5_2.txt",
+      "locally_changed": false,
+      "source_commits": [
+        "c5622ce6cfa7e666a0400803de9a5105e8f32145"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/openai/instructions_gpt5_5.txt",
+      "locally_changed": false,
+      "source_commits": [
+        "c5622ce6cfa7e666a0400803de9a5105e8f32145"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/openai/instructions_gpt5_6.txt",
+      "locally_changed": false,
+      "source_commits": [
+        "c5622ce6cfa7e666a0400803de9a5105e8f32145"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/openai/instructions_gpt6_astra.txt",
+      "locally_changed": false,
+      "source_commits": [
+        "c5622ce6cfa7e666a0400803de9a5105e8f32145"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/openai/instructions_gpt6_luna.txt",
+      "locally_changed": false,
+      "source_commits": [
+        "c5622ce6cfa7e666a0400803de9a5105e8f32145"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/openai/instructions_gpt6_sol.txt",
+      "locally_changed": false,
+      "source_commits": [
+        "c5622ce6cfa7e666a0400803de9a5105e8f32145"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/openai/instructions_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "c5622ce6cfa7e666a0400803de9a5105e8f32145"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/requestmodel/requestmodel.go",
+      "locally_changed": false,
+      "source_commits": [
+        "85cf1143326b8f6d4b9d3fd17b24b1b955e14de4"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/requestmodel/requestmodel_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "85cf1143326b8f6d4b9d3fd17b24b1b955e14de4"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/pkg/usagestats/usage_log_types.go",
+      "locally_changed": false,
+      "source_commits": [
+        "8decae97790c4875b07e940819233878262688a7"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/content_moderation_repo.go",
+      "locally_changed": false,
+      "source_commits": [
+        "397f66aebf80a0dd144cd12a3785f91378fd1b53"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/content_moderation_repo_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "397f66aebf80a0dd144cd12a3785f91378fd1b53"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/gateway_cache.go",
+      "locally_changed": false,
+      "source_commits": [
+        "c3219a14ed48c5a8cf2c53f3a346686f77110721"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/gateway_cache_integration_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "c3219a14ed48c5a8cf2c53f3a346686f77110721"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/gateway_cache_sticky_cas_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "c3219a14ed48c5a8cf2c53f3a346686f77110721"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/usage_log_repo_integration_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "8decae97790c4875b07e940819233878262688a7"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/repository/usage_log_repo_stats.go",
+      "locally_changed": false,
+      "source_commits": [
+        "8decae97790c4875b07e940819233878262688a7"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/server/api_contract_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "a1c7be6e907f1c932cb6e966d4692395ea89ebc5"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/account_usage_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "2e8b1ad7fa294f06282903d609db5396a3336a25",
+        "8decae97790c4875b07e940819233878262688a7"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/account_usage_upstream_errors_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "8decae97790c4875b07e940819233878262688a7"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/admin_proxy.go",
+      "locally_changed": false,
+      "source_commits": [
+        "1ba1ae8ef026f80a9282d9f2f7ea8098207f540a"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/admin_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "1ba1ae8ef026f80a9282d9f2f7ea8098207f540a"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/antigravity_bare429_request_scope_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "c2f3bcfe3f7d55a2c062b99dd5d4c7cb1c25890f"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/antigravity_gateway_claude.go",
+      "locally_changed": false,
+      "source_commits": [
+        "c2f3bcfe3f7d55a2c062b99dd5d4c7cb1c25890f"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/antigravity_gateway_compat.go",
+      "locally_changed": false,
+      "source_commits": [
+        "876f137d8fbfa1dd873fd31831d18f10241dc3eb"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/antigravity_gateway_compat_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "eb4d34c5e1a127752c9573b9b807643284ca3af7",
+        "876f137d8fbfa1dd873fd31831d18f10241dc3eb",
+        "2b836b7b7c26c8f14ccd26d10c2a8404830bb640"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/antigravity_gateway_mcp_xml_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "b5e9549c547817b3af4ace1acd64b660e0231a6c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/antigravity_gateway_retry.go",
+      "locally_changed": true,
+      "source_commits": [
+        "5f9c4d0135e03cea65661095dea795a61d0d748c",
+        "c2f3bcfe3f7d55a2c062b99dd5d4c7cb1c25890f"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/antigravity_gateway_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "b5e9549c547817b3af4ace1acd64b660e0231a6c",
+        "c2f3bcfe3f7d55a2c062b99dd5d4c7cb1c25890f"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/antigravity_quota_exhausted_switch_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "c2f3bcfe3f7d55a2c062b99dd5d4c7cb1c25890f"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/antigravity_quota_fetcher.go",
+      "locally_changed": false,
+      "source_commits": [
+        "2e8b1ad7fa294f06282903d609db5396a3336a25"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/antigravity_quota_fetcher_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "2e8b1ad7fa294f06282903d609db5396a3336a25",
+        "14f949cbe2d94ddba9aab81aed611c6673e65b55"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/antigravity_retry_reset_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "08970a804b1a64c6f90141c456ebecff385170cc"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/channel.go",
+      "locally_changed": false,
+      "source_commits": [
+        "a1c7be6e907f1c932cb6e966d4692395ea89ebc5"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/channel_expose_response_model_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "a1c7be6e907f1c932cb6e966d4692395ea89ebc5"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/channel_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "a1c7be6e907f1c932cb6e966d4692395ea89ebc5"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/composite_platform.go",
+      "locally_changed": false,
+      "source_commits": [
+        "28eb088cd663f8ba1e5726352ed46970aab96d02"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/composite_platform_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "28eb088cd663f8ba1e5726352ed46970aab96d02"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/content_moderation.go",
+      "locally_changed": false,
+      "source_commits": [
+        "fe72ddf1ae7e027958ca0724f48fbcf64e037987"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/content_moderation_image_safety.go",
+      "locally_changed": false,
+      "source_commits": [
+        "75e6df8f4a6e0b931f6ac6c55d3e3de03abbd2f3",
+        "397f66aebf80a0dd144cd12a3785f91378fd1b53"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/content_moderation_image_safety_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "75e6df8f4a6e0b931f6ac6c55d3e3de03abbd2f3",
+        "397f66aebf80a0dd144cd12a3785f91378fd1b53"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/content_moderation_input.go",
+      "locally_changed": true,
+      "source_commits": [
+        "959d365324b57cc9e1118588fb4bd0b9cbf795c0"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/content_moderation_input_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "959d365324b57cc9e1118588fb4bd0b9cbf795c0"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/content_moderation_queue_contract_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "fe72ddf1ae7e027958ca0724f48fbcf64e037987"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/content_moderation_queue_lazy_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "fe72ddf1ae7e027958ca0724f48fbcf64e037987"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/gateway_anthropic_passthrough.go",
+      "locally_changed": false,
+      "source_commits": [
+        "289791ab2b9022846a316facf990a5bf48228898"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/gateway_forward_as_chat_completions.go",
+      "locally_changed": true,
+      "source_commits": [
+        "30fe563b1fc97fb73891abdc81f8403b8b339ebe",
+        "650fab97d2c3340b32dc0fbf6818087db0cdaaed"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/gateway_forward_as_chat_completions_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6637b280aab04d97c7c6572f17d79d81d10e7d31",
+        "650fab97d2c3340b32dc0fbf6818087db0cdaaed",
+        "cbe5bfd1cba44c6a775445a1a035401f3d8ad4fd"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/gateway_forward_as_responses.go",
+      "locally_changed": true,
+      "source_commits": [
+        "30fe563b1fc97fb73891abdc81f8403b8b339ebe",
+        "6637b280aab04d97c7c6572f17d79d81d10e7d31",
+        "cbe5bfd1cba44c6a775445a1a035401f3d8ad4fd"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/gateway_forward_as_responses_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "6637b280aab04d97c7c6572f17d79d81d10e7d31"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/gateway_message_start_output_usage_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "289791ab2b9022846a316facf990a5bf48228898"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/gateway_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "95efb93c7ae2708d5f58b1f197646dfe32c7f964",
+        "c3219a14ed48c5a8cf2c53f3a346686f77110721",
+        "6637b280aab04d97c7c6572f17d79d81d10e7d31"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/gateway_streaming_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "289791ab2b9022846a316facf990a5bf48228898"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/gateway_thinking_filter_precheck_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "217925ca0b19c812c1dd69ed49da75cbecd60180",
+        "20a6b86a4a66ca3408dfd7fd0e4a8bbe9c01052c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/gateway_tool_rewrite_stream.go",
+      "locally_changed": false,
+      "source_commits": [
+        "30fe563b1fc97fb73891abdc81f8403b8b339ebe"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/gateway_tool_rewrite_stream_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "30fe563b1fc97fb73891abdc81f8403b8b339ebe"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/gateway_upstream_response.go",
+      "locally_changed": false,
+      "source_commits": [
+        "30fe563b1fc97fb73891abdc81f8403b8b339ebe",
+        "289791ab2b9022846a316facf990a5bf48228898"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/gateway_upstream_transport_error.go",
+      "locally_changed": false,
+      "source_commits": [
+        "33ce4ae91484946c1db425349c970a627d8534d2"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/gemini_messages_compat_service.go",
+      "locally_changed": true,
+      "source_commits": [
+        "52b5d71d607327edff2a9d46566c9519182615e0"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/gemini_messages_compat_service_test.go",
+      "locally_changed": true,
+      "source_commits": [
+        "52b5d71d607327edff2a9d46566c9519182615e0"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/gemini_sse_comment_compat.go",
+      "locally_changed": false,
+      "source_commits": [
+        "bff0f1554fb2d6f31f736bf8dc6e2bf4bfba2b95"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/gemini_sse_comment_compat_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "bff0f1554fb2d6f31f736bf8dc6e2bf4bfba2b95"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/gemini_upstream_transport_error.go",
+      "locally_changed": false,
+      "source_commits": [
+        "33ce4ae91484946c1db425349c970a627d8534d2"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/grok_free_quota_gate_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "b74ed3cda478edba812ef9bfa2014b1d27a7857c",
+        "27f044d45e775932c66887af84d8ca7bb84b817c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/hot_path_zero_copy_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "85cf1143326b8f6d4b9d3fd17b24b1b955e14de4"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/oauth_refresh_api_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "e281ae3e88b560e57eec5d765a5838e16e22bb55"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_codex_models_service.go",
+      "locally_changed": false,
+      "source_commits": [
+        "28eb088cd663f8ba1e5726352ed46970aab96d02",
+        "f90198a5ee971af481c0a68534158b938d56fc42",
+        "5c95c63e15e2ace07baaa60867f72edf5abee49a",
+        "2945ecf89b831f2f4dfcc458f36d7226abe601bc"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_codex_models_service_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "28eb088cd663f8ba1e5726352ed46970aab96d02",
+        "f90198a5ee971af481c0a68534158b938d56fc42",
+        "5c95c63e15e2ace07baaa60867f72edf5abee49a"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_compact_body_signal.go",
+      "locally_changed": false,
+      "source_commits": [
+        "85cf1143326b8f6d4b9d3fd17b24b1b955e14de4"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_compact_memory_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "85cf1143326b8f6d4b9d3fd17b24b1b955e14de4",
+        "8950e12524b01955ae339cb64f52c34b1d06043e"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_compact_sse_keepalive.go",
+      "locally_changed": false,
+      "source_commits": [
+        "1f5ca63440be22303352787c45e08fedf7982f98"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_compact_sse_keepalive_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "1f5ca63440be22303352787c45e08fedf7982f98",
+        "126d7743e2a34de764593d60560af9474ebfd1f6"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_compact_stream_bridge.go",
+      "locally_changed": false,
+      "source_commits": [
+        "126d7743e2a34de764593d60560af9474ebfd1f6"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_compact_stream_failure_created_at_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "126d7743e2a34de764593d60560af9474ebfd1f6"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_compat_model.go",
+      "locally_changed": false,
+      "source_commits": [
+        "2945ecf89b831f2f4dfcc458f36d7226abe601bc"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_cc_pipeline.go",
+      "locally_changed": true,
+      "source_commits": [
+        "efda6f6fb0f187668cb5fa9b52ff1791f2376d98"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_chat_completions_raw.go",
+      "locally_changed": false,
+      "source_commits": [
+        "21a95dbaa870aaa7dce1e2a461af5996b6a78e99"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_gemini_thought_signature.go",
+      "locally_changed": true,
+      "source_commits": [
+        "efda6f6fb0f187668cb5fa9b52ff1791f2376d98"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_gemini_thought_signature_test.go",
+      "locally_changed": true,
+      "source_commits": [
+        "efda6f6fb0f187668cb5fa9b52ff1791f2376d98"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_grok_search_billing_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "b74ed3cda478edba812ef9bfa2014b1d27a7857c",
+        "27f044d45e775932c66887af84d8ca7bb84b817c"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_native_anthropic_observation_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "289791ab2b9022846a316facf990a5bf48228898"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_ollama_cloud_cc_reasoning.go",
+      "locally_changed": false,
+      "source_commits": [
+        "21a95dbaa870aaa7dce1e2a461af5996b6a78e99"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_ollama_cloud_cc_reasoning_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "21a95dbaa870aaa7dce1e2a461af5996b6a78e99"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_ollama_cloud_max_tokens_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "21a95dbaa870aaa7dce1e2a461af5996b6a78e99"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_request_body.go",
+      "locally_changed": false,
+      "source_commits": [
+        "28eb088cd663f8ba1e5726352ed46970aab96d02",
+        "ccac47e187135392bb900010ab4b0720a878a819",
+        "fa375e60e1808157cecd6ae15703820330bfc85d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gateway_responses_chat_fallback.go",
+      "locally_changed": false,
+      "source_commits": [
+        "95efb93c7ae2708d5f58b1f197646dfe32c7f964"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_gpt56_max_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "28eb088cd663f8ba1e5726352ed46970aab96d02"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_kimi_k31_compat_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "ccac47e187135392bb900010ab4b0720a878a819",
+        "fa375e60e1808157cecd6ae15703820330bfc85d"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_messages_effort_policy_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "2945ecf89b831f2f4dfcc458f36d7226abe601bc"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_model_mapping.go",
+      "locally_changed": false,
+      "source_commits": [
+        "28eb088cd663f8ba1e5726352ed46970aab96d02"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_oauth_model_support_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "28eb088cd663f8ba1e5726352ed46970aab96d02"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_opencode_session.go",
+      "locally_changed": false,
+      "source_commits": [
+        "b3fdd01f0bea95e2b9ce22dcffabec41dacb85be",
+        "85cf1143326b8f6d4b9d3fd17b24b1b955e14de4",
+        "8950e12524b01955ae339cb64f52c34b1d06043e"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_opencode_session_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "b3fdd01f0bea95e2b9ce22dcffabec41dacb85be",
+        "85cf1143326b8f6d4b9d3fd17b24b1b955e14de4",
+        "8950e12524b01955ae339cb64f52c34b1d06043e"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_responses_tools_failover_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "95efb93c7ae2708d5f58b1f197646dfe32c7f964",
+        "a4a9c3404ba9f32e203e025e1c75354bf7d2d046",
+        "c62ccd5ee038f9a1bf30558b71e8efdfac9e23a2",
+        "38605c1fe89ac5b49b2deb159e9633a2262ef0fb"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_upstream_transport_error.go",
+      "locally_changed": false,
+      "source_commits": [
+        "33ce4ae91484946c1db425349c970a627d8534d2"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_upstream_transport_error_handle_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "33ce4ae91484946c1db425349c970a627d8534d2"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_upstream_transport_error_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "33ce4ae91484946c1db425349c970a627d8534d2"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/openai_ws_v2_passthrough_ttft_mode_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "fb9ba3f7dd3c068ae9b114b892ca9b51310e90c6"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/pricing_service_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "8dc297ce94b99001832e20f67d92e8950f04fb97"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/proxy.go",
+      "locally_changed": false,
+      "source_commits": [
+        "1ba1ae8ef026f80a9282d9f2f7ea8098207f540a"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/ratelimit_cn_frequency_429_test.go",
+      "locally_changed": false,
+      "source_commits": [
+        "f3a0a652451d4ce395e98f5ad3cd7732ef80a29b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/ratelimit_cn_providers.go",
+      "locally_changed": false,
+      "source_commits": [
+        "f3a0a652451d4ce395e98f5ad3cd7732ef80a29b"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/internal/service/wire.go",
+      "locally_changed": false,
+      "source_commits": [
+        "8decae97790c4875b07e940819233878262688a7"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "backend/resources/model-pricing/model_prices_and_context_window.json",
+      "locally_changed": false,
+      "source_commits": [
+        "8dc297ce94b99001832e20f67d92e8950f04fb97"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "deploy/.env.example",
+      "locally_changed": false,
+      "source_commits": [
+        "33ce4ae91484946c1db425349c970a627d8534d2"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "deploy/config.example.yaml",
+      "locally_changed": false,
+      "source_commits": [
+        "33ce4ae91484946c1db425349c970a627d8534d2",
+        "876f137d8fbfa1dd873fd31831d18f10241dc3eb"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "docs/changes/2026-11-12-request-memory.md",
+      "locally_changed": false,
+      "source_commits": [
+        "85cf1143326b8f6d4b9d3fd17b24b1b955e14de4"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/account/AccountTodayStatsCell.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "8decae97790c4875b07e940819233878262688a7"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/account/AccountUsageCell.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "2e8b1ad7fa294f06282903d609db5396a3336a25",
+        "e8d71b932ea515f122fbd492ee429048b42231c1",
+        "5f12044f59d6cc317f9bf64861fc023c02620434",
+        "cc2a2616d84d2d685818a37e784a381474f2e5dc"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/account/CreateAccountModal.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "8cbd318de30a0b34f19853c0e0cf02e17640c2a5"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/account/EditAccountModal.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "8cbd318de30a0b34f19853c0e0cf02e17640c2a5"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/account/UsageProgressBar.vue",
+      "locally_changed": true,
+      "source_commits": [
+        "2e8b1ad7fa294f06282903d609db5396a3336a25",
+        "0cceee50e07ba45c24c7e8f62503796df3ff76c2"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/account/__tests__/AccountTodayStatsCell.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "8decae97790c4875b07e940819233878262688a7"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/account/__tests__/AccountUsageCell.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "2e8b1ad7fa294f06282903d609db5396a3336a25",
+        "e8d71b932ea515f122fbd492ee429048b42231c1",
+        "cc2a2616d84d2d685818a37e784a381474f2e5dc"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/account/__tests__/UsageProgressBar.spec.ts",
+      "locally_changed": true,
+      "source_commits": [
+        "2e8b1ad7fa294f06282903d609db5396a3336a25",
+        "0cceee50e07ba45c24c7e8f62503796df3ff76c2"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/admin/account/AccountStatsModal.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "8decae97790c4875b07e940819233878262688a7"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/admin/account/__tests__/AccountStatsModal.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "8decae97790c4875b07e940819233878262688a7"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/admin/usage/UsageStatsCards.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "8cbd318de30a0b34f19853c0e0cf02e17640c2a5"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/admin/usage/UsageTable.vue",
+      "locally_changed": true,
+      "source_commits": [
+        "a1c7be6e907f1c932cb6e966d4692395ea89ebc5",
+        "fc2471c2d52af464b3bb0ea4dd5eb1678a5b2029",
+        "5d3ec1aa16378c3ab61246049801faed73bcf65c",
+        "8cbd318de30a0b34f19853c0e0cf02e17640c2a5"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/admin/usage/__tests__/UsageStatsCards.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "8cbd318de30a0b34f19853c0e0cf02e17640c2a5"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/admin/usage/__tests__/UsageTable.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "a1c7be6e907f1c932cb6e966d4692395ea89ebc5",
+        "fc2471c2d52af464b3bb0ea4dd5eb1678a5b2029",
+        "5d3ec1aa16378c3ab61246049801faed73bcf65c",
+        "8cbd318de30a0b34f19853c0e0cf02e17640c2a5"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/auth/PendingOAuthCreateAccountForm.vue",
+      "locally_changed": true,
+      "source_commits": [
+        "418bcedbbd1538b504c35011f627a628758e987b"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/auth/__tests__/PendingOAuthCreateAccountForm.spec.ts",
+      "locally_changed": true,
+      "source_commits": [
+        "418bcedbbd1538b504c35011f627a628758e987b"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/common/HelpTooltip.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "afd87f38be65d5bbd37e6a94ed744952772cd31c",
+        "8cbd318de30a0b34f19853c0e0cf02e17640c2a5"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/common/ProxySelector.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "fd2f9770a225811b1e0cfe1ab47de604a9c85695"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/common/__tests__/HelpTooltip.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "afd87f38be65d5bbd37e6a94ed744952772cd31c",
+        "8cbd318de30a0b34f19853c0e0cf02e17640c2a5"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/components/common/__tests__/ProxySelector.accountCount.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "fd2f9770a225811b1e0cfe1ab47de604a9c85695",
+        "2ad419706d4cd52bd34b6afd928722cc9feac32e"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/composables/__tests__/useModelWhitelist.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "ccac47e187135392bb900010ab4b0720a878a819"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/composables/useModelWhitelist.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "ccac47e187135392bb900010ab4b0720a878a819"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/i18n/locales/en/admin/accounts.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "8decae97790c4875b07e940819233878262688a7"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/i18n/locales/en/admin/channels.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "a1c7be6e907f1c932cb6e966d4692395ea89ebc5",
+        "75e6df8f4a6e0b931f6ac6c55d3e3de03abbd2f3"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/i18n/locales/en/admin/resources.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "1ba1ae8ef026f80a9282d9f2f7ea8098207f540a",
+        "fc2471c2d52af464b3bb0ea4dd5eb1678a5b2029",
+        "fd2f9770a225811b1e0cfe1ab47de604a9c85695"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/i18n/locales/en/dashboard.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "a1c7be6e907f1c932cb6e966d4692395ea89ebc5"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/i18n/locales/zh/admin/accounts.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "8decae97790c4875b07e940819233878262688a7"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/i18n/locales/zh/admin/channels.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "a1c7be6e907f1c932cb6e966d4692395ea89ebc5",
+        "75e6df8f4a6e0b931f6ac6c55d3e3de03abbd2f3"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/i18n/locales/zh/admin/resources.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "1ba1ae8ef026f80a9282d9f2f7ea8098207f540a",
+        "fc2471c2d52af464b3bb0ea4dd5eb1678a5b2029",
+        "fd2f9770a225811b1e0cfe1ab47de604a9c85695"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/i18n/locales/zh/dashboard.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "a1c7be6e907f1c932cb6e966d4692395ea89ebc5"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/types/index.ts",
+      "locally_changed": true,
+      "source_commits": [
+        "8decae97790c4875b07e940819233878262688a7",
+        "1ba1ae8ef026f80a9282d9f2f7ea8098207f540a",
+        "a1c7be6e907f1c932cb6e966d4692395ea89ebc5"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/utils/__tests__/accountUsageRefresh.spec.ts",
+      "locally_changed": true,
+      "source_commits": [
+        "5f12044f59d6cc317f9bf64861fc023c02620434",
+        "cc2a2616d84d2d685818a37e784a381474f2e5dc"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/utils/accountUsageRefresh.ts",
+      "locally_changed": true,
+      "source_commits": [
+        "5f12044f59d6cc317f9bf64861fc023c02620434",
+        "cc2a2616d84d2d685818a37e784a381474f2e5dc"
+      ],
+      "decision": "adapted_selected_slice_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/utils/floatingPanel.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "8cbd318de30a0b34f19853c0e0cf02e17640c2a5"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/AccountsView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "5f12044f59d6cc317f9bf64861fc023c02620434",
+        "0c7d3ff58c64075aed0cb2f819a4e47d80bca7be",
+        "fd2f9770a225811b1e0cfe1ab47de604a9c85695",
+        "2ad419706d4cd52bd34b6afd928722cc9feac32e"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/ChannelsView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "a1c7be6e907f1c932cb6e966d4692395ea89ebc5"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/GroupsView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "8cbd318de30a0b34f19853c0e0cf02e17640c2a5"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/ProxiesView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "1ba1ae8ef026f80a9282d9f2f7ea8098207f540a"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/RiskControlView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "75e6df8f4a6e0b931f6ac6c55d3e3de03abbd2f3",
+        "397f66aebf80a0dd144cd12a3785f91378fd1b53"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/UsageView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "fc2471c2d52af464b3bb0ea4dd5eb1678a5b2029"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/__tests__/AccountsView.bulkEdit.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "0c7d3ff58c64075aed0cb2f819a4e47d80bca7be"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/__tests__/AccountsView.lite.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "5f12044f59d6cc317f9bf64861fc023c02620434",
+        "cc2a2616d84d2d685818a37e784a381474f2e5dc",
+        "0c7d3ff58c64075aed0cb2f819a4e47d80bca7be",
+        "fd2f9770a225811b1e0cfe1ab47de604a9c85695",
+        "2ad419706d4cd52bd34b6afd928722cc9feac32e"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/__tests__/AccountsView.priorityColumn.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "0c7d3ff58c64075aed0cb2f819a4e47d80bca7be"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/__tests__/AccountsView.schedulerScore.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "0c7d3ff58c64075aed0cb2f819a4e47d80bca7be"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/__tests__/AccountsView.selectAllResults.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "0c7d3ff58c64075aed0cb2f819a4e47d80bca7be"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/__tests__/AccountsView.sparkShadow.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "0c7d3ff58c64075aed0cb2f819a4e47d80bca7be"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/__tests__/AccountsView.usageWindowsHint.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "0c7d3ff58c64075aed0cb2f819a4e47d80bca7be"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/__tests__/ChannelsView.exposeResponseModel.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "a1c7be6e907f1c932cb6e966d4692395ea89ebc5"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/__tests__/RiskControlView.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "397f66aebf80a0dd144cd12a3785f91378fd1b53"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/__tests__/UsageView.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "fc2471c2d52af464b3bb0ea4dd5eb1678a5b2029"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/ops/components/OpsErrorDetailModal.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "bb110fda5307a6cefa2718b72627a3623ed23546"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/admin/ops/components/__tests__/OpsErrorDetailModal.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "bb110fda5307a6cefa2718b72627a3623ed23546"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/auth/MCPOAuthAuthorizeView.vue",
+      "locally_changed": false,
+      "source_commits": [
+        "3b6095912cdf2391fa81c275dd872cc80832b694"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    },
+    {
+      "path": "frontend/src/views/auth/__tests__/MCPOAuthAuthorizeView.spec.ts",
+      "locally_changed": false,
+      "source_commits": [
+        "3b6095912cdf2391fa81c275dd872cc80832b694"
+      ],
+      "decision": "not_modified_locally_see_commit_decisions"
+    }
+  ],
+  "preserved": [
+    "Personal VERSION 2.1.76; no commit/push/release/deployment.",
+    "Personal native routing, real terminal usage billing, prices/multipliers, Images API/batch/group features and Vue theme.",
+    "Infinite canvas remains removed.",
+    "Four preexisting user test files, existing migrations, dependencies and production/deployment settings remain unchanged.",
+    "Mandatory update artifact checksum validation remains enforced."
+  ],
+  "publication": "User subsequently authorized GitHub submission and deployment as personal v2.1.77. Final PR/CI, immutable archive/GHCR identity, backup/isolated restore and production acceptance are recorded separately in development/diagnostics/sub2api-release-v2177-20261129/; synchronization-time evidence remains unchanged."
+}

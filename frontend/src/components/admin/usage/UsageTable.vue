@@ -622,8 +622,10 @@ import { fetchBatch, getEntry } from '@/utils/ipGeoLookup'
 import type { AdminUsageLog } from '@/types'
 import type { Column } from '@/components/common/types'
 
+type UsageTableRow = Omit<AdminUsageLog, 'account_id'> & Partial<Pick<AdminUsageLog, 'account_id'>>
+
 interface Props {
-  data: AdminUsageLog[]
+  data: UsageTableRow[]
   loading?: boolean
   columns: Column[]
   serverSideSort?: boolean
@@ -668,20 +670,20 @@ const layoutColumns = computed(() => props.columns.map(column => ({
   ].filter(Boolean).join(' '),
 })))
 
-const displayUser = (row: AdminUsageLog) => row.user ?? row.user_summary
-const displayAPIKey = (row: AdminUsageLog) => row.api_key ?? row.api_key_summary
-const displayAccount = (row: AdminUsageLog) => row.account ?? row.account_summary
-const displayGroup = (row: AdminUsageLog) => row.group ?? row.group_summary
+const displayUser = (row: UsageTableRow) => row.user ?? row.user_summary
+const displayAPIKey = (row: UsageTableRow) => row.api_key ?? row.api_key_summary
+const displayAccount = (row: UsageTableRow) => row.account ?? row.account_summary
+const displayGroup = (row: UsageTableRow) => row.group ?? row.group_summary
 
-const modelSteps = (row: AdminUsageLog): string[] => {
+const modelSteps = (row: UsageTableRow): string[] => {
   if (row.model_mapping_chain?.includes('→')) return row.model_mapping_chain.split('→').map(step => step.trim())
   return row.upstream_model && row.upstream_model !== row.model ? [row.model, row.upstream_model] : [row.model]
 }
 
-const reasoningEffortLabel = (row: AdminUsageLog): string =>
+const reasoningEffortLabel = (row: UsageTableRow): string =>
   formatReasoningEffortMapping(row.reasoning_effort, row.upstream_reasoning_effort)
 
-const sentUpstreamModel = (row: AdminUsageLog): string => row.upstream_model?.trim() || row.model?.trim() || ''
+const sentUpstreamModel = (row: UsageTableRow): string => row.upstream_model?.trim() || row.model?.trim() || ''
 
 const normalizeModelVariant = (model: string): string => model
   .trim()
@@ -690,13 +692,13 @@ const normalizeModelVariant = (model: string): string => model
   .replace(/-\d{4}-\d{2}-\d{2}$/, '')
   .replace(/-\d{8}$/, '')
 
-const isLikelyModelVariant = (row: AdminUsageLog): boolean => {
+const isLikelyModelVariant = (row: UsageTableRow): boolean => {
   const sent = sentUpstreamModel(row)
   const response = row.upstream_response_model?.trim() || ''
   return sent !== '' && response !== '' && normalizeModelVariant(sent) === normalizeModelVariant(response)
 }
 
-const modelAuditTitle = (row: AdminUsageLog): string => [
+const modelAuditTitle = (row: UsageTableRow): string => [
   `${t('usage.requestedModel')}: ${row.model || '-'}`,
   `${t('usage.sentUpstreamModel')}: ${sentUpstreamModel(row) || '-'}`,
   `${t('usage.upstreamResponseModel')}: ${row.upstream_response_model || '-'}`,
@@ -744,14 +746,14 @@ const copyUpstreamRequestId = (upstreamRequestId: string) =>
 // Tooltip state - cost
 const tooltipVisible = ref(false)
 const tooltipPosition = ref({ x: 0, y: 0 })
-const tooltipData = ref<AdminUsageLog | null>(null)
+const tooltipData = ref<UsageTableRow | null>(null)
 
 // Tooltip state - token
 const tokenTooltipVisible = ref(false)
 const tokenTooltipPosition = ref({ x: 0, y: 0 })
-const tokenTooltipData = ref<AdminUsageLog | null>(null)
+const tokenTooltipData = ref<UsageTableRow | null>(null)
 
-const getRequestTypeLabel = (row: AdminUsageLog): string => {
+const getRequestTypeLabel = (row: UsageTableRow): string => {
   const requestType = resolveUsageRequestType(row)
   if (requestType === 'cyber') return t('usage.cyber')
   if (requestType === 'live') return t('usage.live')
@@ -761,7 +763,7 @@ const getRequestTypeLabel = (row: AdminUsageLog): string => {
   return t('usage.unknown')
 }
 
-const getRequestTypeBadgeClass = (row: AdminUsageLog): string => {
+const getRequestTypeBadgeClass = (row: UsageTableRow): string => {
   const requestType = resolveUsageRequestType(row)
   if (requestType === 'cyber') return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
   if (requestType === 'live') return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200'
@@ -818,7 +820,7 @@ const tooltipStyle = (position: { x: number; y: number }) => ({
 const costTooltipElement = ref<HTMLElement | null>(null)
 const tokenTooltipElement = ref<HTMLElement | null>(null)
 let pinnedTooltip: TooltipKind | null = null
-let pinnedTooltipRow: AdminUsageLog | null = null
+let pinnedTooltipRow: UsageTableRow | null = null
 let hideTimer: ReturnType<typeof setTimeout> | undefined
 
 const cancelTooltipHide = () => {
@@ -853,7 +855,7 @@ const scheduleTooltipHide = (kind: TooltipKind) => {
   hideTimer = setTimeout(kind === 'cost' ? hideTooltip : hideTokenTooltip, 120)
 }
 
-const openTooltip = async (event: MouseEvent | KeyboardEvent, row: AdminUsageLog, kind: TooltipKind) => {
+const openTooltip = async (event: MouseEvent | KeyboardEvent, row: UsageTableRow, kind: TooltipKind) => {
   cancelTooltipHide()
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
   mobileTooltip.value = window.innerWidth <= 640
@@ -881,9 +883,9 @@ const openTooltip = async (event: MouseEvent | KeyboardEvent, row: AdminUsageLog
   if (kind === 'cost') tooltipPosition.value = position
   else tokenTooltipPosition.value = position
 }
-const showTooltip = (event: MouseEvent, row: AdminUsageLog) => openTooltip(event, row, 'cost')
-const showTokenTooltip = (event: MouseEvent, row: AdminUsageLog) => openTooltip(event, row, 'token')
-const toggleTooltip = (event: MouseEvent | KeyboardEvent, row: AdminUsageLog, kind: TooltipKind) => {
+const showTooltip = (event: MouseEvent, row: UsageTableRow) => openTooltip(event, row, 'cost')
+const showTokenTooltip = (event: MouseEvent, row: UsageTableRow) => openTooltip(event, row, 'token')
+const toggleTooltip = (event: MouseEvent | KeyboardEvent, row: UsageTableRow, kind: TooltipKind) => {
   if (pinnedTooltip === kind && pinnedTooltipRow === row) {
     hideAllTooltips()
     return

@@ -21,8 +21,9 @@ defineProps<{ brands: readonly { platform: string; label: string }[] }>()
 </script>
 
 <style scoped>
-.model-orbit { position: absolute; inset: 0; pointer-events: none; user-select: none; }
-.model-orbit__lines { position: absolute; width: min(1440px, 112vw); height: 100%; top: 0; left: 50%; transform: translateX(-50%); overflow: visible; }
+/* Keep cards and tracks in one bounded canvas on ultrawide displays. */
+.model-orbit { position: absolute; inset-block: 0; left: 50%; width: min(100%, 2080px); transform: translateX(-50%); pointer-events: none; user-select: none; }
+.model-orbit__lines { position: absolute; width: 100%; height: 100%; top: 0; left: 50%; transform: translateX(-50%); overflow: visible; }
 .model-orbit__lines ellipse { stroke: var(--home-orbit-line); stroke-width: 1; }
 .model-orbit__lines ellipse + ellipse { stroke-dasharray: 4 7; opacity: .6; }
 .model-orbit__lines circle { fill: var(--home-orbit-point); stroke: var(--home-orbit-halo); stroke-width: 12; paint-order: stroke; }
@@ -39,6 +40,10 @@ defineProps<{ brands: readonly { platform: string; label: string }[] }>()
 .model-orbit__spark--one { left: 24%; top: 46%; }
 .model-orbit__spark--two { left: 68%; top: 20%; }
 @keyframes brand-drift { 0%, 100% { translate: 0 0; } 50% { translate: 0 -9px; } }
+@media (min-width: 1600px) {
+  .model-orbit__brand { gap: 12px; padding: 12px 18px; font-size: 16px; }
+  .model-orbit__brand :deep(.plaza-provider-icon) { width: 40px; height: 40px; }
+}
 @media (max-width: 1100px) {
   .model-orbit__brand { padding: 8px 11px; font-size: 11px; gap: 7px; }
   .model-orbit__brand--openai { left: 9%; top: 18%; }

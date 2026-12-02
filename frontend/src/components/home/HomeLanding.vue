@@ -182,7 +182,7 @@ const brands = [
   --syntax-string: #86d3b0;
   --syntax-placeholder: #a4abb8;
 }
-.landing-container { width: min(1240px, calc(100% - 96px)); margin-inline: auto; }
+.landing-container { width: min(clamp(1240px, calc(100vw - 320px), 1920px), calc(100% - 96px)); margin-inline: auto; }
 .landing-header { position: relative; z-index: 10; }
 .landing-nav { display: flex; min-height: 82px; align-items: center; justify-content: space-between; gap: 24px; }
 .landing-brand { display: flex; align-items: center; gap: 10px; min-width: 0; font-family: 'Home Outfit', sans-serif; font-size: 20px; font-weight: 650; letter-spacing: -.035em; }
@@ -205,11 +205,11 @@ const brands = [
 .landing-nav :deep(.avatar-only) { padding: 2px; margin-left: 8px; }
 .landing-nav :deep(.dropdown) { max-width: calc(100vw - 36px); border-color: var(--home-line); background: var(--home-panel); box-shadow: 0 12px 36px -16px var(--home-shadow); }
 .landing-nav :deep(.dropdown-item) { min-height: 36px; font-size: 12px; }
-.landing-stage { position: relative; display: grid; place-items: center; min-height: clamp(650px, calc(100svh - 164px), 820px); isolation: isolate; overflow: hidden; }
-.landing-hero { position: relative; z-index: 2; width: min(720px, calc(100% - 40px)); padding-block: 120px; text-align: center; }
+.landing-stage { position: relative; display: grid; place-items: center; min-height: clamp(650px, calc(100svh - 164px), 1280px); isolation: isolate; overflow: hidden; }
+.landing-hero { position: relative; z-index: 2; width: min(clamp(720px, 48vw, 1080px), calc(100% - 40px)); padding-block: 120px; text-align: center; }
 .landing-eyebrow { display: inline-flex; align-items: center; gap: 10px; color: var(--home-muted); font-size: 12px; letter-spacing: .13em; }
 .landing-eyebrow > span { width: 6px; height: 6px; border-radius: 50%; background: var(--home-accent); box-shadow: 0 0 0 4px var(--home-accent-soft); }
-.landing-hero h1 { margin: 20px 0 0; font-family: 'Home Outfit', 'PingFang SC', 'Microsoft YaHei', sans-serif; font-size: clamp(68px, 7.7vw, 112px); font-weight: 650; letter-spacing: -.065em; line-height: 1.14; overflow-wrap: anywhere; }
+.landing-hero h1 { margin: 20px 0 0; font-family: 'Home Outfit', 'PingFang SC', 'Microsoft YaHei', sans-serif; font-size: clamp(68px, 7.7vw, 160px); font-weight: 650; letter-spacing: -.065em; line-height: 1.14; overflow-wrap: anywhere; }
 .landing-subtitle { margin-top: 14px; color: var(--home-ink); font-family: 'Home Outfit', 'PingFang SC', 'Microsoft YaHei', sans-serif; font-size: 20px; letter-spacing: .015em; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .landing-hero__actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
 .landing-button, .landing-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 18px; min-height: 46px; padding: 12px 21px; border: 1px solid transparent; border-radius: 10px; font-size: 13px; font-weight: 550; transition: background 180ms, box-shadow 180ms, translate 180ms; }
@@ -243,6 +243,31 @@ const brands = [
 .landing-footer__bottom > p { overflow-wrap: anywhere; }
 .landing-footer__risk { max-width: 850px; margin: 10px auto 0; text-align: center; font-size: 10px; line-height: 1.8; }
 .home-landing :is(a, button):focus-visible { outline: 2px solid var(--home-accent); outline-offset: 4px; }
+@media (min-width: 1600px) {
+  .landing-brand { font-size: 26px; }
+  .landing-brand img { width: 40px; height: 40px; }
+  .landing-brand span { max-width: 360px; }
+  .landing-nav__links { gap: 28px; font-size: 16px; }
+  .landing-theme { width: 42px; height: 42px; }
+  .landing-login { min-height: 42px; font-size: 14px; }
+  .landing-eyebrow { font-size: 16px; }
+  .landing-subtitle { font-size: clamp(22px, 1.35vw, 28px); }
+  .landing-button, .landing-secondary { min-height: 54px; padding-inline: 26px; font-size: 16px; }
+  .landing-explore { font-size: 12px; }
+  .landing-ecosystem__inner > p { font-size: 14px; }
+  .landing-models li { gap: 10px; font-size: 17px; }
+  .landing-models :deep(.plaza-provider-icon) { width: 28px; height: 28px; }
+  .landing-integration { padding-block: clamp(110px, 7vw, 160px); }
+  .landing-section-label { font-size: 14px; }
+  .landing-integration h2 { font-size: clamp(40px, 2.5vw, 48px); }
+  .landing-integration__description { max-width: 500px; font-size: 17px; }
+  .landing-features { gap: 28px; margin-top: 40px; }
+  .home-feature-mark { width: 44px; height: 44px; }
+  .landing-feature h3 { font-size: 16px; }
+  .landing-feature p { font-size: 14px; }
+  .landing-doc-link, .landing-footer__bottom { font-size: 14px; }
+  .landing-footer__risk { max-width: 1100px; font-size: 12px; }
+}
 @media (max-width: 1100px) {
   .landing-container { width: calc(100% - 64px); }
   .landing-nav__right { gap: 22px; }

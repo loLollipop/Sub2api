@@ -46,7 +46,7 @@ func TestRelayPrivacyMultilineErrorsAtLocalStreamBoundaries(t *testing.T) {
 				case "native":
 					svc := &OpenAIGatewayService{cfg: cfg}
 					result, err := svc.handleNativeAnthropicStreamingResponse(t.Context(), response, c, &Account{ID: 702, Platform: PlatformKimi, Type: AccountTypeAPIKey, Concurrency: 1}, "k3", "k3", "k3", nil, time.Now())
-					require.NoError(t, err)
+					require.Error(t, err)
 					require.Equal(t, 18, result.Usage.InputTokens)
 					require.Equal(t, 7, result.Usage.CacheReadInputTokens)
 				case "images", "images-timed":

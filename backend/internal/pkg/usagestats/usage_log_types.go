@@ -295,6 +295,9 @@ type UsageLogFilters struct {
 	EndTime               *time.Time
 	// ExactTotal requests exact COUNT(*) for pagination. Default false for fast large-table paging.
 	ExactTotal bool
+	// CursorMode opts exports into keyset pagination without COUNT(*) or OFFSET.
+	CursorMode bool
+	Cursor     *UsageLogCursor
 	// OmitAccountCost skips private account-cost aggregation on user-facing scoped statistics.
 	OmitAccountCost bool
 	// StatsScope narrows GetStatsWithFilters: "" keeps the full answer (totals and endpoint breakdowns),

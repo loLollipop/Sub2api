@@ -2480,6 +2480,7 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 	lastDownstreamWriteAt := time.Now()
 	// flushPending 表示已写入但未到 SSE 空行边界的脏状态；defer 兜底函数退出前的残留，断连后不再 Flush。
 	flushPending := false
+	eventInProgress := false
 	pendingSSEEventType := ""
 	flushPendingOutput := func() {
 		if clientDisconnected || !flushPending {
@@ -2494,6 +2495,7 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 		if pendingOutput.Len() == 0 {
 			return true
 		}
+		eventInProgress = !bytes.HasSuffix(pendingOutput.Bytes(), []byte("\n\n"))
 		if _, err := pendingOutput.WriteTo(w); err != nil {
 			pendingOutput.Reset()
 			startDisconnectDrain()
@@ -2502,6 +2504,17 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 		}
 		pendingOutput.Reset()
 		return true
+	}
+	terminateOpenEvent := func() {
+		if !eventInProgress || clientDisconnected {
+			return
+		}
+		if _, err := fmt.Fprintln(w); err != nil {
+			startDisconnectDrain()
+			return
+		}
+		eventInProgress = false
+		flushPending = true
 	}
 	ensureResponseFailedTerminal := func() {
 		if !sawBareError || sawResponseFailed || failureDelivered {
@@ -2525,6 +2538,10 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 			return
 		}
 		if !writePendingLines() {
+			return
+		}
+		terminateOpenEvent()
+		if clientDisconnected {
 			return
 		}
 		if _, err := fmt.Fprint(w, buildOpenAIResponseFailedSSE(responseID, originalModel, createdAtTracker.Value(), bareErrorPayload, failedMessage)); err != nil {
@@ -2585,7 +2602,7 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 			case <-keepaliveCh:
 				observeClientCancellation()
 				// Never inject a blank line into a partly written SSE event.
-				if clientDisconnected || failureDelivered || flushPending || time.Since(lastDownstreamWriteAt) < keepaliveInterval {
+				if clientDisconnected || failureDelivered || eventInProgress || flushPending || time.Since(lastDownstreamWriteAt) < keepaliveInterval {
 					continue
 				}
 				n, err := fmt.Fprint(w, ": keepalive\n\n")
@@ -2901,6 +2918,7 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 			} else {
 				clientOutputStarted = true
 				flushPending = true
+				eventInProgress = line != ""
 				if line == "" {
 					flushPendingOutput()
 				}
@@ -2939,6 +2957,7 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 			} else {
 				clientOutputStarted = true
 				flushPending = true
+				eventInProgress = false
 				if responseFailedPending {
 					failureDelivered = true
 				}
@@ -2951,11 +2970,7 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 		// Partial output commits this attempt. Finish its SSE event before one
 		// explicit failure terminal; the handler recognizes this error prefix.
 		if !clientDisconnected && !failureDelivered {
-			if flushPending {
-				if _, err := fmt.Fprintln(w); err != nil {
-					startDisconnectDrain()
-				}
-			}
+			terminateOpenEvent()
 			if !clientDisconnected {
 				if _, err := fmt.Fprint(w, buildOpenAIResponseFailedSSE(responseID, originalModel, createdAtTracker.Value(), nil, "Upstream stream ended before completion")); err != nil {
 					startDisconnectDrain()

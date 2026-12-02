@@ -827,8 +827,20 @@ const exportToCSV = async () => {
   appStore.showInfo(t('usage.preparingExport'))
   try {
     const exportParams = { ...buildUsageListParams(1, 100), include_inflight: false }
+    let preferCursorMode = true
     const allLogs = await collectUsageForExport(
-      (page, pageSize) => usageAPI.query({ ...exportParams, page, page_size: pageSize }, { signal: controller.signal }),
+      async (page, pageSize, cursor) => {
+        const useCursor = cursor !== undefined || (preferCursorMode && page === 1)
+        const result = await usageAPI.queryExport({
+          ...exportParams,
+          page: cursor === undefined ? page : undefined,
+          page_size: pageSize,
+          cursor,
+          cursor_mode: useCursor ? true : undefined,
+        }, { signal: controller.signal })
+        if (useCursor && typeof result.has_more !== 'boolean') preferCursorMode = false
+        return result
+      },
       controller.signal,
       waiting => { exportWaiting.value = waiting },
     )

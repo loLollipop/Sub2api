@@ -393,12 +393,30 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 		eventStartsTTFTOutput = false
 		eventShouldFlush = false
 	}
+	terminateOpenEvent := func() {
+		if !eventInProgress || clientDisconnected {
+			return
+		}
+		if _, err := writePendingString("\n"); err != nil {
+			handlePendingWriteError(err)
+			return
+		}
+		if stageFirstOutput {
+			completeGuardedEvent(true)
+		} else {
+			eventInProgress = false
+		}
+	}
 	sendErrorEvent := func(reason string) {
 		if errorEventSent || clientDisconnected || failureDelivered {
 			return
 		}
 		s.markOpenAIStreamFinalFailure(c, account, false, upstreamRequestID, false)
 		errorEventSent = true
+		terminateOpenEvent()
+		if clientDisconnected {
+			return
+		}
 		payload := `{"type":"error","sequence_number":0,"error":{"type":"upstream_error","message":` + strconv.Quote(reason) + `,"code":` + strconv.Quote(reason) + `}}`
 		if err := flushBuffered(); err != nil {
 			startDisconnectDrain()
@@ -454,6 +472,10 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 	}
 	finalizeStream := func() (*openaiStreamingResult, error) {
 		observeClientCancellation()
+		if codexFailureTerminal && sawBareError && !sawResponseFailed ||
+			!sawTerminalEvent && (openAIStreamClientOutputStarted(c, clientOutputStarted) || eventShouldFlush || stageFirstOutput && eventStartsClientOutput) {
+			terminateOpenEvent()
+		}
 		if stageFirstOutput && eventInProgress {
 			// EOF dispatches the final SSE event even without a trailing blank line.
 			completeGuardedEvent(true)
@@ -1034,11 +1056,6 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 			// Observe cancellation before classifying a replayable failure.
 			observeClientCancellation()
 			if !ok {
-				if stageFirstOutput && eventInProgress {
-					// EOF dispatches the final SSE event even without a trailing blank
-					// line. Do not synthesize extra bytes on the downstream wire.
-					completeGuardedEvent(true)
-				}
 				return finalizeStream()
 			}
 			if result, err, done := handleScanErr(ev.err); done {

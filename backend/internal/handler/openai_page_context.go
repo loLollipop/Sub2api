@@ -12,6 +12,7 @@ import (
 )
 
 var codexSelectedPageName = regexp.MustCompile(`^codex_apps_selected_page_part_([1-9][0-9]*)_of_([1-9][0-9]*)$`)
+var codexWritingBlockEditsName = regexp.MustCompile(`^codex_apps_writing_block_edits_part_([1-9][0-9]*)_of_([1-9][0-9]*)$`)
 
 // Desktop and IDE inject external context as standalone outputs, without a model
 // tool call. Keep it as untrusted user text, including on history replay and
@@ -98,9 +99,9 @@ func codexUntrustedInputLooksRelevant(body []byte) bool {
 			return true
 		}
 		name := item.Get("name").String()
-		found = name == "codex_apps_open_page" || strings.HasPrefix(name, "codex_apps_selected_page_part_")
+		found = name == "codex_apps_open_page" || strings.HasPrefix(name, "codex_apps_selected_page_part_") || isCodexTextContextName(name)
 		switch name {
-		case "browser_info", "goal_objective", "untrusted_context", "untrusted_content", "ide_context", "proposed_plan":
+		case "untrusted_content", "proposed_plan":
 			found = true
 		}
 		return !found
@@ -109,9 +110,10 @@ func codexUntrustedInputLooksRelevant(body []byte) bool {
 }
 
 func validCodexUntrustedContext(name, output string) bool {
-	switch name {
-	case "browser_info", "goal_objective", "untrusted_context", "ide_context":
+	if isCodexTextContextName(name) {
 		return strings.TrimSpace(output) != ""
+	}
+	switch name {
 	case "untrusted_content":
 		return true
 	case "proposed_plan":
@@ -120,6 +122,29 @@ func validCodexUntrustedContext(name, output string) bool {
 	default:
 		return validCodexPageContext(name, output)
 	}
+}
+
+// Keep the formal-release allowlist explicit. Unknown agent outputs and real
+// tool results retain the existing call-context validation.
+func isCodexTextContextName(name string) bool {
+	switch name {
+	case "browser_info", "goal_objective", "untrusted_context", "ide_context",
+		"browser_tabs", "codex_git_state", "latex_document", "selected_capabilities",
+		"codex_code_review_current_pull_request", "codex_code_review_merge_conflict",
+		"codex_apps_page_task_chat_reference", "codex_apps_artifact_outline",
+		"codex_apps_artifact_platform", "codex_apps_writing_block_edits":
+		return true
+	}
+	parts := codexWritingBlockEditsName.FindStringSubmatch(name)
+	if len(parts) != 3 {
+		return false
+	}
+	part, err := strconv.Atoi(parts[1])
+	if err != nil {
+		return false
+	}
+	total, err := strconv.Atoi(parts[2])
+	return err == nil && part <= total
 }
 
 func validCodexPageContext(name, output string) bool {

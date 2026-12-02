@@ -5,9 +5,11 @@ interface ExportRow {
 
 interface ExportPage<T> {
   items: T[]
-  total: number
+  total?: number
   page?: number
   page_size?: number
+  has_more?: boolean
+  next_cursor?: string
 }
 
 interface ExportOptions<T> {
@@ -54,16 +56,18 @@ function waitForRetry(ms: number, signal: AbortSignal): Promise<void> {
 
 // Visit validated pages so large XLSX exports do not retain a second copy of every row.
 export async function forEachUsageExportPage<T extends ExportRow>(
-  fetchPage: (page: number, pageSize: number) => Promise<ExportPage<T>>,
+  fetchPage: (page: number, pageSize: number, cursor?: string) => Promise<ExportPage<T>>,
   signal: AbortSignal,
   options: ExportOptions<T>,
 ): Promise<void> {
   let waitBudget = RETRY_BUDGET_MS
-  async function fetchWithRetry(page: number, pageSize: number) {
+  async function fetchWithRetry(page: number, pageSize: number, cursor?: string) {
     for (let attempt = 0; ; attempt++) {
       signal.throwIfAborted()
       try {
-        const result = await fetchPage(page, pageSize)
+        const result = cursor === undefined
+          ? await fetchPage(page, pageSize)
+          : await fetchPage(page, pageSize, cursor)
         signal.throwIfAborted()
         return result
       } catch (error) {
@@ -84,7 +88,44 @@ export async function forEachUsageExportPage<T extends ExportRow>(
     }
   }
 
-  // OFFSET paging has no snapshot: restart once on observable drift, then fail without a download.
+  async function visitCursorPages(first: ExportPage<T>): Promise<boolean> {
+    const ids = new Set<number>()
+    const cursors = new Set<string>()
+    let result = first
+    let current = 0
+    let size = options.pageSize ?? 100
+    for (;;) {
+      signal.throwIfAborted()
+      if (typeof result?.has_more !== 'boolean') {
+        // A rolling deployment can route later pages to an older offset-only node.
+        if (Array.isArray(result?.items) && typeof result.total === 'number' && Number.isSafeInteger(result.total) && result.total >= 0) return false
+        throw new Error('Invalid usage export page')
+      }
+      if (!Array.isArray(result.items) ||
+          (result.page_size != null && (!Number.isSafeInteger(result.page_size) || result.page_size < 1 || result.page_size > size))) {
+        throw new Error('Invalid usage export page')
+      }
+      const items = result.items.filter(item => !item?.inflight)
+      for (const row of items) {
+        if (!Number.isSafeInteger(row?.id) || row.id <= 0) throw new Error('Invalid usage export row')
+        if (ids.has(row.id)) throw new UsageExportChangedError()
+        ids.add(row.id)
+      }
+      current += items.length
+      options.onPage(items, result.has_more ? current + 1 : current, current)
+      if (!result.has_more) return true
+      if (!items.length || typeof result.next_cursor !== 'string' || !result.next_cursor.trim()) {
+        throw new Error('Invalid usage export cursor')
+      }
+      if (cursors.has(result.next_cursor)) throw new Error('Usage export cursor did not advance')
+      cursors.add(result.next_cursor)
+      size = result.page_size ?? size
+      result = await fetchWithRetry(1, size, result.next_cursor)
+    }
+  }
+
+  let cursorDowngraded = false
+  // OFFSET callers retain the original drift check; cursor-capable exports skip totals.
   for (let run = 0; ; run++) {
     let size = options.pageSize ?? 100
     let total = 0
@@ -93,7 +134,15 @@ export async function forEachUsageExportPage<T extends ExportRow>(
     try {
       for (let page = 1; ; page++) {
         const result = await fetchWithRetry(page, size)
-        if (!Array.isArray(result?.items) || !Number.isSafeInteger(result.total) || result.total < 0 ||
+        if (page === 1 && typeof result?.has_more === 'boolean') {
+          if (cursorDowngraded) throw new Error('Invalid usage export page')
+          if (await visitCursorPages(result)) return
+          cursorDowngraded = true
+          options.onRestart?.()
+          run = -1
+          break
+        }
+        if (!Array.isArray(result?.items) || typeof result.total !== 'number' || !Number.isSafeInteger(result.total) || result.total < 0 ||
             (result.page != null && result.page !== page) ||
             (result.page_size != null && (!Number.isSafeInteger(result.page_size) || result.page_size < 1 || result.page_size > size))) {
           throw new Error('Invalid usage export page')
@@ -125,7 +174,7 @@ export async function forEachUsageExportPage<T extends ExportRow>(
 }
 
 export async function collectUsageForExport<T extends ExportRow>(
-  fetchPage: (page: number, pageSize: number) => Promise<ExportPage<T>>,
+  fetchPage: (page: number, pageSize: number, cursor?: string) => Promise<ExportPage<T>>,
   signal: AbortSignal,
   onWaiting: (waiting: boolean) => void,
 ): Promise<T[]> {

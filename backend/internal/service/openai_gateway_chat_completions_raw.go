@@ -5,11 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/openai"
+	"io"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/pkg/logger"
+	"github.com/Wei-Shaw/sub2api/internal/util/clientprivacy"
 	"github.com/Wei-Shaw/sub2api/internal/util/responseheaders"
 	"github.com/gin-gonic/gin"
 	"github.com/tidwall/gjson"
@@ -339,23 +341,50 @@ func (s *OpenAIGatewayService) streamRawChatCompletions(
 		}
 		flushPending = false
 	}
-	scanner := s.newUpstreamSSEScanner(&flushBeforeUpstreamRead{r: resp.Body, flush: flushToClient})
+	activity, events, stopScanner := s.startRawChatScanner(resp.Body)
+	defer stopScanner()
+	maxLineSize := defaultMaxLineSize
+	if s.cfg != nil && s.cfg.Gateway.MaxLineSize > 0 {
+		maxLineSize = s.cfg.Gateway.MaxLineSize
+	}
+	frame := passthroughSSEEventBuffer{limit: maxLineSize}
+	forceRelease := false
+	lastDownstreamWriteAt := time.Now()
+	streamInterval, keepaliveInterval := time.Duration(0), time.Duration(0)
+	if s.cfg != nil {
+		streamInterval = time.Duration(s.cfg.Gateway.StreamDataIntervalTimeout) * time.Second
+		keepaliveInterval = time.Duration(s.cfg.Gateway.StreamKeepaliveInterval) * time.Second
+	}
+	var idleTimer *time.Timer
+	var idleCh <-chan time.Time
+	if streamInterval > 0 {
+		idleTimer = time.NewTimer(streamInterval)
+		defer idleTimer.Stop()
+		idleCh = idleTimer.C
+	}
+	var keepaliveCh <-chan time.Time
+	if keepaliveInterval > 0 {
+		ticker := time.NewTicker(keepaliveInterval)
+		defer ticker.Stop()
+		keepaliveCh = ticker.C
+	}
 	pendingLines := make([]string, 0, 8)
 	refusalDetector := newOpenAIChatSilentRefusalDetector(requestBodyLen)
 	var terminal openAIRawStreamTerminalState
+	sawNonSSEBody := false
 
-	writeLine := func(line string) {
+	writeWire := func(line string) {
 		if clientDisconnected {
 			return
 		}
-		if !clientOutputStarted && !refusalDetector.ShouldReleaseClientOutput() {
+		if !clientOutputStarted && !forceRelease && !refusalDetector.ShouldReleaseClientOutput() {
 			pendingLines = append(pendingLines, line)
 			return
 		}
 		if !clientOutputStarted {
 			writeStreamHeaders()
 			for _, pending := range pendingLines {
-				if _, werr := c.Writer.WriteString(pending + "\n"); werr != nil {
+				if _, werr := c.Writer.WriteString(pending); werr != nil {
 					clientDisconnected = true
 					logger.L().Debug("openai chat_completions raw: client disconnected, continuing to drain upstream for billing",
 						zap.Error(werr),
@@ -367,7 +396,9 @@ func (s *OpenAIGatewayService) streamRawChatCompletions(
 			pendingLines = pendingLines[:0]
 			clientOutputStarted = true
 		}
-		if _, werr := c.Writer.WriteString(line + "\n"); werr != nil {
+		lastDownstreamWriteAt = time.Now()
+		flushPending = true
+		if _, werr := c.Writer.WriteString(line); werr != nil {
 			clientDisconnected = true
 			logger.L().Debug("openai chat_completions raw: client disconnected, continuing to drain upstream for billing",
 				zap.Error(werr),
@@ -375,36 +406,6 @@ func (s *OpenAIGatewayService) streamRawChatCompletions(
 			)
 		}
 	}
-
-	for scanner.Scan() {
-		line := scanner.Text()
-		refusalDetector.ObserveSSELine(line)
-		if payload, ok := extractOpenAISSEDataLine(line); ok {
-			trimmedPayload := strings.TrimSpace(payload)
-			terminal.ObserveDataLine(trimmedPayload)
-			if trimmedPayload != "[DONE]" {
-				observer.ObserveOpenAI([]byte(payload), strings.TrimSpace(gjson.Get(payload, "type").String()))
-				usageOnlyChunk := isOpenAIChatUsageOnlyStreamChunk(payload)
-				if u := extractCCStreamUsage(payload); u != nil {
-					usage = *u
-				}
-				if firstTokenMs == nil && !usageOnlyChunk {
-					elapsed := int(time.Since(startTime).Milliseconds())
-					firstTokenMs = &elapsed
-				}
-			}
-		}
-		line = applyOllamaCloudRawChatCompletionsSSELine(account, line)
-		line, _ = repairChatCompletionChunkSSELine(line)
-		line = stripEmptyChatToolCallIdentityFromSSELine(line)
-
-		writeLine(line)
-		flushPending = true
-		if line == "" && account != nil && account.IsGrok() && terminal.sawDone {
-			break
-		}
-	}
-	flushToClient()
 
 	resultWithUsage := func() *OpenAIForwardResult {
 		return &OpenAIForwardResult{
@@ -419,13 +420,204 @@ func (s *OpenAIGatewayService) streamRawChatCompletions(
 			UpstreamResponseServiceTier:   observedUpstreamResponseServiceTier(c),
 			ReasoningEffort:               reasoningEffort,
 			ServiceTier:                   resolvedOpenAIUpstreamServiceTier(c, serviceTier),
+			ClientDisconnect:              clientDisconnected,
 			Stream:                        true,
 			Duration:                      time.Since(startTime),
 			FirstTokenMs:                  firstTokenMs,
 		}
 	}
 
-	scanErr := scanner.Err()
+	var pendingErrorHeader string
+	var pendingErrorLines, pendingErrorData strings.Builder
+	pendingErrorBytes, pendingErrorDataLines := 0, 0
+	finishRawError := func(payload, wire string) (*OpenAIForwardResult, error) {
+		// Error envelopes cannot replace usage from accepted completion chunks.
+		closing := frame.finish()
+		if closing != "" {
+			writeWire(closing)
+		}
+		if IsUpstreamFinancialError(0, []byte(payload)) {
+			setOpsUpstreamError(c, http.StatusBadGateway, extractUpstreamErrorMessage([]byte(payload)), "")
+			if !clientDisconnected {
+				WriteUpstreamFinancialError(c, 0, []byte(payload))
+			}
+			return resultWithUsage(), nil
+		}
+		message := extractUpstreamErrorMessage([]byte(payload))
+		if message == "" {
+			message = "Upstream stream interrupted"
+		}
+		if !clientDisconnected && !clientOutputStarted && !openAIUsageHasTokens(&usage) {
+			failure := s.newOpenAIStreamFailoverErrorWithModel(c, account, false, requestID, []byte(payload), message, upstreamModel, resp.Header)
+			// Earlier keepalive comments do not commit an answer.
+			failure.SafeToFailoverAfterWrite = true
+			return nil, failure
+		}
+		s.recordOpenAIStreamUpstreamError(c, account, false, requestID, "http_error", []byte(payload), message)
+		MarkOpsStreamFailure(c, gjson.Get(payload, "error.type").String(), extractUpstreamErrorCode([]byte(payload)), message, openAIStreamFailureStatus([]byte(payload), message))
+		forceRelease = true
+		if !gjson.Valid(payload) {
+			wire = "event: error\ndata: " + anthropicSSEInterruptedErrorPayload + "\n\n"
+		}
+		writeWire(clientprivacy.ErrorSSE(wire))
+		flushToClient()
+		return resultWithUsage(), fmt.Errorf("upstream response failed: %s", message)
+	}
+	finishPendingError := func() (*OpenAIForwardResult, error) {
+		payload := pendingErrorData.String()
+		wire := pendingErrorHeader + "\n" + pendingErrorLines.String()
+		if pendingErrorDataLines == 0 {
+			payload = anthropicSSEInterruptedErrorPayload
+			wire += "data: " + payload + "\n"
+		}
+		return finishRawError(payload, wire+"\n")
+	}
+	var scanErr error
+	frameFailed := false
+streamLoop:
+	for {
+		select {
+		case <-idleCh:
+			remaining := streamInterval - time.Since(time.Unix(0, activity.lastRead.Load()))
+			if remaining > 0 {
+				idleTimer.Reset(remaining)
+				continue
+			}
+			scanErr = errors.New("upstream stream data interval timeout")
+			if s.rateLimitService != nil && !clientDisconnected && !terminal.Terminated() {
+				s.rateLimitService.HandleStreamTimeout(c.Request.Context(), account, upstreamModel)
+			}
+			break streamLoop
+		case <-keepaliveCh:
+			if clientDisconnected || !clientOutputStarted || frame.pending() || pendingErrorHeader != "" || time.Since(lastDownstreamWriteAt) < keepaliveInterval {
+				continue
+			}
+			writeStreamHeaders()
+			n, err := io.WriteString(c.Writer, ": keepalive\n\n")
+			recordOpenAIStreamKeepaliveBytes(c, n)
+			if err != nil {
+				clientDisconnected = true
+				continue
+			}
+			c.Writer.Flush()
+			lastDownstreamWriteAt = time.Now()
+		case event, ok := <-events:
+			if !ok {
+				break streamLoop
+			}
+			if event.beforeRead != nil {
+				flushToClient()
+				close(event.beforeRead)
+				continue
+			}
+			if event.err != nil {
+				scanErr = event.err
+				break streamLoop
+			}
+			line := event.line
+			if name, ok := extractOpenAISSEEventLine(line); ok && name == "error" && pendingErrorHeader == "" {
+				metadata := frame.errorMetadata()
+				if closing := frame.finish(); closing != "" {
+					writeWire(closing)
+				}
+				pendingErrorHeader = metadata + line
+				pendingErrorBytes = len(pendingErrorHeader) + 2
+				continue
+			}
+			if data, ok := extractOpenAISSEDataLine(line); ok {
+				terminal.sawDataLine = true
+				if pendingErrorHeader == "" {
+					if header, glued := detectGluedAnthropicSSEErrorHeader(data); glued {
+						if closing := frame.finish(); closing != "" {
+							writeWire(closing)
+						}
+						pendingErrorHeader, pendingErrorBytes = header, len(header)+2
+						continue
+					}
+				}
+			}
+			if pendingErrorHeader != "" {
+				if line == "" {
+					return finishPendingError()
+				}
+				if pendingErrorBytes+len(line)+1 > anthropicPassthroughMaxErrorEventBytes {
+					return finishRawError(anthropicSSEInterruptedErrorPayload, "event: error\ndata: "+anthropicSSEInterruptedErrorPayload+"\n\n")
+				}
+				pendingErrorBytes += len(line) + 1
+				_, _ = pendingErrorLines.WriteString(line + "\n")
+				if data, ok := extractOpenAISSEDataLine(line); ok {
+					if pendingErrorDataLines > 0 {
+						_ = pendingErrorData.WriteByte('\n')
+					}
+					_, _ = pendingErrorData.WriteString(data)
+					pendingErrorDataLines++
+				}
+				continue
+			}
+			// Preserve the existing non-SSE JSON compatibility response.
+			trimmed := strings.TrimSpace(line)
+			if !terminal.sawDataLine && !frame.pending() && (strings.HasPrefix(trimmed, "{") || strings.HasPrefix(trimmed, "[")) {
+				if clientUpstreamBodyIsError([]byte(trimmed)) || upstreamFinancialFailureEnvelope([]byte(trimmed)) {
+					return finishRawError(trimmed, "data: "+trimmed+"\n\n")
+				}
+				sawNonSSEBody = true
+				writeWire(line + "\n")
+				continue
+			}
+			previousEventOpen := frame.inProgress
+			wire, payload, frameErr := frame.addLine(line)
+			if frameErr != nil {
+				scanErr = frameErr
+				frameFailed = true
+				break streamLoop
+			}
+			if payload != "" {
+				if clientUpstreamBodyIsError([]byte(payload)) || upstreamFinancialFailureEnvelope([]byte(payload)) {
+					// This frame was buffered, so only close the preceding output.
+					frame.inProgress = previousEventOpen
+					return finishRawError(payload, wire+"\n")
+				}
+				refusalDetector.ObservePayload([]byte(payload))
+				terminal.ObserveDataLine(strings.TrimSpace(payload))
+				if strings.TrimSpace(payload) != "[DONE]" {
+					observer.ObserveOpenAI([]byte(payload), strings.TrimSpace(gjson.Get(payload, "type").String()))
+					if u := extractCCStreamUsage(payload); u != nil {
+						usage = *u
+					}
+					if firstTokenMs == nil && !isOpenAIChatUsageOnlyStreamChunk(payload) {
+						elapsed := int(time.Since(startTime).Milliseconds())
+						firstTokenMs = &elapsed
+					}
+				}
+			}
+			if wire != "" {
+				// Retain per-line provider repairs after observing original usage.
+				var repaired strings.Builder
+				for _, part := range strings.SplitAfter(wire, "\n") {
+					if part == "" {
+						continue
+					}
+					out := strings.TrimSuffix(part, "\n")
+					out = applyOllamaCloudRawChatCompletionsSSELine(account, out)
+					out, _ = repairChatCompletionChunkSSELine(out)
+					out = stripEmptyChatToolCallIdentityFromSSELine(out)
+					_, _ = repaired.WriteString(out + "\n")
+				}
+				writeWire(repaired.String())
+			}
+			if line == "" && account != nil && account.IsGrok() && terminal.sawDone {
+				break streamLoop
+			}
+		}
+	}
+	if pendingErrorHeader != "" {
+		return finishPendingError()
+	}
+	if closing := frame.finish(); closing != "" {
+		writeWire(closing)
+	}
+	flushToClient()
+
 	if scanErr != nil && !errors.Is(scanErr, context.Canceled) && !errors.Is(scanErr, context.DeadlineExceeded) {
 		logger.L().Warn("openai chat_completions raw: stream read error",
 			zap.Error(scanErr),
@@ -442,7 +634,7 @@ func (s *OpenAIGatewayService) streamRawChatCompletions(
 	clientAborted := clientDisconnected ||
 		(errors.Is(scanErr, context.Canceled) && requestContextCanceled) ||
 		(errors.Is(scanErr, context.DeadlineExceeded) && requestContextCanceled)
-	if !clientAborted && terminal.IsTruncated(clientOutputStarted) {
+	if !clientAborted && (terminal.IsTruncated(sawNonSSEBody) || frameFailed) {
 		cause := scanErr
 		if cause == nil {
 			cause = ErrOpenAIUpstreamStreamTruncated
@@ -456,7 +648,9 @@ func (s *OpenAIGatewayService) streamRawChatCompletions(
 			zap.Bool("client_output_started", clientOutputStarted),
 		)
 		if !clientOutputStarted {
-			return nil, newOpenAIRawStreamTruncatedFailoverError(c, account, requestID, cause)
+			failure := newOpenAIRawStreamTruncatedFailoverError(c, account, requestID, cause)
+			failure.SafeToFailoverAfterWrite = true // Only keepalive comments can have been sent.
+			return nil, failure
 		}
 		recordOpenAIRawStreamTruncation(c, account, requestID, cause, "http_error")
 		return resultWithUsage(), newOpenAIUpstreamStreamReadError(cause)
@@ -469,7 +663,7 @@ func (s *OpenAIGatewayService) streamRawChatCompletions(
 		if len(pendingLines) > 0 {
 			writeStreamHeaders()
 			for _, pending := range pendingLines {
-				if _, werr := c.Writer.WriteString(pending + "\n"); werr != nil {
+				if _, werr := c.Writer.WriteString(pending); werr != nil {
 					clientDisconnected = true
 					logger.L().Debug("openai chat_completions raw: client disconnected during final flush",
 						zap.Error(werr),

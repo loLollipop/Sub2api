@@ -162,6 +162,27 @@ export async function query(
   return data
 }
 
+export interface UsageExportPage {
+  items: UsageLog[]
+  total?: number
+  page?: number
+  page_size?: number
+  has_more?: boolean
+  next_cursor?: string
+}
+
+/** Export mode uses a stable keyset position; the ordinary list API keeps totals. */
+export async function queryExport(
+  params: UsageQueryParams,
+  config: { signal?: AbortSignal } = {},
+): Promise<UsageExportPage> {
+  const { data } = await apiClient.get<UsageExportPage>('/usage', {
+    ...config,
+    params,
+  })
+  return data
+}
+
 /**
  * Which half of the stats to compute. The totals ('summary') come back quickly; the endpoint breakdown
  * ('endpoints') has to read every row, so the usage page asks for them separately. No scope returns both.
@@ -387,6 +408,7 @@ export async function getMyErrorDetail(id: number): Promise<UserErrorRequestDeta
 export const usageAPI = {
   list,
   query,
+  queryExport,
   getStats,
   getStatsByDateRange,
   getByDateRange,

@@ -86,6 +86,7 @@ const messages: Record<string, string> = {
 vi.mock('@/api', () => ({
   usageAPI: {
     query,
+    queryExport: query,
     getStats,
     getDashboardModels,
     getDashboardSnapshotV2,
@@ -713,6 +714,35 @@ describe('user UsageView', () => {
     clickSpy.mockRestore()
   })
 
+  it('exports cursor pages without private fields or offset pagination', async () => {
+    const wrapper = mountUsageView()
+    await flushPromises()
+    query.mockClear()
+    query.mockImplementation(params => params.cursor
+      ? Promise.resolve({ items: [{ ...usageLog, id: 1 }], page_size: 1, has_more: false })
+      : Promise.resolve({ items: [{ ...usageLog, id: 2 }], page_size: 1, has_more: true, next_cursor: 'snapshot-next' }))
+    const originalCreateObjectURL = window.URL.createObjectURL
+    const originalRevokeObjectURL = window.URL.revokeObjectURL
+    window.URL.createObjectURL = vi.fn(() => 'blob:usage-export')
+    window.URL.revokeObjectURL = vi.fn()
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    try {
+      await (wrapper.vm as any).exportToCSV()
+      expect(query).toHaveBeenCalledTimes(2)
+      expect(query.mock.calls[0][0]).toMatchObject({ cursor_mode: true, page: 1, page_size: 100, include_inflight: false })
+      expect(query.mock.calls[1][0]).toMatchObject({ cursor_mode: true, cursor: 'snapshot-next', page_size: 1, include_inflight: false })
+      expect(query.mock.calls[1][0].page).toBeUndefined()
+      expect(clickSpy).toHaveBeenCalledTimes(1)
+      expect(showSuccess).toHaveBeenCalledWith('Export success')
+      expect(showError).not.toHaveBeenCalled()
+    } finally {
+      window.URL.createObjectURL = originalCreateObjectURL
+      window.URL.revokeObjectURL = originalRevokeObjectURL
+      clickSpy.mockRestore()
+      wrapper.unmount()
+    }
+  })
+
   it('keeps the initial filters, sort, and filename while exporting multiple pages', async () => {
     const pageResponse = {
       items: Array.from({ length: 50 }, (_, id) => ({ ...usageLog, id: id + 1 })),
@@ -771,8 +801,8 @@ describe('user UsageView', () => {
       const exportCalls = query.mock.calls.filter(([params]) => params.include_inflight === false && params.start_date === '2026-03-01' && params.page_size !== 20).map(([params]) => [params])
       expect.soft(exportCalls).toEqual([
         [initialParams],
-        [{ ...initialParams, page: 2, page_size: 50 }],
-        [{ ...initialParams, page: 3, page_size: 50 }],
+        [{ ...initialParams, page: 2, page_size: 50, cursor_mode: undefined }],
+        [{ ...initialParams, page: 3, page_size: 50, cursor_mode: undefined }],
       ])
       expect.soft(filename).toBe('usage_2026-03-01_to_2026-03-08.csv')
       expect(showSuccess).toHaveBeenCalledWith('Export success')

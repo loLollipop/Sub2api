@@ -115,6 +115,7 @@ FRONTEND_CRITICAL_VITEST := \
 	src/components/channels/__tests__/SupportedModelChip.spec.ts \
 	src/composables/__tests__/useModelWhitelist.spec.ts \
 	src/utils/__tests__/csv.spec.ts \
+	src/utils/__tests__/usageExportCursor.spec.ts \
 	src/views/admin/__tests__/AccountsView.lite.spec.ts \
 	src/views/admin/__tests__/GroupsView.codexManifest.spec.ts
 

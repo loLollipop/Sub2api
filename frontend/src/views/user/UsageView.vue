@@ -3,7 +3,10 @@
     <div class="signal-usage space-y-4">
       <PageHeader :title="t('usage.title')" :description="`${startDate} / ${endDate}`" />
       <div class="usage-stats-strip">
-        <UsageStatsCards :stats="usageStats" :loading="statsLoading" :show-account-cost="false" :strike-standard-cost="true" />
+        <UsageStatsCards v-if="usageStats || statsLoading" :stats="usageStats" :loading="statsLoading" :show-account-cost="false" :strike-standard-cost="true" />
+        <p v-else class="card p-4 text-sm text-gray-500" role="status">
+          {{ t('usage.statsUnavailable') }}
+        </p>
       </div>
 
       <section class="usage-range-card">
@@ -623,6 +626,7 @@ const loadLogs = async (silent = false) => {
 // separately lets the cards show up without waiting for the slow half.
 const loadSummary = async () => {
   const seq = ++summaryReqSeq
+  usageStats.value = null
   statsLoading.value = true
   try {
     const stats = await usageAPI.getStats({ ...normalizedFilters.value, scope: 'summary' })
@@ -1086,6 +1090,8 @@ const loadErrors = async () => {
     errorTotal.value = resp.total
   } catch (error) {
     if (controller.signal.aborted || generation !== errorGeneration) return
+    errorRows.value = []
+    errorTotal.value = 0
     console.error('[UsageView] loadErrors failed:', error)
     appStore.showError(t('usage.errors.failedToLoad'))
   } finally {

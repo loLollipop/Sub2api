@@ -386,6 +386,7 @@ export default {
 
   // Usage
   usage: {
+    statsUnavailable: 'Usage statistics unavailable',
     distributionAnalysis: 'Distribution analysis',
     moreFilters: 'More filters',
     fewerFilters: 'Fewer filters',

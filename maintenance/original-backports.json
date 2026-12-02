@@ -14,19 +14,21 @@
     "v0.2.23": "5af9afb588c4b014b3df9db7d4073af1f8ae01b6",
     "v0.2.24": "5c2982a81b46e2142d0143d2f83c1ce9c4da1d24",
     "v0.2.25": "348997267d756eab5729bb6b78a275a15d18796a",
-    "v0.2.26": "9494105c7e350937a61bd78b3f913a5a10867f58"
+    "v0.2.26": "9494105c7e350937a61bd78b3f913a5a10867f58",
+    "v0.2.27": "4f41f253f4422753ce7ba16f7ad7ab5d0bdf05e5"
   },
-  "latest_reviewed_main_commit": "9494105c7e350937a61bd78b3f913a5a10867f58",
+  "latest_reviewed_main_commit": "4f41f253f4422753ce7ba16f7ad7ab5d0bdf05e5",
   "monitoring_policy": "official-releases-only; ignore draft, prerelease and unreleased branch commits",
-  "reviewed_release_tag": "v0.2.26",
-  "reviewed_release_commit": "9494105c7e350937a61bd78b3f913a5a10867f58",
+  "reviewed_release_tag": "v0.2.27",
+  "reviewed_release_commit": "4f41f253f4422753ce7ba16f7ad7ab5d0bdf05e5",
   "checkpoint_meaning": "Selectively reviewed/backported source history, not a complete merge of the upstream release.",
   "base_commit": "60afb8d325785f37f0a09df02b5b21ad9ddf2960",
   "selection_policy": "selective-behavior-backport-with-regression-tests",
   "cumulative_sync": {
     "status": "selective_sync_recorded_with_resolved_historical_deferrals_and_explicit_remaining_scope",
-    "source_head": "9494105c7e350937a61bd78b3f913a5a10867f58",
+    "source_head": "4f41f253f4422753ce7ba16f7ad7ab5d0bdf05e5",
     "implemented_with_local_regression": [
+      "Formal v0.2.27 selected privacy/protocol/configuration/usage slices; system-role conflict resolved per protocol. See maintenance/notes/upstream-sync-20261202-v2423.md and complete selection ledger; explicit deferrals remain.",
       "Formal v0.2.26 selected slices: URL images/moderation, Responses length/tool-call/object-arguments fixes, Gemini metadata/wire accounting and AI Studio signatures, quota refresh/labels, OAuth verification, final retry reset and both Claude bridge usage header sampling. See maintenance/notes/upstream-sync-20261129-dual.md and complete per-commit selection ledger; explicit deferrals remain.",
       "Formal v0.2.25 selected deterministic passthrough errors/rules, Unicode-safe bounded error metadata and compact terminal codes. Account metadata/header identity features deferred. See maintenance/notes/upstream-sync-20261124-dual-canvas.md",
       "Formal v0.2.24 selective OAuth rotation CAS, ToolSearch/buffered output, Gemini/AG retry+quota,408/403,image-SSE,stop/Kimi,compactionTTL,conditional test sampling and account snapshot invalidation; selected slices only. See maintenance/notes/upstream-sync-20261123-dual.md",
@@ -188,13 +190,13 @@
     "2026-11-07: retain real terminal usage rather than disconnect truncation/estimation or 95% cache charging. HTTP request memory budgets are now fully adapted in this sync. Unrelated transport timeout/session-cache/background-worker redesign from457602c8f remains excluded."
   ],
   "observed_delta_review": {
-    "from_commit": "348997267d756eab5729bb6b78a275a15d18796a",
-    "to_commit": "9494105c7e350937a61bd78b3f913a5a10867f58",
-    "status": "formal_v0226_selective_backport",
-    "scope": "URL images/moderation, Responses length/tool-call/object-arguments fixes, Gemini metadata/wire accounting and AI Studio signatures, quota refresh/labels, OAuth verification, final retry reset and both Claude bridge usage header sampling.",
-    "review_depth": "Complete commit/path inventory; selected implementations/callers/tests reviewed. Deferred groups are not claimed line-by-line audited. A checkpoint is not a complete merge.",
-    "evidence": "maintenance/notes/upstream-sync-20261129-dual.md",
-    "selection_ledger": "maintenance/notes/original-selection-ledger-20261129-v0226.json"
+    "from_commit": "9494105c7e350937a61bd78b3f913a5a10867f58",
+    "to_commit": "4f41f253f4422753ce7ba16f7ad7ab5d0bdf05e5",
+    "status": "selective_backport",
+    "scope": "Privacy, protocol compatibility, Codex templates and current-request usage displays; system-role conflict resolved per protocol. See dated note.",
+    "review_depth": "All commits and paths inventoried; selected implementations/callers/tests reviewed. Deferred groups are not line-by-line audited. A reviewed checkpoint does not mean a full merge.",
+    "evidence": "maintenance/notes/upstream-sync-20261202-v2423.md",
+    "selection_ledger": "maintenance/notes/original-selection-ledger-20261202-v0227.json"
   },
   "sync_20261022": {
     "evidence": "maintenance/notes/upstream-sync-20261022.md",
@@ -356,7 +358,7 @@
     },
     "source_inventory": ".artifacts/dual-sync-20261118/original-selection-ledger.json"
   },
-  "latest_observed_main_commit": "f53641e53c8da5efd959595c1eac696bdc0a3a57",
+  "latest_observed_main_commit": "667902572f6d8a064dd29cbdd05609acc549f7d6",
   "sync_20261118_v0223": {
     "evidence": "maintenance/notes/upstream-sync-20261118-v0223.md",
     "source_inventory": "maintenance/notes/original-selection-ledger-20261118-v0223.json",
@@ -630,5 +632,20 @@
       "real_postgresql_integration": false,
       "real_redis_integration": false
     }
+  },
+  "latest_observed_release_commit": "4f41f253f4422753ce7ba16f7ad7ab5d0bdf05e5",
+  "dual_sync_20261202_v2423": {
+    "baseline_head": "f4d94fae43089833c9f9617fc6b5ae763afa6468",
+    "from_release": "v0.2.26",
+    "to_release": "v0.2.27",
+    "source_commit": "4f41f253f4422753ce7ba16f7ad7ab5d0bdf05e5",
+    "source_commits": 86,
+    "source_paths": 179,
+    "note": "maintenance/notes/upstream-sync-20261202-v2423.md",
+    "ledger": "maintenance/notes/original-selection-ledger-20261202-v0227.json",
+    "personal_version": "2.1.78",
+    "release_status": "User subsequently authorized GitHub submission and controlled deployment as v2.1.79; final artifact, backup/restore and production evidence recorded separately.",
+    "release_version": "2.1.79",
+    "scope": "Selected privacy/protocol/config/usage fixes; preserve local prices, real terminal/partial usage billing, failure diagnostics, native routing, Images API/groups, theme and home responsiveness. No dependencies, SQL, production configuration or protected user tests changed."
   }
 }

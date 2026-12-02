@@ -96,7 +96,7 @@ func TestRelayPrivacyImagesEventWriterKeepsSuccessfulPayload(t *testing.T) {
 
 func TestRelayPrivacyIngressRealWebSocketKeepsRawTerminalAndUsage(t *testing.T) {
 	const success = `{"type":"response.output_text.delta","response_id":"resp_privacy","delta":"new_api_error (request id: Synthetic123)"}`
-	const failure = `{"type":"response.failed","response":{"id":"resp_privacy","model":"gpt-5.1","status":"failed","error":{"type":"new_api_error","message":"bad input (request id: Synthetic123)"},"usage":{"input_tokens":13,"output_tokens":3}}}`
+	const failure = `{"type":"response.failed","response":{"id":"resp_privacy","model":"gpt-5.1","status":"failed","error":{"type":"new_api_error","message":"bad input (request id: Synthetic123)","misalignment":{"detailed_explanation":"private session review"}},"usage":{"input_tokens":13,"output_tokens":3}}}`
 	upstream := &openAIWSCaptureConn{events: [][]byte{[]byte(success), []byte(failure)}}
 	cfg := newOpenAIWSV2TestConfig()
 	cfg.Security.URLAllowlist.Enabled = false
@@ -151,6 +151,8 @@ func TestRelayPrivacyIngressRealWebSocketKeepsRawTerminalAndUsage(t *testing.T) 
 	require.Contains(t, string(message), `"message":"bad input"`)
 	require.NotContains(t, string(message), "new_api_error")
 	require.NotContains(t, string(message), "request id:")
+	require.NotContains(t, string(message), "private session review")
+	require.NotContains(t, string(message), `"misalignment"`)
 	select {
 	case turn := <-turns:
 		require.NoError(t, turn.err)

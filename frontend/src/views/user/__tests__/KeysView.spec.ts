@@ -362,12 +362,32 @@ describe('user KeysView column settings', () => {
       .mockReturnValueOnce(new Promise(() => {}))
     const wrapper = await mountView()
     expect(wrapper.find('[data-test="usage-pending"]').exists()).toBe(false)
-    expect(wrapper.get('[data-test="usage"]').text()).toContain('$0.0000')
+    expect(wrapper.get('[data-test="usage"]').text()).toContain('—')
+    expect(wrapper.get('[data-test="usage"]').text()).not.toContain('$0.0000')
     await (wrapper.vm as any).loadApiKeys()
     await flushPromises()
     const signal = getDashboardApiKeysUsage.mock.calls[1][1].signal as AbortSignal
     wrapper.unmount()
     expect(signal.aborted).toBe(true)
+    log.mockRestore()
+  })
+
+  it('clears previous usage while refreshing and shows unavailable after the new request fails', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    getDashboardApiKeysUsage.mockResolvedValueOnce({ stats: { 1: { api_key_id: 1, today_actual_cost: 0.5, total_actual_cost: 12.25 } } })
+    const wrapper = await mountView()
+    expect(wrapper.get('[data-test="usage"]').text()).toContain('$12.2500')
+    let fail!: (error: Error) => void
+    getDashboardApiKeysUsage.mockImplementationOnce(() => new Promise((_, reject) => { fail = reject }))
+    await wrapper.get('[aria-label="Refresh"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-test="usage-pending"]').exists()).toBe(true)
+    expect(wrapper.get('[data-test="usage"]').text()).not.toContain('$12.2500')
+    fail(new Error('fixture usage unavailable'))
+    await flushPromises()
+    expect(wrapper.get('[data-test="usage"]').text()).toContain('—')
+    expect(wrapper.get('[data-test="usage"]').text()).not.toContain('$0.0000')
+    wrapper.unmount()
     log.mockRestore()
   })
 

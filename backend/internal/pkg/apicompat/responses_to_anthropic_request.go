@@ -3,6 +3,7 @@ package apicompat
 import (
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"unicode/utf8"
@@ -15,6 +16,10 @@ import (
 type ResponsesToAnthropicOptions struct {
 	PreserveReasoningText bool
 }
+
+// ErrThinkingBudgetExceedsOutputLimit identifies a client-specified cap that
+// cannot contain the enabled thinking budget. Its message contains no raw input.
+var ErrThinkingBudgetExceedsOutputLimit = errors.New("max_output_tokens must exceed the thinking budget")
 
 // ResponsesToAnthropicRequest converts a Responses request to Anthropic Messages.
 func ResponsesToAnthropicRequest(req *ResponsesRequest) (*AnthropicRequest, error) {
@@ -160,8 +165,36 @@ func ResponsesToAnthropicRequestWithOptions(req *ResponsesRequest, opts *Respons
 			}
 		}
 	}
+	// DeepSeek's native replay uses a different thinking contract; retain its
+	// existing cap and reasoning behavior instead of applying Anthropic budgets.
+	if !preserveReasoningText {
+		if out.Thinking != nil && out.Thinking.Type == "enabled" && out.MaxTokens <= out.Thinking.BudgetTokens &&
+			req.MaxOutputTokens != nil && *req.MaxOutputTokens > 0 {
+			return nil, fmt.Errorf("%w (%d tokens); increase the limit or lower reasoning.effort", ErrThinkingBudgetExceedsOutputLimit, out.Thinking.BudgetTokens)
+		}
+		ensureMaxTokensAboveThinkingBudget(out)
+	}
 
 	return out, nil
+}
+
+// thinkingBudgetMaxTokensPadding is the room left above budget_tokens when
+// max_tokens has to be raised; same value as antigravity.MaxTokensBudgetPadding.
+const thinkingBudgetMaxTokensPadding = 1000
+
+// ensureMaxTokensAboveThinkingBudget keeps an enabled thinking budget valid.
+// Anthropic requires max_tokens > thinking.budget_tokens, but the effort-derived
+// budget (high 10240, max 32768) is larger than the 8192 default used when the
+// Responses request carries no max_output_tokens, and Codex never sends one,
+// so every effort above medium was rejected with a 400. Raise only the default;
+// the caller rejects an incompatible explicit cap instead of increasing spend.
+func ensureMaxTokensAboveThinkingBudget(out *AnthropicRequest) {
+	if out == nil || out.Thinking == nil || out.Thinking.Type != "enabled" {
+		return
+	}
+	if budget := out.Thinking.BudgetTokens; budget > 0 && out.MaxTokens <= budget {
+		out.MaxTokens = budget + thinkingBudgetMaxTokensPadding
+	}
 }
 
 // defaultThinkingBudget returns a sensible thinking budget based on effort level.

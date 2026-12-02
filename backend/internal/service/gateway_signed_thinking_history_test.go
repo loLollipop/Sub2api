@@ -33,3 +33,23 @@ func TestFilterThinkingBlocks_Claude55RedactedAndEmptyHistory(t *testing.T) {
 	require.Equal(t, int64(1), gjson.GetBytes(out, "messages.0.content.#").Int())
 	require.Equal(t, "(assistant content removed)", gjson.GetBytes(out, "messages.1.content.0.text").String())
 }
+
+func TestFilterThinkingBlocks_RedactedHistoryAcrossModels(t *testing.T) {
+	for _, model := range []string{"claude-sonnet-4-5", "claude-opus-5", "claude-opus-5-5"} {
+		for _, setting := range []string{"", `,"thinking":{"type":"disabled"}`, `,"thinking":{"type":"adaptive"}`} {
+			body := []byte(`{"messages":[{"role":"assistant","content":[{"type":"redacted_thinking","data":"encrypted-history"},{"type":"thinking","thinking":"signed","signature":"foreign-signature"},{"type":"text","text":"answer"}]}]` + setting + `}`)
+			require.Equal(t, body, FilterThinkingBlocks(body, model), "valid history must preserve its prefix for %s", model)
+		}
+		for _, invalid := range []string{
+			`{"type":"redacted_thinking"}`, `{"type":"redacted_thinking","data":""}`,
+			`{"type":"redacted_thinking","data":42,"signature":"foreign-signature"}`,
+		} {
+			body := []byte(`{"messages":[{"role":"assistant","content":[` + invalid + `,{"type":"text","text":"answer"}]}]}`)
+			out := FilterThinkingBlocks(body, model)
+			require.NotContains(t, string(out), "redacted_thinking")
+			require.Equal(t, "answer", gjson.GetBytes(out, "messages.0.content.0.text").String())
+		}
+		body := []byte(`{"messages":[{"role":"user","content":[{"type":"redacted_thinking","data":"encrypted-history"},{"type":"text","text":"question"}]}]}`)
+		require.NotContains(t, string(FilterThinkingBlocks(body, model)), "redacted_thinking")
+	}
+}

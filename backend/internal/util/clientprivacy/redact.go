@@ -467,6 +467,14 @@ func readJSONValue(decoder *json.Decoder, depth, status int) (any, bool, error) 
 				if err != nil {
 					return nil, changed, err
 				}
+				// Shared OAuth safety reviews can describe another user's session.
+				// Drop the complete field at the error egress boundary, including
+				// duplicate/escaped keys; keep the original diagnostics for billing
+				// and internal classification in the caller.
+				if key == "misalignment" {
+					changed = true
+					continue
+				}
 				if text, ok := item.(string); ok {
 					safe := text
 					switch key {

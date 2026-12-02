@@ -146,7 +146,9 @@ func (r *usageLogRepository) ListWithFilters(ctx context.Context, params paginat
 		page *pagination.PaginationResult
 		err  error
 	)
-	if shouldUseFastUsageLogTotal(filters) {
+	if filters.CursorMode || filters.Cursor != nil {
+		logs, page, err = r.listUsageLogsWithCursor(ctx, conditions, args, params, filters.Cursor)
+	} else if shouldUseFastUsageLogTotal(filters) {
 		logs, page, err = r.listUsageLogsWithFastPagination(ctx, whereClause, args, params)
 	} else {
 		logs, page, err = r.listUsageLogsWithPagination(ctx, whereClause, args, params)
@@ -535,6 +537,10 @@ func (r *usageLogRepository) loadSubscriptions(ctx context.Context, ids []int64)
 }
 
 func scanUsageLog(scanner interface{ Scan(...any) error }) (*service.UsageLog, error) {
+	return scanUsageLogWithExtra(scanner)
+}
+
+func scanUsageLogWithExtra(scanner interface{ Scan(...any) error }, extraDest ...any) (*service.UsageLog, error) {
 	var (
 		id                        int64
 		userID                    int64
@@ -603,7 +609,7 @@ func scanUsageLog(scanner interface{ Scan(...any) error }) (*service.UsageLog, e
 		createdAt                 time.Time
 	)
 
-	if err := scanner.Scan(
+	dest := []any{
 		&id,
 		&userID,
 		&apiKeyID,
@@ -669,7 +675,9 @@ func scanUsageLog(scanner interface{ Scan(...any) error }) (*service.UsageLog, e
 		&cacheCreation30m,
 		&cacheCreation12h,
 		&createdAt,
-	); err != nil {
+	}
+	dest = append(dest, extraDest...)
+	if err := scanner.Scan(dest...); err != nil {
 		return nil, err
 	}
 

@@ -151,6 +151,16 @@ const codeTokens = computed(() => {
 .api-preview__editor-footer > span:first-child { display: flex; align-items: center; gap: 7px; }
 .api-preview__method { font: 600 10px/1.7 ui-monospace, monospace; letter-spacing: 0.06em; }
 .api-preview :is(button, pre):focus-visible { outline: 2px solid var(--home-accent); outline-offset: 3px; }
+@media (min-width: 1600px) {
+  .api-preview__header { min-height: 58px; padding-inline: 28px; }
+  .api-preview__window-title { font-size: 15px; }
+  .api-preview__language { font-size: 12px; }
+  .api-preview__toolbar { padding: 20px 24px 0; }
+  .api-preview__protocols button, .api-preview__copy { min-height: 42px; font-size: 14px; }
+  .api-preview__code { min-height: clamp(300px, 17vw, 400px); padding: 28px; font-size: clamp(13px, .75vw, 16px); }
+  .api-preview__editor-footer { padding: 16px 28px; font-size: 12px; }
+  .api-preview__method { font-size: 12px; }
+}
 @media (max-width: 720px) {
   .api-preview__header { gap: 9px; padding-inline: 17px; }
   .api-preview__window-dots { gap: 5px; }

@@ -2220,6 +2220,8 @@ export interface UserErrorListParams {
 }
 
 export interface UsageQueryParams {
+  cursor_mode?: boolean
+  cursor?: string
   period?: 'today' | 'week' | 'month'
   page?: number
   page_size?: number

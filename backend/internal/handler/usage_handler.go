@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -253,6 +254,9 @@ func (h *UsageHandler) List(c *gin.Context) {
 		SortBy:    c.DefaultQuery("sort_by", "created_at"),
 		SortOrder: c.DefaultQuery("sort_order", "desc"),
 	}
+	if !parseUsageExportCursor(c, &params, &parsed.Filters) {
+		return
+	}
 
 	if queryInflightOnly(c) {
 		h.writeUserInflightOnly(c, parsed.Filters)
@@ -261,6 +265,10 @@ func (h *UsageHandler) List(c *gin.Context) {
 
 	records, result, err := h.usageService.ListWithFilters(c.Request.Context(), params, parsed.Filters)
 	if err != nil {
+		if errors.Is(err, usagestats.ErrInvalidUsageLogCursor) {
+			response.BadRequest(c, "Invalid cursor")
+			return
+		}
 		response.ErrorFrom(c, err)
 		return
 	}
@@ -269,7 +277,7 @@ func (h *UsageHandler) List(c *gin.Context) {
 	for i := range records {
 		out = append(out, *dto.UsageLogFromService(&records[i]).Localized(c.GetHeader("Accept-Language")))
 	}
-	if page == 1 && service.QueryIncludesUsageInflight(c.Query("include_inflight")) {
+	if !parsed.Filters.CursorMode && page == 1 && service.QueryIncludesUsageInflight(c.Query("include_inflight")) {
 		finished := make(map[string]struct{}, len(out))
 		for i := range out {
 			if out[i].RequestID != "" {
@@ -285,6 +293,12 @@ func (h *UsageHandler) List(c *gin.Context) {
 			}
 			out = append(head, out...)
 		}
+	}
+	if parsed.Filters.CursorMode {
+		response.Success(c, usageCursorPageResponse{
+			Items: out, PageSize: params.Limit(), HasMore: result.HasMore, NextCursor: result.NextCursor,
+		})
+		return
 	}
 	response.Paginated(c, out, result.Total, page, pageSize)
 }

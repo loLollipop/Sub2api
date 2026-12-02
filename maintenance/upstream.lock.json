@@ -2,29 +2,29 @@
   "schema_version": 1,
   "upstream_repository": "kiss-kedaya/sub2api",
   "upstream_branch": "main",
-  "imported_version": "2.4.11",
-  "imported_commit": "7ccf32091154c40f032a18261aa63b7c8b48d4aa",
+  "imported_version": "2.4.21",
+  "imported_commit": "9d06299b14275279d4ff7236b3dfe752a9770893",
   "personal_baseline_commit": "020b77873e0662a34f0169c4a40f883cd3f1b521",
-  "latest_observed_version": "2.4.11",
-  "latest_observed_release_commit": "7ccf32091154c40f032a18261aa63b7c8b48d4aa",
-  "latest_observed_main_commit": "94ba52b1714b1565cedacf0ba5382633e91e8aa1",
+  "latest_observed_version": "2.4.21",
+  "latest_observed_release_commit": "9d06299b14275279d4ff7236b3dfe752a9770893",
+  "latest_observed_main_commit": "a58e3d2eefccb39e8679d6d03435ef29e519b3a1",
   "monitoring_policy": "official-releases-only; ignore draft, prerelease and unreleased branch commits",
-  "reviewed_release_tag": "v2.4.11",
-  "reviewed_release_commit": "7ccf32091154c40f032a18261aa63b7c8b48d4aa",
+  "reviewed_release_tag": "v2.4.21",
+  "reviewed_release_commit": "9d06299b14275279d4ff7236b3dfe752a9770893",
   "observed_delta_review": {
-    "from_commit": "1e242d7a64c02d93f4f0c68023a436b99c3e8c16",
-    "to_commit": "7ccf32091154c40f032a18261aa63b7c8b48d4aa",
-    "status": "formal_v2411_selective_backport",
-    "scope": "Anthropic IDs/auth envelope; SQL restore lexer/process ordering; image bytes/host validation; Ops proxy-chain IP; usage privacy/key validity; selected Vue wheel/autofill fixes.",
+    "from_commit": "7ccf32091154c40f032a18261aa63b7c8b48d4aa",
+    "to_commit": "9d06299b14275279d4ff7236b3dfe752a9770893",
+    "status": "formal_v2421_selective_backport",
+    "scope": "Codex external-context allowlist; bounded SSE framing/idle handling; privacy field paths/public Claude documentation; user-only stable cursor CSV export; Anthropic system-role hoist.",
     "review_depth": "Complete commit/path inventory; selected implementations/callers/tests reviewed. Deferred groups are not claimed line-by-line audited. A checkpoint is not a complete merge.",
-    "evidence": "maintenance/notes/upstream-sync-20261129-dual.md",
-    "selection_ledger": "maintenance/notes/fork-selection-ledger-20261129-v2411.json"
+    "evidence": "maintenance/notes/upstream-sync-20261202-v2421.md",
+    "selection_ledger": "maintenance/notes/fork-selection-ledger-20261202-v2421.json"
   },
   "sync_policy": "review-diff-then-selective-behavior-backport",
   "checkpoint_meaning": "Reviewed source history, not a complete merge. Selected source changes, excluded subfeatures and explicit deferrals are recorded in dated notes; release/deployment gates remain separate.",
   "cumulative_sync": {
     "status": "selective_sync_recorded_with_explicit_deferrals",
-    "source_head": "7ccf32091154c40f032a18261aa63b7c8b48d4aa",
+    "source_head": "9d06299b14275279d4ff7236b3dfe752a9770893",
     "reviewed_without_runtime_changes": [
       "Formal v2.3.19: catalogue file loader and mutable six-hour upstream-main refresh remain with the deferred provider-blind metadata chain; no independent runtime fix imported. See maintenance/notes/upstream-sync-20261107-v2319.md.",
       "Formal v2.3.15 publishes the GIF numeric-string fix already adapted from leaf 9c518bf7f during the v2.3.14 review. Advance the formal source checkpoint; retain local bounded-integer validation and all existing feature exclusions. See maintenance/notes/upstream-sync-20261106-v2315.md.",
@@ -32,6 +32,7 @@
       "Formal v2.3.5: schedulable-timer confirmation and requestcapture diagnostic test fixes have no local module/caller. Review and monitoring checkpoints updated without importing deferred modules; see maintenance/notes/upstream-sync-20261103-v2305.md."
     ],
     "implemented_with_local_regression": [
+      "Formal v2.4.21 selected slices: Codex external-context allowlist; bounded SSE framing/idle handling; privacy field paths/public Claude documentation; user-only stable cursor CSV export; Anthropic system-role hoist. Preserve personal v2.1.77, native routing, actual terminal/partial usage billing, failure diagnostics and local theme. See maintenance/notes/upstream-sync-20261202-v2421.md and the per-commit selection ledger; explicit deferrals remain.",
       "Formal v2.4.11 selected slices: Anthropic IDs/auth envelope; SQL restore lexer/process ordering; image bytes/host validation; Ops proxy-chain IP; usage privacy/key validity; selected Vue wheel/autofill fixes. See maintenance/notes/upstream-sync-20261129-dual.md and complete per-commit selection ledger; explicit deferrals remain.",
       "Formal v2.3.165-v2.3.175 selective protocol/privacy/performance fixes. Preserve tenant-scoped reasoning Redis, internal diagnostic evidence, image APIs and billing. No canvas, new billing schema, shared usage cache or full MFA recovery system. See maintenance/notes/upstream-sync-20261126-v23175.md",
       "Formal v2.3.159-v2.3.164 selected gateway slash/base-URL, backend-mode Passkey, scoped usage statistics, first-load and balance-refresh adaptations. Entire canvas runtime/integration removed by user request; image APIs/groups and local billing preserved. See maintenance/notes/upstream-sync-20261125-v23164-no-canvas.md.",
@@ -1734,6 +1735,40 @@
       "linux_amd64_embed_build": "passed",
       "real_postgresql_integration": false,
       "real_redis_integration": false
+    }
+  },
+  "fork_sync_20261202_v2421": {
+    "baseline_head": "febcfc4ed637e34cc62c626aeee5282df60e6ba2",
+    "from_release": "v2.4.11",
+    "to_release": "v2.4.21",
+    "source_commit": "9d06299b14275279d4ff7236b3dfe752a9770893",
+    "source_commits": 73,
+    "source_paths": 1110,
+    "source_new_sql_files_excluded": 31,
+    "selected_groups": 5,
+    "selected_commits": 6,
+    "note": "maintenance/notes/upstream-sync-20261202-v2421.md",
+    "ledger": "maintenance/notes/fork-selection-ledger-20261202-v2421.json",
+    "personal_version": "2.1.77",
+    "publication": "User subsequently authorized GitHub submission and deployment as personal v2.1.78, including the accepted homepage responsive fixes. Exact PR/main CI, immutable archive/GHCR identity, backup/isolated restore and production acceptance are recorded separately in development/diagnostics/sub2api-release-v2178-20261202/; synchronization-time evidence remains unchanged.",
+    "verification": {
+      "status": "passed_ci_checks_with_documented_unit_lint_findings_and_integration_limits",
+      "evidence": "development/diagnostics/sub2api-selective-sync-20261202-v2421/final-acceptance.json",
+      "backend_unique_top_level": 955,
+      "backend_unique_tests_and_subtests": 2428,
+      "backend_fuzz_seed_records": 191,
+      "frontend_tests": 48,
+      "frontend_test_files": 3,
+      "browser_checks": 4,
+      "frontend_production_build": "passed",
+      "backend_affected_packages_lint": "passed_complete_scope_including_tests",
+      "backend_lint_build_tags": "default; matches project CI",
+      "extra_unit_tag_lint": "97 reported findings: 3 introduced findings fixed; 94 findings in byte-identical existing test files remain; see unit-lint-audit.json",
+      "linux_amd64_embed_build": "passed",
+      "real_postgresql_integration": false,
+      "real_redis_integration": false,
+      "race": false,
+      "sustained_fuzz": false
     }
   }
 }

@@ -4,8 +4,8 @@ package service
 // this project's release version. A reviewed checkpoint does not imply every
 // feature was merged. Update only after the corresponding review/sync completes.
 const (
-	forkImportedVersion    = "2.4.11"
-	forkImportedCommit     = "7ccf32091154c40f032a18261aa63b7c8b48d4aa"
+	forkImportedVersion    = "2.4.21"
+	forkImportedCommit     = "9d06299b14275279d4ff7236b3dfe752a9770893"
 	originalReviewedCommit = "9494105c7e350937a61bd78b3f913a5a10867f58"
 )
 

@@ -26,6 +26,7 @@ const (
 // 逼着改动经过审查。
 var auditedPublicVendorHosts = []string{
 	"console.anthropic.com", "docs.anthropic.com", "support.anthropic.com", "status.anthropic.com",
+	"platform.claude.com", "docs.claude.com",
 	"www.anthropic.com", "anthropic.com",
 	"platform.openai.com", "help.openai.com", "status.openai.com", "community.openai.com",
 	"www.openai.com", "openai.com",

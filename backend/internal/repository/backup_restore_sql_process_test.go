@@ -46,7 +46,13 @@ func TestPgDumperRestoreHelperProcess(t *testing.T) {
 	if err != nil {
 		os.Exit(2)
 	}
-	if err := os.WriteFile(os.Getenv("SUB2API_RESTORE_PREFIX_MARKER"), []byte(first), 0o600); err != nil {
+	prefixMarker := os.Getenv("SUB2API_RESTORE_PREFIX_MARKER")
+	if err := os.WriteFile(prefixMarker+".tmp", []byte(first), 0o600); err != nil {
+		os.Exit(3)
+	}
+	// Publish readiness only after the complete prefix is written. The parent
+	// can terminate this process as soon as it observes the marker.
+	if err := os.Rename(prefixMarker+".tmp", prefixMarker); err != nil {
 		os.Exit(3)
 	}
 	rest, err := io.ReadAll(reader)

@@ -421,9 +421,6 @@ func (s *GatewayService) buildCountTokensRequestAnthropicAPIKeyPassthrough(
 	if sanitized, changed := sanitizeAnthropicFallbackFields(body, clientBeta); changed {
 		body = sanitized
 	}
-	if hoisted, changed := hoistAnthropicSystemRoleMessages(body, clientBeta); changed {
-		body = hoisted
-	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, targetURL, bytes.NewReader(body))
 	if err != nil {
@@ -552,9 +549,6 @@ func (s *GatewayService) buildCountTokensRequest(ctx context.Context, c *gin.Con
 	}
 	if sanitized, changed := sanitizeAnthropicFallbackFields(body, finalBetaHeader); changed {
 		body = sanitized
-	}
-	if hoisted, changed := hoistAnthropicSystemRoleMessages(body, finalBetaHeader); changed {
-		body = hoisted
 	}
 
 	body = sanitizeCountTokensRequestBody(body)

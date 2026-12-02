@@ -74,7 +74,11 @@ func (s *OpenAIGatewayService) forwardResponsesViaNativeAnthropic(
 	// 3. Convert Responses → Anthropic
 	anthropicReq, err := apicompat.ResponsesToAnthropicRequestWithOptions(&responsesReq, &apicompat.ResponsesToAnthropicOptions{PreserveReasoningText: account.Platform == PlatformDeepseek})
 	if err != nil {
-		writeResponsesError(c, http.StatusBadRequest, "invalid_request_error", "Failed to convert request")
+		message := "Failed to convert request"
+		if errors.Is(err, apicompat.ErrThinkingBudgetExceedsOutputLimit) {
+			message = err.Error()
+		}
+		writeResponsesError(c, http.StatusBadRequest, "invalid_request_error", message)
 		return nil, fmt.Errorf("convert responses to anthropic: %w", err)
 	}
 

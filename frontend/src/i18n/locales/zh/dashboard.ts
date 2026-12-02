@@ -391,6 +391,7 @@ export default {
 
   // Usage
   usage: {
+    statsUnavailable: '暂时无法获取用量统计',
     distributionAnalysis: '分布分析',
     moreFilters: '更多筛选',
     fewerFilters: '收起筛选',

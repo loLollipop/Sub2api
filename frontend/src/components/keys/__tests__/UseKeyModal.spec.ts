@@ -35,6 +35,40 @@ function readBlobAsText(blob: Blob): Promise<string> {
 }
 
 describe('UseKeyModal', () => {
+  it.each([
+    ['openai', 'codex'], ['openai', 'codex-ws'], ['gemini', 'codex'],
+    ['antigravity', 'codex'], ['grok', 'codex'], ['deepseek', 'codex'],
+    ['minimax', 'codex'], ['composite', 'codex'],
+  ])('generates supported Codex config keys for %s/%s across shells and catalogs', async (platform, client) => {
+    const wrapper = mount(UseKeyModal, {
+      props: { show: true, apiKey: 'fixture-key', baseUrl: 'https://example.com/v1', platform },
+      global: { stubs: { BaseDialog: { template: '<div><slot /><slot name="footer" /></div>' }, Icon: { template: '<span />' } } },
+    })
+    const vm = wrapper.vm as unknown as { activeClientTab: string; activeTab: string; codexModelCatalogMode: string }
+    vm.activeClientTab = client
+    for (const shell of ['unix', 'windows']) {
+      for (const catalog of ['remote', 'file']) {
+        vm.activeTab = shell
+        vm.codexModelCatalogMode = catalog
+        await nextTick()
+        const config = wrapper.findAll('pre code').map(block => block.text()).find(content => content.includes('[model_providers.'))!
+        expect(config).toBeDefined()
+        expect(config).not.toContain('disable_response_storage')
+        expect(config).not.toContain('windows_wsl_setup_acknowledged')
+        expect(config).not.toContain('network_access = "enabled"')
+        if (platform === 'openai') {
+          expect(config).toContain('[sandbox_workspace_write]\nnetwork_access = true')
+          expect(config.indexOf('[sandbox_workspace_write]')).toBeLessThan(config.indexOf('[model_providers.OpenAI]'))
+        }
+        if (catalog === 'file') {
+          expect(config).toContain('model_catalog_json = ')
+          expect(config.indexOf('model_catalog_json')).toBeLessThan(config.indexOf('[model_providers.'))
+        }
+      }
+    }
+    wrapper.unmount()
+  })
+
   it('shows only the native System One request for TypeSafe', () => {
     const wrapper = mount(UseKeyModal, {
       props: { show: true, apiKey: 'ts-local-test', baseUrl: 'https://example.com/v1', platform: 'typesafe' },

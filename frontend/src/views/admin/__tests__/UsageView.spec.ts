@@ -1009,7 +1009,8 @@ describe('admin UsageView model audit export', () => {
     await (wrapper.vm as any).exportToExcel(format)
     const row = sheetAddAoa.mock.calls[0][1][0]
     expect(row[2]).toBe(format === 'csv' ? "'=1+1" : '=1+1')
-    expect(row[25]).toBe('-0.150000')
+    const headers = aoaToSheet.mock.calls[0][0][0] as string[]
+    expect(row[headers.indexOf('usage.userBilled')]).toBe('-0.150000')
     wrapper.unmount()
   })
 
@@ -1022,6 +1023,25 @@ describe('admin UsageView model audit export', () => {
     const row = sheetAddAoa.mock.calls[0][1][0]
     expect(row.slice(1, 4)).toEqual(['compact@example.test', 'Compact key', 'Compact account'])
     expect(row[10]).toBe('Compact group')
+    wrapper.unmount()
+  })
+
+  it.each(['csv', 'xlsx'] as const)('exports numeric image and token costs to %s with zero defaults', async format => {
+    const costs = { input_cost: 0.123456789, output_cost: 0.2, image_input_cost: 0.003, image_output_cost: 1.25, cache_read_cost: 0, cache_creation_cost: -0.01 }
+    exportList.mockResolvedValue({ items: [
+      { id: 1, created_at: '2026-12-02T00:00:00Z', model: 'image-model', ...costs },
+      { id: 2, created_at: '2026-12-02T00:00:00Z', model: 'missing-costs' },
+    ], total: 2, pages: 1 })
+    const wrapper = mountRouteFilteredUsageView()
+    vi.advanceTimersByTime(120)
+    await flushPromises()
+    await (wrapper.vm as unknown as { exportToExcel: (format: 'csv' | 'xlsx') => Promise<void> }).exportToExcel(format)
+    const headers = aoaToSheet.mock.calls[0][0][0] as string[]
+    const rows = sheetAddAoa.mock.calls[0][1] as unknown[][]
+    const columns = ['admin.usage.inputCost', 'admin.usage.outputCost', 'usage.imageInputCost', 'usage.imageOutputCost', 'admin.usage.cacheReadCost', 'admin.usage.cacheCreationCost']
+    expect(columns.map(column => rows[0][headers.indexOf(column)])).toEqual(Object.values(costs))
+    expect(columns.map(column => rows[1][headers.indexOf(column)])).toEqual([0, 0, 0, 0, 0, 0])
+    expect(rows.every(row => row.length === headers.length)).toBe(true)
     wrapper.unmount()
   })
 

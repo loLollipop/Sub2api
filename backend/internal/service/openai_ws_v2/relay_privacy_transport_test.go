@@ -25,7 +25,7 @@ func (c relayPrivacyTransport) Close() error { return c.conn.CloseNow() }
 func TestRelayPrivacyRealWebSocketPreservesFramesAndRawObservation(t *testing.T) {
 	const success = `{"type":"response.output_text.delta","delta":"new_api_error (request id: Synthetic123)"}`
 	const official = `{"type":"error","error":{"type":"api_error","message":"busy (request_id: 00000000-0000-4000-8000-000000000001)"}}`
-	const failure = `{"type":"response.failed","response":{"id":"resp_privacy","error":{"type":"one_api_error","message":"bad input (request id: Synthetic123)"},"usage":{"input_tokens":13,"output_tokens":3}}}`
+	const failure = `{"type":"response.failed","response":{"id":"resp_privacy","error":{"type":"one_api_error","message":"bad input (request id: Synthetic123)","misalignment":{"detailed_explanation":"private session review"}},"usage":{"input_tokens":13,"output_tokens":3}}}`
 	for _, kind := range []coderws.MessageType{coderws.MessageText, coderws.MessageBinary} {
 		t.Run(kind.String(), func(t *testing.T) {
 			type relayEvidence struct {
@@ -63,6 +63,8 @@ func TestRelayPrivacyRealWebSocketPreservesFramesAndRawObservation(t *testing.T)
 					require.Contains(t, string(payload), `"message":"bad input"`)
 					require.NotContains(t, string(payload), "one_api_error")
 					require.NotContains(t, string(payload), "request id:")
+					require.NotContains(t, string(payload), "private session review")
+					require.NotContains(t, string(payload), `"misalignment"`)
 				}
 			}
 			select {

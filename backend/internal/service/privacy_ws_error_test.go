@@ -21,7 +21,7 @@ func TestWSHTTPBridgeClientErrorPrivacyPreservesUsageAndSuccessfulContent(t *tes
 	for _, terminal := range []string{"response.failed", "bare_error_eof"} {
 		t.Run(terminal, func(t *testing.T) {
 			const partial = `{"type":"response.output_text.delta","response_id":"resp_privacy","delta":"Source https://public-article.example"}`
-			const privateError = `{"type":"invalid_request_error","code":"cyber_policy","status_code":400,"param":"messages.0.content","message":"cyber policy rejected https://private-provider.example api_key=synthetic-private-token","account_name":"synthetic-private-account","credentials":{"api_key":"synthetic-private-credential"}}`
+			const privateError = `{"type":"invalid_request_error","code":"cyber_policy","status_code":400,"param":"messages.0.content","message":"cyber policy rejected https://private-provider.example api_key=synthetic-private-token","account_name":"synthetic-private-account","credentials":{"api_key":"synthetic-private-credential"},"misalignment":{"detailed_explanation":"private session review"}}`
 			failure := `{"type":"response.failed","response":{"id":"resp_privacy","status":"failed","error":` + privateError + `,"usage":{"input_tokens":13,"output_tokens":3}}}`
 			if terminal == "bare_error_eof" {
 				failure = `{"type":"error","error":` + privateError + `,"usage":{"input_tokens":13,"output_tokens":3}}`
@@ -55,7 +55,7 @@ func TestWSHTTPBridgeClientErrorPrivacyPreservesUsageAndSuccessfulContent(t *tes
 			require.Equal(t, "response.failed", gjson.GetBytes(writes[1], "type").String())
 			require.Equal(t, "cyber_policy", gjson.GetBytes(writes[1], "response.error.code").String())
 			require.Equal(t, "invalid_request_error", gjson.GetBytes(writes[1], "response.error.type").String())
-			for _, forbidden := range []string{"private-provider", "synthetic-private"} {
+			for _, forbidden := range []string{"private-provider", "synthetic-private", "private session review", `"misalignment"`} {
 				require.NotContains(t, string(writes[1]), forbidden)
 			}
 			mark := GetOpsCyberPolicy(c)
@@ -71,7 +71,7 @@ func TestForwardWSV2ClientErrorPrivacyAcrossStreamingAndJSON(t *testing.T) {
 	for _, stream := range []bool{false, true} {
 		for _, eventType := range []string{"error", "response.failed"} {
 			t.Run(fmt.Sprintf("%s_stream_%t", eventType, stream), func(t *testing.T) {
-				const privateError = `{"type":"invalid_request_error","code":"cyber_policy","status_code":400,"param":"messages.0.content","message":"cyber policy rejected https://private-provider.example api_key=synthetic-private-token","account_name":"synthetic-private-account","credentials":{"api_key":"synthetic-private-credential"}}`
+				const privateError = `{"type":"invalid_request_error","code":"cyber_policy","status_code":400,"param":"messages.0.content","message":"cyber policy rejected https://private-provider.example api_key=synthetic-private-token","account_name":"synthetic-private-account","credentials":{"api_key":"synthetic-private-credential"},"misalignment":{"detailed_explanation":"private session review"}}`
 				event := []byte(`{"type":"response.failed","response":{"id":"resp_privacy_v2","status":"failed","error":` + privateError + `,"usage":{"input_tokens":17,"output_tokens":4}}}`)
 				if eventType == "error" {
 					event = []byte(`{"type":"error","error":` + privateError + `,"usage":{"input_tokens":17,"output_tokens":4}}`)
@@ -116,7 +116,7 @@ func TestForwardWSV2ClientErrorPrivacyAcrossStreamingAndJSON(t *testing.T) {
 					require.Equal(t, 17, result.Usage.InputTokens)
 					require.Equal(t, 4, result.Usage.OutputTokens)
 				}
-				for _, forbidden := range []string{"private-provider", "synthetic-private"} {
+				for _, forbidden := range []string{"private-provider", "synthetic-private", "private session review", `"misalignment"`} {
 					require.NotContains(t, recorder.Body.String(), forbidden)
 				}
 				if stream {

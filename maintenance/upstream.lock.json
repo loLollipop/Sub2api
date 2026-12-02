@@ -2,29 +2,29 @@
   "schema_version": 1,
   "upstream_repository": "kiss-kedaya/sub2api",
   "upstream_branch": "main",
-  "imported_version": "2.4.21",
-  "imported_commit": "9d06299b14275279d4ff7236b3dfe752a9770893",
+  "imported_version": "2.4.23",
+  "imported_commit": "6a6e5b47cac88509ceb12b0faaa96820f713d61c",
   "personal_baseline_commit": "020b77873e0662a34f0169c4a40f883cd3f1b521",
-  "latest_observed_version": "2.4.21",
-  "latest_observed_release_commit": "9d06299b14275279d4ff7236b3dfe752a9770893",
-  "latest_observed_main_commit": "a58e3d2eefccb39e8679d6d03435ef29e519b3a1",
+  "latest_observed_version": "2.4.23",
+  "latest_observed_release_commit": "6a6e5b47cac88509ceb12b0faaa96820f713d61c",
+  "latest_observed_main_commit": "51a0ca485be2c1b0e5a0c139885fc8825547967e",
   "monitoring_policy": "official-releases-only; ignore draft, prerelease and unreleased branch commits",
-  "reviewed_release_tag": "v2.4.21",
-  "reviewed_release_commit": "9d06299b14275279d4ff7236b3dfe752a9770893",
+  "reviewed_release_tag": "v2.4.23",
+  "reviewed_release_commit": "6a6e5b47cac88509ceb12b0faaa96820f713d61c",
   "observed_delta_review": {
-    "from_commit": "7ccf32091154c40f032a18261aa63b7c8b48d4aa",
-    "to_commit": "9d06299b14275279d4ff7236b3dfe752a9770893",
-    "status": "formal_v2421_selective_backport",
-    "scope": "Codex external-context allowlist; bounded SSE framing/idle handling; privacy field paths/public Claude documentation; user-only stable cursor CSV export; Anthropic system-role hoist.",
-    "review_depth": "Complete commit/path inventory; selected implementations/callers/tests reviewed. Deferred groups are not claimed line-by-line audited. A checkpoint is not a complete merge.",
-    "evidence": "maintenance/notes/upstream-sync-20261202-v2421.md",
-    "selection_ledger": "maintenance/notes/fork-selection-ledger-20261202-v2421.json"
+    "from_commit": "9d06299b14275279d4ff7236b3dfe752a9770893",
+    "to_commit": "6a6e5b47cac88509ceb12b0faaa96820f713d61c",
+    "status": "selective_backport",
+    "scope": "Privacy, protocol compatibility, Codex templates and current-request usage displays; system-role conflict resolved per protocol. See dated note.",
+    "review_depth": "All commits and paths inventoried; selected implementations/callers/tests reviewed. Deferred groups are not line-by-line audited. A reviewed checkpoint does not mean a full merge.",
+    "evidence": "maintenance/notes/upstream-sync-20261202-v2423.md",
+    "selection_ledger": "maintenance/notes/fork-selection-ledger-20261202-v2423.json"
   },
   "sync_policy": "review-diff-then-selective-behavior-backport",
   "checkpoint_meaning": "Reviewed source history, not a complete merge. Selected source changes, excluded subfeatures and explicit deferrals are recorded in dated notes; release/deployment gates remain separate.",
   "cumulative_sync": {
     "status": "selective_sync_recorded_with_explicit_deferrals",
-    "source_head": "9d06299b14275279d4ff7236b3dfe752a9770893",
+    "source_head": "6a6e5b47cac88509ceb12b0faaa96820f713d61c",
     "reviewed_without_runtime_changes": [
       "Formal v2.3.19: catalogue file loader and mutable six-hour upstream-main refresh remain with the deferred provider-blind metadata chain; no independent runtime fix imported. See maintenance/notes/upstream-sync-20261107-v2319.md.",
       "Formal v2.3.15 publishes the GIF numeric-string fix already adapted from leaf 9c518bf7f during the v2.3.14 review. Advance the formal source checkpoint; retain local bounded-integer validation and all existing feature exclusions. See maintenance/notes/upstream-sync-20261106-v2315.md.",
@@ -32,6 +32,7 @@
       "Formal v2.3.5: schedulable-timer confirmation and requestcapture diagnostic test fixes have no local module/caller. Review and monitoring checkpoints updated without importing deferred modules; see maintenance/notes/upstream-sync-20261103-v2305.md."
     ],
     "implemented_with_local_regression": [
+      "Formal v2.4.23 selected redacted thinking/privacy/WS/Antigravity slices; remove global system-role hoist at native outbound boundaries. Preserve local billing, prices and theme. See maintenance/notes/upstream-sync-20261202-v2423.md and complete selection ledger; explicit deferrals remain.",
       "Formal v2.4.21 selected slices: Codex external-context allowlist; bounded SSE framing/idle handling; privacy field paths/public Claude documentation; user-only stable cursor CSV export; Anthropic system-role hoist. Preserve personal v2.1.77, native routing, actual terminal/partial usage billing, failure diagnostics and local theme. See maintenance/notes/upstream-sync-20261202-v2421.md and the per-commit selection ledger; explicit deferrals remain.",
       "Formal v2.4.11 selected slices: Anthropic IDs/auth envelope; SQL restore lexer/process ordering; image bytes/host validation; Ops proxy-chain IP; usage privacy/key validity; selected Vue wheel/autofill fixes. See maintenance/notes/upstream-sync-20261129-dual.md and complete per-commit selection ledger; explicit deferrals remain.",
       "Formal v2.3.165-v2.3.175 selective protocol/privacy/performance fixes. Preserve tenant-scoped reasoning Redis, internal diagnostic evidence, image APIs and billing. No canvas, new billing schema, shared usage cache or full MFA recovery system. See maintenance/notes/upstream-sync-20261126-v23175.md",
@@ -1770,5 +1771,19 @@
       "race": false,
       "sustained_fuzz": false
     }
+  },
+  "dual_sync_20261202_v2423": {
+    "baseline_head": "f4d94fae43089833c9f9617fc6b5ae763afa6468",
+    "from_release": "v2.4.21",
+    "to_release": "v2.4.23",
+    "source_commit": "6a6e5b47cac88509ceb12b0faaa96820f713d61c",
+    "source_commits": 18,
+    "source_paths": 406,
+    "note": "maintenance/notes/upstream-sync-20261202-v2423.md",
+    "ledger": "maintenance/notes/fork-selection-ledger-20261202-v2423.json",
+    "personal_version": "2.1.78",
+    "release_status": "User subsequently authorized GitHub submission and controlled deployment as v2.1.79; final artifact, backup/restore and production evidence recorded separately.",
+    "release_version": "2.1.79",
+    "scope": "Selected privacy/protocol/config/usage fixes; preserve local prices, real terminal/partial usage billing, failure diagnostics, native routing, Images API/groups, theme and home responsiveness. No dependencies, SQL, production configuration or protected user tests changed."
   }
 }

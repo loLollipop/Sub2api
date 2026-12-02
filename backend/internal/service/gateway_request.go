@@ -1401,6 +1401,8 @@ func FilterSignatureSensitiveBlocksForRetry(body []byte, mappedModel string) []b
 // filterThinkingBlocksInternal keeps signed assistant history independently of
 // the top-level thinking setting so upstream signature errors remain visible.
 // Missing, empty and dummy signatures are removed for legacy client replay.
+// Valid assistant redacted_thinking uses encrypted data without a signature;
+// retaining it preserves the prompt prefix and subsequent signature validity.
 func filterThinkingBlocksInternal(body []byte, alwaysThinking bool) []byte {
 	// Fast path: if body doesn't contain "thinking", skip parsing
 	if !bytes.Contains(body, []byte(`"type":"thinking"`)) &&
@@ -1447,18 +1449,24 @@ func filterThinkingBlocksInternal(body []byte, alwaysThinking bool) []byte {
 
 			blockType, _ := blockMap["type"].(string)
 
-			if blockType == "thinking" || blockType == "redacted_thinking" {
+			if blockType == "thinking" {
 				// Keep non-placeholder signatures for upstream validation even when
 				// this request does not enable thinking for its next turn.
 				if role == "assistant" {
-					if alwaysThinking && blockType == "redacted_thinking" {
-						if data, ok := blockMap["data"].(string); ok && data != "" {
-							newContent = append(newContent, block)
-							continue
-						}
-					}
 					signature, _ := blockMap["signature"].(string)
 					if signature != "" && signature != antigravity.DummyThoughtSignature {
+						newContent = append(newContent, block)
+						continue
+					}
+				}
+				filtered = true
+				filteredThisMessage = true
+				continue
+			}
+
+			if blockType == "redacted_thinking" {
+				if role == "assistant" {
+					if data, ok := blockMap["data"].(string); ok && data != "" {
 						newContent = append(newContent, block)
 						continue
 					}

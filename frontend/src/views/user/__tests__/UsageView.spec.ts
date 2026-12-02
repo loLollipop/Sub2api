@@ -231,6 +231,48 @@ describe('user UsageView', () => {
   })
 
 
+  it('clears summary totals for a new filter and shows unavailable if that summary fails', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    getStats.mockResolvedValue({ total_requests: 17 })
+    const wrapper = mountUsageView()
+    await flushPromises()
+    let fail!: (error: Error) => void
+    getStats.mockImplementation(params => params.scope === 'summary'
+      ? new Promise((_, reject) => { fail = reject })
+      : Promise.resolve({ endpoints: [] }))
+    const vm = wrapper.vm as unknown as { filters: { model: string }; applyFilters: () => void; usageStats: unknown; statsLoading: boolean }
+    vm.filters.model = 'new-filter'
+    vm.applyFilters()
+    await flushPromises()
+    expect(vm.usageStats).toBeNull()
+    expect(vm.statsLoading).toBe(true)
+    expect(wrapper.find('.usage-stats-strip [role="status"]').exists()).toBe(false)
+    fail(new Error('fixture summary unavailable'))
+    await flushPromises()
+    expect(vm.usageStats).toBeNull()
+    expect(vm.statsLoading).toBe(false)
+    expect(wrapper.get('.usage-stats-strip [role="status"]').text()).toBe('usage.statsUnavailable')
+    wrapper.unmount()
+    log.mockRestore()
+  })
+
+  it('clears old error rows after the latest error query fails', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const wrapper = mountUsageView()
+    await flushPromises()
+    const vm = wrapper.vm as unknown as { loadErrors: () => Promise<void>; errorRows: { request_id: string }[]; errorTotal: number; errorLoading: boolean }
+    listMyErrorRequests.mockResolvedValueOnce({ items: [{ request_id: 'previous' }], total: 1 })
+    await vm.loadErrors()
+    expect(vm.errorRows).toHaveLength(1)
+    listMyErrorRequests.mockRejectedValueOnce(new Error('fixture errors unavailable'))
+    await vm.loadErrors()
+    expect(vm.errorRows).toEqual([])
+    expect(vm.errorTotal).toBe(0)
+    expect(vm.errorLoading).toBe(false)
+    wrapper.unmount()
+    log.mockRestore()
+  })
+
   it('prioritizes token counts, billing and latency before secondary columns', async () => {
     const wrapper = mountUsageView()
     await flushPromises()

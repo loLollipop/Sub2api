@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/Wei-Shaw/sub2api/internal/chanshui"
+	"github.com/Wei-Shaw/sub2api/internal/codexcandy"
 )
 
 // The public channel page receives only these fields, never raw probes,
@@ -61,7 +62,39 @@ func PopulateGroupQualityAudit(event *GroupQualityEvent, raw string) {
 		event.Status = "degraded"
 	}
 	var data map[string]any
-	if len(raw) > chanshui.MaxBody || json.Unmarshal([]byte(raw), &data) != nil || data["provider"] != QualityProviderChanshui {
+	if len(raw) > chanshui.MaxBody || json.Unmarshal([]byte(raw), &data) != nil {
+		return
+	}
+	if data["provider"] == codexcandy.Provider {
+		event.QualityProvider = codexcandy.Provider
+		event.ModelID = publicAuditToken(data["model"])
+		summary := &ChanshuiPublicSummary{CandidateModel: publicAuditToken(chanshui.Object(data["fingerprint"])["prediction"]), Sections: []ChanshuiPublicSection{}}
+		if samples, ok := data["candy"].([]any); ok && len(samples) > 0 {
+			correct, complete := 0, true
+			for _, sample := range samples {
+				status := chanshui.Object(sample)["status"]
+				if status == "correct" {
+					correct++
+				} else if status != "wrong" {
+					complete = false
+				}
+			}
+			if complete {
+				score := float64(correct) * 100 / float64(len(samples))
+				summary.Score = &score
+				status := "unknown"
+				if correct == len(samples) {
+					status = "audit_pass"
+				} else if correct == 0 {
+					status = "audit_fail"
+				}
+				summary.Sections = append(summary.Sections, ChanshuiPublicSection{Name: "candy", Status: status, Score: &score})
+			}
+		}
+		event.AuditSummary = summary
+		return
+	}
+	if data["provider"] != QualityProviderChanshui {
 		return
 	}
 	verdict := chanshui.Object(data["verdict"])

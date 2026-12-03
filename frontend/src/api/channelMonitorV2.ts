@@ -286,7 +286,7 @@ export async function updateConfig(config: MonitorConfig) {
 
 /** One historical degradation probe that produced a verdict (success/degraded). */
 export interface MonitorQualityEvent {
-  quality_provider?: 'pelican' | 'chanshui'
+  quality_provider?: 'pelican' | 'chanshui' | 'codex_candy'
   audit_summary?: {
     score: number | null
     candidate_model: string
@@ -294,7 +294,6 @@ export interface MonitorQualityEvent {
   }
   id: number
   group_id: number
-  account_id: number
   model_id: string
   status: 'success' | 'degraded'
   error_message: string

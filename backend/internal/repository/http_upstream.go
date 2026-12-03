@@ -240,7 +240,7 @@ func (s *httpUpstreamService) Do(req *http.Request, proxyURL string, accountID i
 
 	// 执行请求
 	var client *http.Client
-	if contentDownload || service.HTTPUpstreamPublicHostsOnly(req.Context()) {
+	if contentDownload || service.HTTPUpstreamPublicHostsOnly(req.Context()) || s.shouldValidateResolvedIP() {
 		allowPrivateInitial := contentPolicy.InitialRelay && !s.shouldValidateResolvedIP() && !service.HTTPUpstreamPublicHostsOnly(req.Context())
 		network := defaultContentDownloadNetwork()
 		if s.publicNetwork != nil {
@@ -252,8 +252,16 @@ func (s *httpUpstreamService) Do(req *http.Request, proxyURL string, accountID i
 			atomic.StoreInt64(&entry.lastUsed, time.Now().UnixNano())
 			return nil, err
 		}
-		if service.HTTPUpstreamRedirectsDisabled(req.Context()) {
+		if service.HTTPUpstreamRedirectsDisabled(req.Context()) || (!contentDownload && !service.HTTPUpstreamRedirectsAllowed(req.Context())) {
 			client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+		} else if !contentDownload {
+			guard := client.CheckRedirect
+			client.CheckRedirect = func(next *http.Request, via []*http.Request) error {
+				if err := s.redirectChecker(next, via); err != nil {
+					return err
+				}
+				return guard(next, via)
+			}
 		}
 	} else {
 		client = s.httpClientForUpstreamRequest(entry.client, req)
@@ -294,7 +302,7 @@ func (s *httpUpstreamService) DoWithTLS(req *http.Request, proxyURL string, acco
 		// Public-only administrative probes bind DNS answers to each socket,
 		// including proxy CONNECT/SOCKS. The pooled fingerprint transport does
 		// not provide that guarantee, so these probes use the isolated adapter.
-		if service.HTTPUpstreamPublicHostsOnly(req.Context()) {
+		if service.HTTPUpstreamPublicHostsOnly(req.Context()) || s.shouldValidateResolvedIP() {
 			return s.Do(req, proxyURL, accountID, accountConcurrency)
 		}
 		if _, contentDownload := service.HTTPUpstreamContentDownloadFromContext(req.Context()); contentDownload {
@@ -353,27 +361,21 @@ func (s *httpUpstreamService) DoWithTLS(req *http.Request, proxyURL string, acco
 	return resp, nil
 }
 
-// httpClientForUpstreamRequest 按请求上下文的标记派生客户端：禁用重定向，或对重定向的每一跳做主机校验。
-// 派生的克隆与缓存客户端共享 Transport；未打标记时原样返回。
+// Provider requests never follow redirects implicitly. Explicitly allowed
+// redirects validate every hop without mutating a shared client's policy.
 func (s *httpUpstreamService) httpClientForUpstreamRequest(client *http.Client, req *http.Request) *http.Client {
 	if client == nil || req == nil {
 		return client
 	}
-	ctx := req.Context()
-	switch {
-	case service.HTTPUpstreamRedirectsDisabled(ctx):
-		clone := *client
+	clone := *client
+	if service.HTTPUpstreamRedirectsDisabled(req.Context()) || !service.HTTPUpstreamRedirectsAllowed(req.Context()) {
 		clone.CheckRedirect = func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		}
-		return &clone
-	case service.HTTPUpstreamPublicHostsOnly(ctx) && client.CheckRedirect == nil:
-		clone := *client
+	} else {
 		clone.CheckRedirect = s.redirectChecker
-		return &clone
-	default:
-		return client
 	}
+	return &clone
 }
 
 // grokAccessDeniedFallbackTransport preserves the subscription CLI proxy as
@@ -686,6 +688,38 @@ func (s *httpUpstreamService) validateRequestHost(req *http.Request) error {
 func (s *httpUpstreamService) redirectChecker(req *http.Request, via []*http.Request) error {
 	if len(via) >= 10 {
 		return errors.New("stopped after 10 redirects")
+	}
+	if req == nil || req.URL == nil {
+		return errors.New("redirect url is nil")
+	}
+	if err := validateContentDownloadURL(req.URL); err != nil {
+		return err
+	}
+	for _, previous := range via {
+		if previous == nil || previous.URL == nil {
+			continue
+		}
+		if strings.EqualFold(previous.URL.Scheme, "https") && strings.EqualFold(req.URL.Scheme, "http") {
+			return errors.New("upstream redirect HTTPS downgrade is not allowed")
+		}
+		if contentDownloadOrigin(previous.URL) != contentDownloadOrigin(req.URL) {
+			// net/http copies initial headers on every hop. Strip them again
+			// even when a redirect chain returns to its original authority.
+			accept := req.Header.Values("Accept")
+			clear(req.Header)
+			for _, value := range accept {
+				req.Header.Add("Accept", value)
+			}
+			req.Host = ""
+		}
+	}
+	if s.cfg != nil && s.cfg.Security.URLAllowlist.Enabled {
+		policy := s.cfg.Security.URLAllowlist
+		if _, err := urlvalidator.ValidateHTTPURL(req.URL.String(), policy.AllowInsecureHTTP, urlvalidator.ValidationOptions{
+			AllowedHosts: policy.UpstreamHosts, RequireAllowlist: true, AllowPrivate: policy.AllowPrivateHosts,
+		}); err != nil {
+			return err
+		}
 	}
 	return s.validateRequestHost(req)
 }
@@ -1516,6 +1550,7 @@ func enableHTTP2KeepAlive(transport *http.Transport) error {
 //   - socks5: SOCKS5 代理，使用 SOCKS5ProxyDialer（SOCKS5 隧道 + utls 握手）
 func buildUpstreamTransportWithTLSFingerprint(settings poolSettings, proxyURL *url.URL, profile *tlsfingerprint.Profile) (*http.Transport, error) {
 	transport := &http.Transport{
+		DialContext:           newUpstreamDialer().DialContext,
 		MaxIdleConns:          settings.maxIdleConns,
 		MaxIdleConnsPerHost:   settings.maxIdleConnsPerHost,
 		MaxConnsPerHost:       settings.maxConnsPerHost,
@@ -1537,6 +1572,9 @@ func buildUpstreamTransportWithTLSFingerprint(settings poolSettings, proxyURL *u
 		case "socks5", "socks5h":
 			// SOCKS5 代理：使用 SOCKS5ProxyDialer
 			slog.Debug("tls_fingerprint_transport_socks5", "proxy", proxyURL.Host)
+			if err := proxyutil.ConfigureTransportProxy(transport, proxyURL); err != nil {
+				return nil, err
+			}
 			socks5Dialer := tlsfingerprint.NewSOCKS5ProxyDialer(profile, proxyURL)
 			transport.DialTLSContext = socks5Dialer.DialTLSContext
 		case "https":
@@ -1548,6 +1586,13 @@ func buildUpstreamTransportWithTLSFingerprint(settings poolSettings, proxyURL *u
 			slog.Debug("tls_fingerprint_transport_http_connect", "proxy", proxyURL.Host)
 			httpDialer := tlsfingerprint.NewHTTPProxyDialer(profile, proxyURL)
 			transport.DialTLSContext = httpDialer.DialTLSContext
+			proxyCopy := *proxyURL
+			transport.Proxy = func(req *http.Request) (*url.URL, error) {
+				if req != nil && req.URL != nil && strings.EqualFold(req.URL.Scheme, "https") {
+					return nil, nil
+				}
+				return &proxyCopy, nil
+			}
 		default:
 			// 未知代理类型，回退到普通代理配置（无 TLS 指纹）
 			slog.Debug("tls_fingerprint_transport_unknown_scheme_fallback", "scheme", scheme)
@@ -1642,7 +1687,8 @@ func decompressResponseBody(resp *http.Response) {
 			return
 		}
 
-		zr, err := zstd.NewReader(bufferedBody)
+		zr, err := zstd.NewReader(bufferedBody, zstd.WithDecoderConcurrency(1),
+			zstd.WithDecoderMaxWindow(8<<20), zstd.WithDecoderMaxMemory(16<<20))
 		if err != nil {
 			slog.Warn("zstd_decompress_failed", "error", err)
 			return

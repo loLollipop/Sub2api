@@ -6,14 +6,19 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strings"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"time"
 
+	"github.com/Wei-Shaw/sub2api/internal/config"
 	openaiwsv2 "github.com/Wei-Shaw/sub2api/internal/service/openai_ws_v2"
+	"github.com/Wei-Shaw/sub2api/internal/util/urlvalidator"
 	coderws "github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
 )
@@ -93,17 +98,72 @@ type openAIWSTransportMetricsDialer interface {
 }
 
 func newDefaultOpenAIWSClientDialer() openAIWSClientDialer {
+	return newOpenAIWSClientDialer(nil)
+}
+
+func newOpenAIWSClientDialer(cfg *config.Config) openAIWSClientDialer {
 	return &coderOpenAIWSClientDialer{
+		cfg:          cfg,
 		proxyClients: make(map[string]*openAIWSProxyClientEntry),
 	}
 }
 
 type coderOpenAIWSClientDialer struct {
+	cfg          *config.Config
+	directOnce   sync.Once
+	directClient *http.Client
+	publicOnce   sync.Once
+	publicClient *http.Client
 	httpClient   *http.Client // optional dedicated transport for administrative probes
 	proxyMu      sync.Mutex
 	proxyClients map[string]*openAIWSProxyClientEntry
 	proxyHits    atomic.Int64
 	proxyMisses  atomic.Int64
+}
+
+func disallowOpenAIWSRedirects(*http.Request, []*http.Request) error {
+	return http.ErrUseLastResponse
+}
+
+func (d *coderOpenAIWSClientDialer) publicHostsOnly(ctx context.Context) bool {
+	return HTTPUpstreamPublicHostsOnly(ctx) || (d.cfg != nil && d.cfg.Security.URLAllowlist.Enabled && !d.cfg.Security.URLAllowlist.AllowPrivateHosts)
+}
+
+func newOpenAIWSDirectHTTPClient(publicOnly bool) *http.Client {
+	dialer := &net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}
+	if publicOnly {
+		// net.Dialer resolves names before Control, including both address
+		// families. Check the actual socket address, retaining Happy Eyeballs
+		// without a second hostname lookup between validation and connect.
+		dialer.Control = func(_, address string, _ syscall.RawConn) error {
+			host, _, err := net.SplitHostPort(address)
+			if err != nil {
+				return errors.New("WS destination is not allowed")
+			}
+			ip, err := netip.ParseAddr(host)
+			if err != nil || ip.Zone() != "" || !urlvalidator.IsPublicResolvedIP(ip) {
+				return errors.New("WS destination is not allowed")
+			}
+			return nil
+		}
+	}
+	return &http.Client{
+		Transport: &http.Transport{
+			Proxy: nil, DialContext: dialer.DialContext,
+			MaxIdleConns: openAIWSProxyTransportMaxIdleConns, MaxIdleConnsPerHost: openAIWSProxyTransportMaxIdleConnsPerHost,
+			IdleConnTimeout: openAIWSProxyTransportIdleConnTimeout, TLSHandshakeTimeout: 10 * time.Second,
+		},
+		CheckRedirect: disallowOpenAIWSRedirects,
+	}
+}
+
+func (d *coderOpenAIWSClientDialer) directHTTPClient(publicOnly bool) *http.Client {
+	if publicOnly {
+		d.publicOnce.Do(func() { d.publicClient = newOpenAIWSDirectHTTPClient(true) })
+		return d.publicClient
+	}
+	d.directOnce.Do(func() { d.directClient = newOpenAIWSDirectHTTPClient(false) })
+	return d.directClient
 }
 
 // openAIWSHandshakeError keeps a bounded, non-logged HTTP error body so the
@@ -143,6 +203,16 @@ func (d *coderOpenAIWSClientDialer) Dial(
 	if targetURL == "" {
 		return nil, 0, nil, errors.New("ws url is empty")
 	}
+	publicOnly := d.publicHostsOnly(ctx)
+	if publicOnly && d.httpClient == nil {
+		target, err := url.Parse(targetURL)
+		if err != nil || target == nil || target.Hostname() == "" || target.User != nil {
+			return nil, 0, nil, errors.New("invalid WS destination")
+		}
+		if err := urlvalidator.ValidateResolvedIP(target.Hostname()); err != nil {
+			return nil, 0, nil, err
+		}
+	}
 
 	wrapped := &coderOpenAIWSClientConn{}
 	opts := &coderws.DialOptions{
@@ -161,6 +231,8 @@ func (d *coderOpenAIWSClientDialer) Dial(
 			return nil, 0, nil, err
 		}
 		opts.HTTPClient = proxyClient
+	} else {
+		opts.HTTPClient = d.directHTTPClient(publicOnly)
 	}
 
 	conn, resp, err := coderws.Dial(ctx, targetURL, opts)
@@ -213,13 +285,14 @@ func (d *coderOpenAIWSClientDialer) proxyHTTPClient(proxy string) (*http.Client,
 	d.cleanupProxyClientsLocked(now)
 	transport := &http.Transport{
 		Proxy:               http.ProxyURL(parsedProxyURL),
+		DialContext:         (&net.Dialer{Timeout: 10 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
 		MaxIdleConns:        openAIWSProxyTransportMaxIdleConns,
 		MaxIdleConnsPerHost: openAIWSProxyTransportMaxIdleConnsPerHost,
 		IdleConnTimeout:     openAIWSProxyTransportIdleConnTimeout,
 		TLSHandshakeTimeout: 10 * time.Second,
 		ForceAttemptHTTP2:   true,
 	}
-	client := &http.Client{Transport: transport}
+	client := &http.Client{Transport: transport, CheckRedirect: disallowOpenAIWSRedirects}
 	d.proxyClients[normalizedProxy] = &openAIWSProxyClientEntry{
 		client:           client,
 		lastUsedUnixNano: now,

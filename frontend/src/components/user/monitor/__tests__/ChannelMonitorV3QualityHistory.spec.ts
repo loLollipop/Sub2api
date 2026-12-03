@@ -29,7 +29,6 @@ function event(id: number, status: 'success' | 'degraded'): MonitorQualityEvent 
   return {
     id,
     group_id: 43,
-    account_id: 7,
     model_id: 'claude-sonnet-5',
     status,
     error_message: status === 'degraded' ? 'feet do not plausibly contact crank pedals' : '',
@@ -70,6 +69,16 @@ describe('ChannelMonitorV3QualityHistory', () => {
     expect(wrapper.get('[data-testid="quality-audit-summary"]').text()).not.toContain('monitorCommon.qualitySections.fingerprint')
     expect(wrapper.get('[data-testid="quality-history-chip-9"]').text()).not.toContain('monitorCommon.qualityChanshui')
     expect(mockedArtwork).not.toHaveBeenCalled()
+  })
+  it('shows the local Codex summary without downloading raw answers', async () => {
+    mockedEvents.mockResolvedValue([{ ...event(11, 'success'), quality_provider: 'codex_candy', audit_summary: { score: 100, candidate_model: 'gpt-6-astra', sections: [{ name: 'candy', status: 'audit_pass', score: 100 }] } }])
+    const wrapper = mountHistory(); await flushPromises()
+    await wrapper.get('[data-testid="quality-history-chip-11"]').trigger('mouseenter'); await flushPromises()
+    expect(mockedArtwork).not.toHaveBeenCalled()
+    expect(wrapper.find('iframe').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="quality-audit-summary"]').text()).toContain('monitorCommon.qualityCandyScore')
+    expect(wrapper.text()).toContain('monitorCommon.qualityCodexCandy')
+    expect(wrapper.get('[data-testid="quality-actual-model"]').text()).toContain('gpt-6-astra')
   })
   it('shows a safe Chanshui summary without requesting artwork', async () => {
     mockedEvents.mockResolvedValue([{ ...event(9, 'success'), quality_provider: 'chanshui',

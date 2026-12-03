@@ -75,7 +75,11 @@ func TestScheduledPlansReadLegacyQualityAsDisabled(t *testing.T) {
 				return sqlmock.NewRows(columns).AddRow(1, 2, "gpt-test", "", "*/5 * * * *", true, 20, false, true, provider, `{}`, `{"id":"stored-audit","status":"running"}`, nil, now, now, now)
 			}
 			check := func(plan *service.ScheduledTestPlan) {
-				require.Equal(t, service.QualityProviderChanshui, plan.QualityProvider)
+				expectedProvider := "codex_candy"
+				if provider == "chanshui" {
+					expectedProvider = "chanshui"
+				}
+				require.Equal(t, expectedProvider, plan.QualityProvider)
 				require.Equal(t, provider == "chanshui", plan.QualityCheckEnabled)
 				if provider == "chanshui" {
 					require.NotNil(t, plan.ActiveAudit)

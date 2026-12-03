@@ -46,6 +46,24 @@ func (r *chanshuiPlanRepoFake) SetChanshuiAudit(_ context.Context, _ int64, s *C
 	r.state = s
 	return nil
 }
+func (r *chanshuiPlanRepoFake) SetCodexAudit(_ context.Context, id int64, updatedAt time.Time, state *ChanshuiAuditState) (bool, error) {
+	if r.current == nil || r.current.ID != id || !r.current.UpdatedAt.Equal(updatedAt) || !r.current.Enabled || !r.current.QualityCheckEnabled || r.current.QualityProvider != "codex_candy" {
+		return false, nil
+	}
+	r.state = state
+	return true, nil
+}
+func (r *chanshuiPlanRepoFake) CompleteCodexRun(_ context.Context, id int64, updatedAt, lastRunAt, nextRunAt time.Time) (bool, error) {
+	if r.current == nil || r.current.ID != id || !r.current.UpdatedAt.Equal(updatedAt) || !r.current.Enabled || !r.current.QualityCheckEnabled || r.current.QualityProvider != "codex_candy" {
+		return false, nil
+	}
+	r.updateCalls++
+	r.current.LastRunAt = &lastRunAt
+	r.current.NextRunAt = &nextRunAt
+	r.current.UpdatedAt = time.Now()
+	r.state = nil
+	return true, nil
+}
 func (r *chanshuiPlanRepoFake) ReserveChanshuiCreate(context.Context) (bool, error) {
 	r.reserves++
 	ok := r.allow

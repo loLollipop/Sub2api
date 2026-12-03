@@ -23,6 +23,9 @@ import (
 
 func refusalWSClient(t *testing.T, h *OpenAIGatewayHandler, key *service.APIKey) (*coderws.Conn, <-chan struct{}) {
 	t.Helper()
+	key.Key = "test-grok-refusal-key"
+	key.Status = service.StatusActive
+	h.apiKeyService = service.NewAPIKeyService(&wsTurnAuthRepo{key: key}, nil, nil, nil, nil, nil, nil)
 	done := make(chan struct{})
 	router := gin.New()
 	router.Use(func(c *gin.Context) {

@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -29,14 +30,23 @@ func TestOpenAIWSTurnPricingCurrentOr(t *testing.T) {
 
 type wsTurnAuthRepo struct {
 	service.APIKeyRepository
+	mu    sync.Mutex
 	key   *service.APIKey
 	err   error
 	calls int
 }
 
 func (r *wsTurnAuthRepo) GetByKeyForAuth(context.Context, string) (*service.APIKey, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 	r.calls++
 	return r.key, r.err
+}
+
+func (r *wsTurnAuthRepo) replace(key *service.APIKey, err error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.key, r.err = key, err
 }
 
 func TestOpenAIWSTurnBillingRefreshPricesAndFallbacks(t *testing.T) {
@@ -67,9 +77,16 @@ func TestOpenAIWSTurnBillingRefreshPricesAndFallbacks(t *testing.T) {
 			auth := service.NewAPIKeyService(repo, nil, nil, nil, nil, nil, nil)
 			ctx := context.WithValue(context.Background(), ctxkey.Group, original)
 			var turns openAIWSTurnBillingAPIKeys
-			firstCtx := turns.begin(ctx, auth, 1, conn)
+			firstCtx, err := turns.begin(ctx, auth, 1, conn)
+			require.NoError(t, err)
 			require.Zero(t, repo.calls, "first turn uses connection snapshot")
-			secondCtx := turns.begin(firstCtx, auth, 2, conn)
+			secondCtx, err := turns.begin(firstCtx, auth, 2, conn)
+			if scenario == "lookup-error" || scenario == "key-changed" {
+				require.Error(t, err)
+				require.Nil(t, turns.keys[2], "rejected turns never store a billing key")
+				return
+			}
+			require.NoError(t, err)
 			require.Equal(t, 1, repo.calls)
 			firstKey, secondKey := turns.forTurn(1, conn), turns.forTurn(2, conn)
 			gateway := &service.OpenAIGatewayService{}
@@ -84,7 +101,7 @@ func TestOpenAIWSTurnBillingRefreshPricesAndFallbacks(t *testing.T) {
 				require.NotSame(t, conn, secondKey)
 			} else {
 				require.Equal(t, 0.15, second.RateMultiplier)
-				require.Same(t, conn, secondKey, "changed identity or unavailable lookup keeps connection billing")
+				require.Same(t, conn.Group, secondKey.Group, "routing changes retain the connection billing group")
 			}
 			require.Equal(t, 0.15, conn.Group.RateMultiplier, "connection/auth snapshot remains immutable")
 		})

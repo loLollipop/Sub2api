@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/Wei-Shaw/sub2api/internal/chanshui"
+	"github.com/Wei-Shaw/sub2api/internal/codexcandy"
 )
 
 // ChanshuiQualityPausesExtraKey marks per-plan ownership of an account pause;
@@ -24,14 +25,20 @@ func HasChanshuiQualityPause(account *Account) bool {
 }
 
 // normalizeScheduledQualityProvider validates the plan's quality provider.
-// The pelican visual reviewer was removed: legacy rows degrade to plain
-// connectivity plans instead of re-enabling a deleted evaluator.
+// New plans use the local Codex evaluator. Explicit Chanshui API clients remain
+// compatible; removed or unknown legacy reviewers stay opted out.
 func normalizeScheduledQualityProvider(plan *ScheduledTestPlan) error {
 	if plan.QualityProvider == "" {
-		plan.QualityProvider = QualityProviderChanshui
+		plan.QualityProvider = codexcandy.Provider
+	}
+	if plan.QualityProvider == codexcandy.Provider {
+		if plan.QualityCheckEnabled {
+			return plan.CodexConfig.Normalize(plan.ModelID)
+		}
+		return nil
 	}
 	if plan.QualityProvider != QualityProviderChanshui {
-		plan.QualityProvider = QualityProviderChanshui
+		plan.QualityProvider = codexcandy.Provider
 		plan.QualityCheckEnabled = false
 		return nil
 	}
@@ -42,14 +49,14 @@ func normalizeScheduledQualityProvider(plan *ScheduledTestPlan) error {
 }
 
 // NormalizeStoredScheduledQualityPlan never upgrades a legacy provider into
-// consent to send credentials to Chanshui. New plans still select Chanshui in
-// normalizeScheduledQualityProvider, with quality checking off by default.
+// consent to send credentials to Chanshui. New plans select the local Codex
+// evaluator, with quality checking off by default.
 func NormalizeStoredScheduledQualityPlan(plan *ScheduledTestPlan) {
 	if plan == nil {
 		return
 	}
-	if plan.QualityProvider != QualityProviderChanshui {
-		plan.QualityProvider = QualityProviderChanshui
+	if plan.QualityProvider != QualityProviderChanshui && plan.QualityProvider != codexcandy.Provider {
+		plan.QualityProvider = codexcandy.Provider
 		plan.QualityCheckEnabled = false
 		plan.ActiveAudit = nil
 	}

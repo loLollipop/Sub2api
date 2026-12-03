@@ -290,8 +290,10 @@ func runWSBillingAdmissionCase(t *testing.T, tc wsBillingAdmissionCase) wsBillin
 	}
 	apiKey := &service.APIKey{
 		ID: 1809, UserID: userID, GroupID: &groupID, Group: group,
+		Key: "test-ws-billing-key", Status: service.StatusActive,
 		User: &service.User{ID: userID, Status: service.StatusActive, Balance: 1},
 	}
+	h.apiKeyService = service.NewAPIKeyService(&wsTurnAuthRepo{key: apiKey}, nil, nil, nil, nil, nil, nil)
 	router := gin.New()
 	router.Use(func(c *gin.Context) {
 		c.Set(string(middleware.ContextKeyAPIKey), apiKey)

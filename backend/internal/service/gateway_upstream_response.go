@@ -503,10 +503,14 @@ func (s *GatewayService) handleErrorResponse(ctx context.Context, resp *http.Res
 		}
 	}
 	if shouldDisable {
-		return nil, &UpstreamFailoverError{StatusCode: resp.StatusCode, ResponseBody: body}
+		return nil, &UpstreamFailoverError{StatusCode: resp.StatusCode, ResponseBody: body,
+			ResponseHeaders: resp.Header.Clone(), AnthropicPassthrough: account.IsAnthropicAPIKeyPassthroughEnabled()}
 	}
 
 	MarkResponseCommitted(c)
+	if account.IsAnthropicAPIKeyPassthroughEnabled() {
+		s.WriteAnthropicPassthroughErrorHeaders(c.Writer.Header(), resp.Header)
+	}
 
 	// 记录上游错误响应体摘要便于排障（可选：由配置控制；不回显到客户端）
 	if s.cfg != nil && s.cfg.Gateway.LogUpstreamErrorBody {
@@ -618,6 +622,9 @@ func (s *GatewayService) handleFailoverSideEffects(ctx context.Context, resp *ht
 // API Key 未配置错误码：仅返回错误，不标记账号
 func (s *GatewayService) handleRetryExhaustedError(ctx context.Context, resp *http.Response, c *gin.Context, account *Account, requestedModel ...string) (*ForwardResult, error) {
 	MarkResponseCommitted(c)
+	if account.IsAnthropicAPIKeyPassthroughEnabled() {
+		s.WriteAnthropicPassthroughErrorHeaders(c.Writer.Header(), resp.Header)
+	}
 	// Capture upstream error body before side-effects consume the stream.
 	respBody, _ := s.readUpstreamErrorBody(resp)
 	defer GuardUpstreamFinancialError(c, resp.StatusCode, respBody)()

@@ -50,9 +50,9 @@
               {{ hoveredEvent.status === 'degraded' ? t('monitorCommon.qualityHistoryDegraded') : t('monitorCommon.qualityHistoryPass') }}
             </span>
             <span class="font-mono text-amber-300/90" data-testid="quality-history-event-id">#{{ hoveredEvent.id }}</span>
-            <span>{{ t(hoveredEvent.quality_provider === 'chanshui' ? 'monitorCommon.qualityChanshui' : 'monitorCommon.qualityPelican') }}</span>
+            <span>{{ t(hoveredEvent.quality_provider === 'codex_candy' ? 'monitorCommon.qualityCodexCandy' : hoveredEvent.quality_provider === 'chanshui' ? 'monitorCommon.qualityChanshui' : 'monitorCommon.qualityPelican') }}</span>
             <span class="text-gray-300">{{ formatFullTime(hoveredEvent.created_at) }}</span>
-            <span v-if="hoveredEvent.model_id && hoveredEvent.quality_provider !== 'chanshui'" class="truncate font-mono text-gray-400">{{ hoveredEvent.model_id }}</span>
+            <span v-if="hoveredEvent.model_id && !['chanshui', 'codex_candy'].includes(hoveredEvent.quality_provider || '')" class="truncate font-mono text-gray-400">{{ hoveredEvent.model_id }}</span>
           </div>
           <div
             v-if="hoveredEvent.status === 'degraded' && hoveredEvent.error_message"
@@ -60,10 +60,10 @@
           >
             {{ hoveredEvent.error_message }}
           </div>
-          <div v-if="hoveredEvent.quality_provider === 'chanshui'" class="space-y-2 p-3 text-xs text-gray-200" data-testid="quality-audit-summary">
-            <div>{{ t('monitorCommon.qualityAuditTotal') }}: {{ hoveredEvent.audit_summary?.score ?? '—' }} / 100</div>
+          <div v-if="['chanshui', 'codex_candy'].includes(hoveredEvent.quality_provider || '')" class="space-y-2 p-3 text-xs text-gray-200" data-testid="quality-audit-summary">
+            <div>{{ t(hoveredEvent.quality_provider === 'codex_candy' ? 'monitorCommon.qualityCandyScore' : 'monitorCommon.qualityAuditTotal') }}: {{ hoveredEvent.audit_summary?.score ?? '—' }} / 100</div>
             <div class="break-all" data-testid="quality-tested-model">{{ t('monitorCommon.qualityAuditTestedModel') }}：{{ hoveredEvent.model_id || '—' }}</div>
-            <div class="break-all" data-testid="quality-actual-model">{{ t('monitorCommon.qualityAuditActualModel') }}：{{ hoveredEvent.audit_summary?.candidate_model || '—' }}</div>
+            <div class="break-all" data-testid="quality-actual-model">{{ t(hoveredEvent.quality_provider === 'codex_candy' ? 'monitorCommon.qualityAuditCandidate' : 'monitorCommon.qualityAuditActualModel') }}：{{ hoveredEvent.audit_summary?.candidate_model || '—' }}</div>
             <div v-for="section in (hoveredEvent.audit_summary?.sections || []).filter(section => section.name !== 'fingerprint')" :key="section.name" class="flex justify-between gap-3">
               <span>{{ t(`monitorCommon.qualitySections.${section.name}`) }}</span>
               <span class="min-w-0 break-all text-right">
@@ -204,7 +204,7 @@ function clearHover() {
 }
 
 async function loadArtwork(event: MonitorQualityEvent) {
-  if (event.quality_provider === 'chanshui') {
+  if (event.quality_provider === 'chanshui' || event.quality_provider === 'codex_candy') {
     artworkAbort?.abort()
     artworkAbort = null
     artworkState.value = 'idle'

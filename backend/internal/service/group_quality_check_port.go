@@ -52,7 +52,7 @@ type GroupQualityEvent struct {
 	AuditSummary    *ChanshuiPublicSummary `json:"audit_summary,omitempty"`
 	ID              int64                  `json:"id"`
 	GroupID         int64                  `json:"group_id"`
-	AccountID       int64                  `json:"account_id"`
+	AccountID       int64                  `json:"-"`
 	ModelID         string                 `json:"model_id"`
 	Status          string                 `json:"status"` // success | degraded
 	ErrorMessage    string                 `json:"error_message"`

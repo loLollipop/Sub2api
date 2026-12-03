@@ -61,6 +61,9 @@ jobs:
       - name: Codex ticket concurrency regression
         working-directory: backend
         run: go test -race -tags=unit ./internal/service -run 'Test.*CodexTicket' -count=1
+      - name: Codex quality and manual scheduling regression
+        working-directory: backend
+        run: go test -race -p 1 -parallel 1 -tags=unit ./internal/codexcandy/... ./internal/service ./internal/repository ./internal/handler/admin -run 'Test(Candy|RecoveryWait|AnswerRequires|Codex|Fingerprint|Scheduled|Chanshui|GroupQuality|ManualAccount|AdminAccountScheduling)' -count=1
       - name: Stream, Grok input and Anthropic TTL concurrency regression
         working-directory: backend
         run: go test -race -p 1 -tags=unit ./internal/service -run 'Test(TerminalOpenBody|OpenAIStream|OpenAIHTTP524|GrokSimpleMessages|AnthropicCacheTTLBeta|RequestNeedsExtendedCacheTTLBeta|EnsureExtendedCacheTTLBeta|ApplyExtendedCacheTTLBetaHeader)' -count=1

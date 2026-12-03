@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/Wei-Shaw/sub2api/internal/codexcandy"
+
 	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
 	"github.com/Wei-Shaw/sub2api/internal/server/middleware"
 	"github.com/Wei-Shaw/sub2api/internal/service"
@@ -47,6 +49,7 @@ type createScheduledTestPlanRequest struct {
 	QualityCheckEnabled *bool                   `json:"quality_check_enabled"`
 	QualityProvider     string                  `json:"quality_provider"`
 	QualityConfig       *service.ChanshuiConfig `json:"quality_config"`
+	CodexConfig         *codexcandy.Config      `json:"codex_config"`
 }
 
 type updateScheduledTestPlanRequest struct {
@@ -59,6 +62,7 @@ type updateScheduledTestPlanRequest struct {
 	QualityCheckEnabled *bool                   `json:"quality_check_enabled"`
 	QualityProvider     *string                 `json:"quality_provider"`
 	QualityConfig       *service.ChanshuiConfig `json:"quality_config"`
+	CodexConfig         *codexcandy.Config      `json:"codex_config"`
 }
 
 // ListByAccount GET /admin/accounts/:id/scheduled-test-plans
@@ -109,6 +113,9 @@ func (h *ScheduledTestHandler) Create(c *gin.Context) {
 		plan.QualityCheckEnabled = *req.QualityCheckEnabled
 	}
 	plan.QualityProvider = req.QualityProvider
+	if req.CodexConfig != nil {
+		plan.CodexConfig = *req.CodexConfig
+	}
 	if req.QualityConfig != nil {
 		plan.QualityConfig = *req.QualityConfig
 	}
@@ -170,6 +177,9 @@ func (h *ScheduledTestHandler) Update(c *gin.Context) {
 	}
 	if req.QualityConfig != nil {
 		existing.QualityConfig = *req.QualityConfig
+	}
+	if req.CodexConfig != nil {
+		existing.CodexConfig = *req.CodexConfig
 	}
 
 	updated, err := h.scheduledTestSvc.UpdatePlan(c.Request.Context(), existing)

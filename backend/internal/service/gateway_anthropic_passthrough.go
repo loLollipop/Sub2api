@@ -363,6 +363,7 @@ func (s *GatewayService) forwardAnthropicAPIKeyPassthroughWithInput(
 					ResponseBody:           respBody,
 					ResponseHeaders:        resp.Header.Clone(),
 					RetryableOnSameAccount: PoolModeSameAccountRetry(account, resp.StatusCode, resp.Header, respBody),
+					AnthropicPassthrough:   true,
 				}
 			}
 			return s.handleRetryExhaustedError(ctx, resp, c, account, input.RequestModel)
@@ -396,6 +397,7 @@ func (s *GatewayService) forwardAnthropicAPIKeyPassthroughWithInput(
 				ResponseBody:           respBody,
 				ResponseHeaders:        resp.Header.Clone(),
 				RetryableOnSameAccount: PoolModeSameAccountRetry(account, resp.StatusCode, resp.Header, respBody),
+				AnthropicPassthrough:   true,
 			}
 		}
 		return s.handleErrorResponse(ctx, resp, c, account, input.RequestModel)
@@ -579,9 +581,6 @@ func (s *GatewayService) handleStreamingResponseAnthropicAPIKeyPassthrough(
 		c.Header("Connection", "keep-alive")
 	}
 	c.Header("X-Accel-Buffering", "no")
-	if v := resp.Header.Get("x-request-id"); v != "" && responseheaders.SafeValue(v) {
-		c.Header("x-request-id", v)
-	}
 
 	w := c.Writer
 	flusher, ok := w.(http.Flusher)
@@ -1251,7 +1250,7 @@ func (s *GatewayService) handleNonStreamingResponseAnthropicAPIKeyPassthrough(
 	if upstreamFinancialFailureEnvelope(body) {
 		defer GuardUpstreamFinancialError(c, 0, body)()
 	}
-	c.Data(resp.StatusCode, responseheaders.ContentType(contentType, "application/json"), sanitizeClientUpstreamErrorBody(resp.StatusCode, body))
+	c.Data(resp.StatusCode, responseheaders.JSONContentType(contentType), sanitizeClientUpstreamErrorBody(resp.StatusCode, body))
 	return usage, nil
 }
 
@@ -1271,14 +1270,22 @@ func writeAnthropicPassthroughResponseHeaders(dst http.Header, src http.Header, 
 	if dst == nil || src == nil {
 		return
 	}
-	if filter != nil {
-		responseheaders.WriteFilteredHeaders(dst, src, filter)
-		return
+	responseheaders.WriteFilteredHeaders(dst, src, filter)
+}
+
+// WriteAnthropicPassthroughErrorHeaders keeps correlation and rate-limit
+// metadata. The error writer owns representation, caching and Retry-After.
+func (s *GatewayService) WriteAnthropicPassthroughErrorHeaders(dst http.Header, src http.Header) {
+	var filter *responseheaders.CompiledHeaderFilter
+	if s != nil {
+		filter = s.responseHeaderFilter
 	}
-	if v := responseheaders.ContentType(strings.TrimSpace(src.Get("Content-Type")), ""); v != "" {
-		dst.Set("Content-Type", v)
+	filtered := responseheaders.FilterHeaders(src, filter)
+	for name := range filtered {
+		lower := strings.ToLower(name)
+		if lower != "request-id" && lower != "x-request-id" && !strings.HasPrefix(lower, "anthropic-ratelimit-") && !strings.HasPrefix(lower, "x-ratelimit-") {
+			filtered.Del(name)
+		}
 	}
-	if v := strings.TrimSpace(src.Get("x-request-id")); v != "" && responseheaders.SafeValue(v) {
-		dst.Set("x-request-id", v)
-	}
+	responseheaders.WritePreparedHeaders(dst, filtered)
 }

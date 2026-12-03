@@ -1,0 +1,28 @@
+{
+  "repository": "https://github.com/haowang02/cpa-plugin-codex-candy-eval",
+  "commit": "9682e76812c035e523a748620bba00c55c5970cb",
+  "date": "2026-12-03",
+  "files": {
+    "LICENSE": "7f2bf93b0db701c01eb574a85c521bd7581cd373b82e4ca8d719286b48572c3c",
+    "docs/inspection.md": "0a0856cf45c068fee667fb08244c88189e3b386103f4f9aae94c0d71c09388ed",
+    "examples/inspection.py": "d3b2a6e2291d112690befc6ff441bad7f6739e175d7a10564ba2406b03c9080b",
+    "internal/fingerprint/analysis.go": "67ea8fb2f1effd6b44c1b4c9688b669194fa8399119beeb622fc562337064eae",
+    "internal/fingerprint/analysis_test.go": "bf8731fe1ff6f39002b285740069ff7201485c30fc1b85370af1e2fe40cbb94b",
+    "internal/fingerprint/data.go": "2f70f3b3fd364667969001e8198e30c37f9d634dc4753207243754992ffe95bf",
+    "internal/fingerprint/data/LICENSE": "238afb57e498990742f84b9ce6167b4e256ac06104a9938ce953bc41c14bea51",
+    "internal/fingerprint/data/README.md": "a3e7d52f8de8842ab3c2c120379d157b509fd22dc442f0df75dfb2c2f6624e26",
+    "internal/fingerprint/data/enrollment-suite.json": "18ccae737392254cbe3bc274a01d5adc8f896a64e79d2bacac0d3ac1444f40c9",
+    "internal/fingerprint/data/models.json": "4154001c0977d099d8812ed435a265e59b17ebf7d22ccfa738ab20b03bcfc336",
+    "internal/fingerprint/data/shared_detector.bin": "f6cf5bb49f621690da7eba3173b34ea978af19b51987a65e0b37c424d5904343",
+    "internal/fingerprint/features.go": "73facd142c4509634f33219a9a121436c9cfb50eb4022ad42b2779ea55dc7ba5",
+    "internal/fingerprint/ranker.go": "31738fa0867b641c1ac0a9e2b606dad32ea6badc6b502c332776a0780a0fadc7",
+    "internal/fingerprint/testdata/analyze.json": "3bfd06d0db702698e4586bd6788ad8cabdb6d7728cc2371556a76af6e127fda8",
+    "internal/plugin/candy.go": "9f67d2d7a6f8478a88282e3d1b541c1b23fcd4b775db2ff7081027c0d825ba86",
+    "internal/plugin/codex.go": "208110ea3c0f5b2ca413ba225ddc5d7920c69b0b0d101be6f93c6e734ca86a31",
+    "internal/plugin/data/codex_context.json": "65f976b3a7cb410e50312e5b4096686e5b1fda3e4fa1942ee3974d7cb1e7cd42",
+    "internal/plugin/fingerprint.go": "d7f5093f56cce92f3f0851d4b498b5ede0816998ef5507f706b388a207b2c171",
+    "internal/plugin/model.go": "7a9856fb23e0d36dc73fd009f6b2f3122edc3af25f51a3932c089a13228c36db",
+    "internal/plugin/responses.go": "418655d3bb9d20ccec8d89a9d2f10ab80f2191bd4ff61a8c655573a3790ad1ca"
+  },
+  "hash_basis": "git blob bytes"
+}

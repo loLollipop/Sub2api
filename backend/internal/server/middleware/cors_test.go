@@ -124,6 +124,7 @@ func TestCORS_AllowedOrigin_HasAllowHeaders(t *testing.T) {
 func TestCORS_ExposesForwardedCacheHeadersToBrowsers(t *testing.T) {
 	for name, cfg := range map[string]config.CORSConfig{
 		"explicit_origin": {AllowedOrigins: []string{"https://allowed.example.com"}},
+		"credentials":     {AllowedOrigins: []string{"https://allowed.example.com"}, AllowCredentials: true},
 		"wildcard":        {AllowedOrigins: []string{"*"}},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -143,12 +144,27 @@ func TestCORS_ExposesForwardedCacheHeadersToBrowsers(t *testing.T) {
 				"msh-usage-cache-write-tokens-1h",
 				"msh-context-cache-token-saved",
 				"x-request-id",
+				"request-id",
+				"anthropic-ratelimit-requests-limit",
+				"anthropic-ratelimit-requests-remaining",
+				"anthropic-ratelimit-requests-reset",
+				"anthropic-ratelimit-tokens-limit",
+				"anthropic-ratelimit-tokens-remaining",
+				"anthropic-ratelimit-tokens-reset",
+				"anthropic-ratelimit-input-tokens-limit",
+				"anthropic-ratelimit-input-tokens-remaining",
+				"anthropic-ratelimit-input-tokens-reset",
+				"anthropic-ratelimit-output-tokens-limit",
+				"anthropic-ratelimit-output-tokens-remaining",
+				"anthropic-ratelimit-output-tokens-reset",
 				// Exposed before this change; must stay.
 				"etag",
 				"server-timing",
 			} {
 				assert.True(t, exposed[header], "%s must be readable by a browser script", header)
 			}
+			assert.False(t, exposed["anthropic-organization-id"])
+			assert.False(t, exposed["authorization"])
 		})
 	}
 }

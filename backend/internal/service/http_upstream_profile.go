@@ -20,6 +20,7 @@ const (
 
 type httpUpstreamProfileContextKey struct{}
 type httpUpstreamDisableRedirectsContextKey struct{}
+type httpUpstreamAllowRedirectsContextKey struct{}
 type httpUpstreamPublicHostsOnlyContextKey struct{}
 type httpUpstreamContentDownloadContextKey struct{}
 
@@ -96,6 +97,19 @@ func WithHTTPUpstreamRedirectsDisabled(ctx context.Context) context.Context {
 
 func HTTPUpstreamRedirectsDisabled(ctx context.Context) bool {
 	return ctx != nil && ctx.Value(httpUpstreamDisableRedirectsContextKey{}) == true
+}
+
+// WithHTTPUpstreamRedirectsAllowed opts into guarded redirects. Shared provider
+// requests refuse redirects by default; an explicit disable always wins.
+func WithHTTPUpstreamRedirectsAllowed(ctx context.Context) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return context.WithValue(ctx, httpUpstreamAllowRedirectsContextKey{}, true)
+}
+
+func HTTPUpstreamRedirectsAllowed(ctx context.Context) bool {
+	return ctx != nil && ctx.Value(httpUpstreamAllowRedirectsContextKey{}) == true
 }
 
 // WithHTTPUpstreamPublicHostsOnly marks a request whose destination, and every

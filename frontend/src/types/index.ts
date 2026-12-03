@@ -2468,6 +2468,12 @@ export interface TotpLogin2FARequest {
 
 // ==================== Scheduled Test Types ====================
 
+export interface CodexQualityConfig {
+  mode: 'candy' | 'fingerprint' | 'both'
+  effort: 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh'
+  expected_model: string
+}
+
 export interface ChanshuiQualityConfig {
   base_url: string
   protocol: 'auto' | 'chat' | 'anthropic' | 'openai'
@@ -2498,8 +2504,9 @@ export interface ScheduledTestPlan {
   max_results: number
   auto_recover: boolean
   quality_check_enabled: boolean
-  quality_provider?: 'pelican' | 'chanshui'
+  quality_provider?: 'pelican' | 'chanshui' | 'codex_candy'
   quality_config?: ChanshuiQualityConfig
+  codex_config?: CodexQualityConfig
   active_audit?: { id: string; status: string; started_at: string; expires_at: number }
   last_run_at: string | null
   next_run_at: string | null
@@ -2528,8 +2535,9 @@ export interface CreateScheduledTestPlanRequest {
   max_results?: number
   auto_recover?: boolean
   quality_check_enabled?: boolean
-  quality_provider?: 'pelican' | 'chanshui'
+  quality_provider?: 'pelican' | 'chanshui' | 'codex_candy'
   quality_config?: ChanshuiQualityConfig
+  codex_config?: CodexQualityConfig
 }
 
 export interface UpdateScheduledTestPlanRequest {
@@ -2540,8 +2548,9 @@ export interface UpdateScheduledTestPlanRequest {
   max_results?: number
   auto_recover?: boolean
   quality_check_enabled?: boolean
-  quality_provider?: 'pelican' | 'chanshui'
+  quality_provider?: 'pelican' | 'chanshui' | 'codex_candy'
   quality_config?: ChanshuiQualityConfig
+  codex_config?: CodexQualityConfig
 }
 
 

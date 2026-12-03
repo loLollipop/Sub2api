@@ -50,8 +50,7 @@ vi.mock('vue-i18n', async (importOriginal) => {
         if (key === 'profile.avatar.uploadHint') return 'Uploaded images are compressed to 20KB when possible'
         if (key === 'profile.avatar.saveSuccess') return 'Avatar updated'
         if (key === 'profile.avatar.deleteSuccess') return 'Avatar removed'
-        if (key === 'profile.avatar.invalidType') return 'Please choose an image file'
-        if (key === 'profile.avatar.gifTooLarge') return 'GIF avatars must already be 20KB or smaller'
+        if (key === 'profile.avatar.invalidType') return 'Please choose a PNG, JPEG or WebP image'
         if (key === 'profile.avatar.compressTooLarge') return 'Unable to compress this image below 20KB'
         if (key === 'profile.avatar.compressFailed') return 'Failed to compress the selected image'
         if (key === 'profile.avatar.readFailed') return 'Failed to read the selected image'
@@ -156,6 +155,18 @@ describe('ProfileAvatarCard', () => {
     globalThis.FileReader = originalFileReader
     globalThis.Image = originalImage
     vi.restoreAllMocks()
+  })
+
+  it.each(['image/gif', 'image/svg+xml', 'text/plain'])('rejects unsupported %s uploads before creating a preview', async (type) => {
+    const wrapper = mount(ProfileAvatarCard, { props: { user: createUser() } })
+    const fileInput = wrapper.get('[data-testid="profile-avatar-file-input"]')
+    expect(fileInput.attributes('accept')).toBe('image/png,image/jpeg,image/webp')
+    Object.defineProperty(fileInput.element, 'files', { value: [new File(['invalid'], 'avatar', { type })], configurable: true })
+    await fileInput.trigger('change')
+    await flushAsyncWork()
+    expect(showErrorMock).toHaveBeenCalledWith('Please choose a PNG, JPEG or WebP image')
+    expect(wrapper.find('[data-testid="profile-avatar-preview"]').exists()).toBe(false)
+    expect(updateProfileMock).not.toHaveBeenCalled()
   })
 
   it('does not render a manual avatar input field', () => {

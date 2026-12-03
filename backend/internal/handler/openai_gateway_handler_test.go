@@ -2692,11 +2692,13 @@ func runOpenAIResponsesWebSocketUsageLimitCase(t *testing.T, mode string, follow
 	}
 
 	apiKey := &service.APIKey{
-		ID:      1802,
+		ID:     1802,
+		UserID: 1702, Key: "test-ws-failover-key", Status: service.StatusActive,
 		GroupID: &groupID,
 		User:    &service.User{ID: 1702, Status: service.StatusActive},
 		Group:   &service.Group{ID: groupID, Platform: service.PlatformOpenAI, Status: service.StatusActive, Hydrated: true},
 	}
+	h.apiKeyService = service.NewAPIKeyService(&wsTurnAuthRepo{key: apiKey}, nil, nil, nil, nil, nil, nil)
 	router := gin.New()
 	router.Use(func(c *gin.Context) {
 		c.Set(string(middleware.ContextKeyAPIKey), apiKey)
@@ -3140,7 +3142,8 @@ func runOpenAIResponsesWebSocketUsageLogCase(t *testing.T, tc openAIResponsesWSU
 	}
 
 	apiKey := &service.APIKey{
-		ID:      1801,
+		ID:     1801,
+		UserID: 1701, Key: "test-ws-usage-key", Status: service.StatusActive,
 		GroupID: &groupID,
 		Group: &service.Group{
 			ID:       groupID,
@@ -3157,6 +3160,7 @@ func runOpenAIResponsesWebSocketUsageLogCase(t *testing.T, tc openAIResponsesWSU
 	if apiKey.Group.Status == "" {
 		apiKey.Group.Status = service.StatusActive
 	}
+	h.apiKeyService = service.NewAPIKeyService(&wsTurnAuthRepo{key: apiKey}, nil, nil, nil, nil, nil, nil)
 	router := gin.New()
 	router.Use(func(c *gin.Context) {
 		c.Set(string(middleware.ContextKeyAPIKey), apiKey)

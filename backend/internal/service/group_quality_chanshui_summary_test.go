@@ -17,14 +17,14 @@ func TestGroupQualityChanshuiSummaryPreservesHistoricalMethod(t *testing.T) {
 }
 
 func TestGroupQualityChanshuiSummaryRedactsUnknownAndSensitiveFields(t *testing.T) {
-	e := &GroupQualityEvent{Status: "audit_fail", ErrorMessage: "private reason"}
+	e := &GroupQualityEvent{Status: "audit_fail", ErrorMessage: "private reason", AccountID: 87234}
 	PopulateGroupQualityAudit(e, `{"provider":"chanshui","audit_id":"private-id","verdict":{"total":{"score":56},"fingerprint":{"top_model":"sk-fixture-sensitive-model"},"tools":{"status":"pass","reason":"private response"},"evil":{"score":100}},"probes":[{"api_key":"private-key"}]}`)
 	require.Equal(t, "degraded", e.Status)
 	require.Equal(t, QualityProviderChanshui, e.QualityProvider)
 	require.Empty(t, e.AuditSummary.CandidateModel)
 	raw, err := json.Marshal(e)
 	require.NoError(t, err)
-	for _, private := range []string{"private", "sk-fixture", "probes", "evil", "audit_id", "api_key"} {
+	for _, private := range []string{"private", "sk-fixture", "probes", "evil", "audit_id", "api_key", "account_id", "87234"} {
 		require.NotContains(t, string(raw), private)
 	}
 }

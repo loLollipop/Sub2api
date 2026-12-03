@@ -47,7 +47,7 @@
             <input
               data-testid="profile-avatar-file-input"
               type="file"
-              accept="image/*"
+              accept="image/png,image/jpeg,image/webp"
               class="sr-only"
               :disabled="avatarSaving || avatarPreparing"
               :aria-label="t('profile.avatar.uploadAction')"
@@ -202,14 +202,8 @@ async function compressAvatarFile(file: File): Promise<File> {
 }
 
 async function prepareAvatarUpload(file: File): Promise<File> {
-  if (!file.type.startsWith('image/')) {
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
     throw new Error(t('profile.avatar.invalidType'))
-  }
-  if (file.type === 'image/gif') {
-    if (file.size > targetAvatarUploadBytes) {
-      throw new Error(t('profile.avatar.gifTooLarge'))
-    }
-    return file
   }
   if (file.size <= targetAvatarUploadBytes) {
     return file

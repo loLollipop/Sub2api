@@ -56,7 +56,7 @@ func TestScheduledTestCreateRequiresExplicitQualityOptIn(t *testing.T) {
 			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 			require.NotNil(t, plans.saved)
 			require.Equal(t, tc.want, plans.saved.QualityCheckEnabled)
-			require.Equal(t, service.QualityProviderChanshui, plans.saved.QualityProvider)
+			require.Equal(t, "codex_candy", plans.saved.QualityProvider)
 		})
 	}
 }

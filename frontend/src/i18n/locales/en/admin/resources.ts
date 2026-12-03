@@ -1,5 +1,27 @@
 export default {
     scheduledTests: {
+      codexCandy: "Codex candy / fingerprint evaluation",
+      codexMode: "Tests",
+      codexModeCandy: "Candy (reasoning check)",
+      codexModeFingerprint: "Model fingerprint (identity check)",
+      codexModeBoth: "Candy + model fingerprint",
+      codexEffort: "Candy reasoning effort",
+      codexExpectedModel: "Expected fingerprint model",
+      codexExpectedHint: "Empty uses the plan model; replace custom aliases with a reference model ID",
+      codexPrivacy: "Evaluation runs here and requests only the account upstream. Supports Codex OAuth and OpenAI-compatible APIs; other protocols are inconclusive.",
+      codexCost: "Each request includes the plugin full Codex context (about 14k input tokens) and consumes account quota. Candy uses 1–3 requests per run and fingerprints use 3, with at most 3 attempts per request. HTTP 401/429 are not retried. Schedule every 30 minutes or less often; each run is limited to 15 minutes.",
+      codexPolicy: "Candy pauses after three wrong answers. To release this plan pause, one correct answer is followed by a 240-second wait and two more correct answers. Failed requests, mixed confirmations or insufficient evidence leave state unchanged. Manual and other plan pauses remain.",
+      codexFingerprintHint: "Three random challenges are drawn from the reference suite. Model comparison requires three valid samples and at least 80% attribution probability. Unknown models, partial samples and low confidence are inconclusive. Combined tests pause on any confirmed failure and recover only when all tests pass.",
+      codexOldResults: "Include previous methods and connectivity history",
+      codexAnswers: "Candy answers",
+      codexAttempts: "Attempts",
+      codexReasoningTokens: "Reasoning tokens",
+      codexCandidate: "Closest reference model",
+      codexProbability: "Attribution probability",
+      codexValidSamples: "Valid fingerprint samples",
+      codexCorrect: "Correct",
+      codexWrong: "Wrong",
+
       title: 'Scheduled Tests',
       addPlan: 'Add Plan',
       editPlan: 'Edit Plan',
@@ -46,7 +68,7 @@ export default {
       autoRecover: 'Auto Recover',
       autoRecoverHelp: 'Automatically recover account from error/rate-limited state on successful test',
       qualityCheck: 'Degradation Check',
-      qualityCheckHelp: 'Chanshui audits the account, pauses it on one matching stop condition and recovers after a passing audit. When off, only the default connectivity test runs.',
+      qualityCheckHelp: "Use candy to check reasoning quality, with optional model fingerprinting. When off, test connectivity only.",
       provider: 'Detection method',
       pelican: 'Pelican animation test',
       chanshui: 'Chanshui public API',
@@ -77,8 +99,8 @@ export default {
       auditSubmitting: "Submitting or confirming submission",
       auditWaiting: "Waiting for schedule or shared submission quota",
       auditPolicyHint: 'One matching stop condition pauses scheduling while scheduled tests continue. A later confirmed pass releases only this plan pause. Unknown results, timeouts and throttling do not recover accounts; other plan and manual pauses are preserved.',
-      auditPassed: 'Stop conditions not matched',
-      auditStopped: 'Stop conditions matched',
+      auditPassed: "Evaluation passed",
+      auditStopped: "Evaluation failed",
       stopConditions: 'Custom stop conditions',
       stopMatch: 'Combine conditions',
       matchAny: 'Stop when any condition matches',
@@ -95,7 +117,7 @@ export default {
       stopConditionHint: 'Select each required section explicitly; no extra probes are added automatically. Default matching compares model names, not families. Incomplete reports cannot pass or fail a total-score condition.',
       invalidStopCondition: 'Complete the conditions and select their required sections. Score thresholds must be within 0–100.',
       sections: { fingerprint: 'Model fingerprint', injection: 'Injection size', hidden: 'Hidden instructions', cache: 'Cache', tools: 'Tool calls', web: 'Web access', knowledge: 'Knowledge cutoff', thinking: 'Thinking', iq: 'IQ' },
-      promptHelp: 'Sent as the test prompt only when Degradation Check is on; the upstream default test prompt is used otherwise'
+      promptHelp: "Connectivity uses the platform test prompt. Candy and fingerprints use their fixed challenge suite."
     },
 
     // Proxies

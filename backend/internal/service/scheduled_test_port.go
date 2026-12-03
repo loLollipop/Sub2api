@@ -3,6 +3,8 @@ package service
 import (
 	"context"
 	"time"
+
+	"github.com/Wei-Shaw/sub2api/internal/codexcandy"
 )
 
 // ScheduledTestPlan represents a scheduled test plan domain model.
@@ -15,11 +17,12 @@ type ScheduledTestPlan struct {
 	Enabled        bool   `json:"enabled"`
 	MaxResults     int    `json:"max_results"`
 	AutoRecover    bool   `json:"auto_recover"`
-	// QualityCheckEnabled opts the plan into the degradation visual review.
+	// QualityCheckEnabled opts the plan into the selected quality evaluator.
 	// Plain plans keep the upstream scheduled-test behavior.
 	QualityCheckEnabled bool               `json:"quality_check_enabled"`
 	QualityProvider     string             `json:"quality_provider"`
 	QualityConfig       ChanshuiConfig     `json:"quality_config"`
+	CodexConfig         codexcandy.Config  `json:"codex_config"`
 	ActiveAudit         *ChanshuiAuditView `json:"active_audit,omitempty"`
 	LastRunAt           *time.Time         `json:"last_run_at"`
 	NextRunAt           *time.Time         `json:"next_run_at"`
@@ -49,6 +52,13 @@ type ScheduledTestPlanRepository interface {
 	Update(ctx context.Context, plan *ScheduledTestPlan) (*ScheduledTestPlan, error)
 	Delete(ctx context.Context, id int64) error
 	UpdateAfterRun(ctx context.Context, id int64, lastRunAt time.Time, nextRunAt time.Time) error
+}
+
+// ScheduledCodexRunRepository keeps progress and completion tied to the exact
+// configuration evaluated, so an old run cannot overwrite an admin's edit.
+type ScheduledCodexRunRepository interface {
+	SetCodexAudit(ctx context.Context, id int64, updatedAt time.Time, state *ChanshuiAuditState) (bool, error)
+	CompleteCodexRun(ctx context.Context, id int64, updatedAt, lastRunAt, nextRunAt time.Time) (bool, error)
 }
 
 // ScheduledTestResultRepository defines the data access interface for test results.

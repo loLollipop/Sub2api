@@ -1104,9 +1104,11 @@ func TestHTTPUpstreamPublicHostsOnlyValidatesEveryRedirectHop(t *testing.T) {
 
 	plain, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "https://cdn.example.com/a.png", nil)
 	require.NoError(t, err)
-	require.Same(t, base, upstream.httpClientForUpstreamRequest(base, plain))
+	plainClient := upstream.httpClientForUpstreamRequest(base, plain)
+	require.NotSame(t, base, plainClient)
+	require.ErrorIs(t, plainClient.CheckRedirect(plain, []*http.Request{plain}), http.ErrUseLastResponse)
 
-	guarded, err := http.NewRequestWithContext(service.WithHTTPUpstreamPublicHostsOnly(t.Context()), http.MethodGet, "https://cdn.example.com/a.png", nil)
+	guarded, err := http.NewRequestWithContext(service.WithHTTPUpstreamRedirectsAllowed(service.WithHTTPUpstreamPublicHostsOnly(t.Context())), http.MethodGet, "https://cdn.example.com/a.png", nil)
 	require.NoError(t, err)
 	client := upstream.httpClientForUpstreamRequest(base, guarded)
 	require.NotSame(t, base, client)
@@ -1125,7 +1127,7 @@ func TestHTTPUpstreamPublicHostsOnlyValidatesEveryRedirectHop(t *testing.T) {
 		require.NoError(t, err)
 		require.Error(t, client.CheckRedirect(hopReq, via), "hop=%s", hop)
 	}
-	publicHop, err := http.NewRequestWithContext(guarded.Context(), http.MethodGet, "http://93.184.216.34/a.png", nil)
+	publicHop, err := http.NewRequestWithContext(guarded.Context(), http.MethodGet, "https://93.184.216.34/a.png", nil)
 	require.NoError(t, err)
 	require.NoError(t, client.CheckRedirect(publicHop, via))
 	require.Error(t, client.CheckRedirect(publicHop, make([]*http.Request, 10)), "redirect chain stays capped")

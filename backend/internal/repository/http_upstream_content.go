@@ -20,7 +20,7 @@ import (
 	"golang.org/x/net/proxy"
 )
 
-// This adapter is used only for video content downloads. It does not inherit
+// This adapter serves content downloads and guarded upstream requests. It does not inherit
 // the gateway's pooled transport, remote destination DNS, cookies, or automatic
 // provider retries. A fresh transport per hop binds the validated addresses to
 // the actual connection, while net/http retains the original Host and TLS SNI.

@@ -2036,20 +2036,24 @@ func (p *openAIWSTurnPricing) currentOr(fallback time.Time) time.Time {
 	return fallback
 }
 
-// 长连接只在建连时取了一次 API Key。后续 turn 再读认证缓存里的分组，
-// 分组调价才能作用到已经打开的连接。Key 换组、查失败、平台或订阅类型变了，仍用建连快照。
+// Later turns revalidate the key and user before billing or upstream writes.
+// Routing stays bound to the connection; compatible group repricing is refreshed.
 type openAIWSTurnBillingAPIKeys struct {
 	mu   sync.Mutex
 	keys map[int]*service.APIKey
 }
 
-func (k *openAIWSTurnBillingAPIKeys) begin(ctx context.Context, apiKeyService *service.APIKeyService, turn int, conn *service.APIKey) context.Context {
+func (k *openAIWSTurnBillingAPIKeys) begin(ctx context.Context, apiKeyService *service.APIKeyService, turn int, conn *service.APIKey) (context.Context, error) {
 	turnKey := conn
-	if turn > 1 && apiKeyService != nil {
-		turnKey = refreshOpenAIWSTurnBillingAPIKey(ctx, apiKeyService, conn)
+	if turn > 1 {
+		var err error
+		turnKey, err = refreshOpenAIWSTurnBillingAPIKey(ctx, apiKeyService, conn)
+		if err != nil {
+			return ctx, err
+		}
 	}
 	k.set(turn, turnKey)
-	return withOpenAIWSTurnBillingGroup(ctx, turnKey)
+	return withOpenAIWSTurnBillingGroup(ctx, turnKey), nil
 }
 
 func (k *openAIWSTurnBillingAPIKeys) set(turn int, key *service.APIKey) {
@@ -2075,23 +2079,27 @@ func (k *openAIWSTurnBillingAPIKeys) forTurn(turn int, conn *service.APIKey) *se
 	return conn
 }
 
-func refreshOpenAIWSTurnBillingAPIKey(ctx context.Context, apiKeyService *service.APIKeyService, conn *service.APIKey) *service.APIKey {
-	if apiKeyService == nil || conn == nil || conn.Key == "" || conn.GroupID == nil || conn.Group == nil {
-		return conn
+func refreshOpenAIWSTurnBillingAPIKey(ctx context.Context, apiKeyService *service.APIKeyService, conn *service.APIKey) (*service.APIKey, error) {
+	if apiKeyService == nil || conn == nil || conn.Key == "" {
+		return nil, service.NewOpenAIWSClientCloseError(coderws.StatusInternalError, "failed to validate API key", nil)
 	}
 	latest, err := apiKeyService.GetByKey(ctx, conn.Key)
-	if err != nil || latest == nil || latest.ID != conn.ID || latest.GroupID == nil || *latest.GroupID != *conn.GroupID {
-		return conn
+	if err != nil {
+		return nil, service.NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, "API key validation failed", err)
 	}
+	if latest == nil || latest.ID != conn.ID || latest.UserID != conn.UserID ||
+		(!latest.IsActive() && latest.Status != service.StatusAPIKeyExpired && latest.Status != service.StatusAPIKeyQuotaExhausted) ||
+		latest.User == nil || latest.User.ID != conn.UserID || !latest.User.IsActive() {
+		return nil, service.NewOpenAIWSClientCloseError(coderws.StatusPolicyViolation, "API key is no longer authorized", nil)
+	}
+	turnKey := *latest
+	turnKey.GroupID, turnKey.Group, turnKey.RouteGroupIDs = conn.GroupID, conn.Group, conn.RouteGroupIDs
 	group := latest.Group
-	if group == nil || group.ID != conn.Group.ID ||
-		group.Platform != conn.Group.Platform ||
-		group.SubscriptionType != conn.Group.SubscriptionType {
-		return conn
+	if conn.GroupID != nil && conn.Group != nil && latest.GroupID != nil && *latest.GroupID == *conn.GroupID &&
+		group != nil && group.ID == conn.Group.ID && group.Platform == conn.Group.Platform && group.SubscriptionType == conn.Group.SubscriptionType {
+		turnKey.Group = group
 	}
-	turnKey := *conn
-	turnKey.Group = group
-	return &turnKey
+	return &turnKey, nil
 }
 
 func withOpenAIWSTurnBillingGroup(ctx context.Context, turnKey *service.APIKey) context.Context {
@@ -3011,17 +3019,24 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 				return mapping.MappedModel, nil
 			},
 			BeforeTurn: func(turn int) error {
-				return turnBilling.BeforeTurn(ctx, turn, func(turnCtx context.Context) error {
+				return turnBilling.BeforeTurn(ctx, turn, func(context.Context) error {
 					if turn > 1 {
 						ctx = h.gatewayService.RefreshSchedulerRequestContext(ctx)
 						c.Request = c.Request.WithContext(ctx)
+					}
+					turnBillingCtx, authErr := turnBillingAPIKeys.begin(ctx, h.apiKeyService, turn, apiKey)
+					if authErr != nil {
+						return authErr
+					}
+					turnAPIKey := turnBillingAPIKeys.forTurn(turn, apiKey)
+					if turn > 1 {
 						if err := h.billingCacheService.CheckBillingEligibility(
-							turnCtx,
-							apiKey.User,
-							apiKey,
-							apiKey.Group,
+							turnBillingCtx,
+							turnAPIKey.User,
+							turnAPIKey,
+							turnAPIKey.Group,
 							subscription,
-							service.QuotaPlatform(turnCtx, apiKey),
+							service.QuotaPlatform(turnBillingCtx, turnAPIKey),
 						); err != nil {
 							reqLog.Info("openai.websocket_turn_billing_eligibility_check_failed",
 								zap.Int("turn", turn),
@@ -3046,7 +3061,6 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 					// 长连接跨峰谷/倍率刷新防护：每个 turn 按当前时刻重装门并复核
 					// 当前账号，越线即要求客户端重连重选（连接绑定单一上游账号，
 					// 无法中途换号）。本 turn 的准入与计费共用同一 pricingAt。
-					turnBillingCtx := turnBillingAPIKeys.begin(ctx, h.apiKeyService, turn, apiKey)
 					if snapshot := turnChannelMapping.Load(); snapshot != nil && snapshot.turn == turn {
 						service.UpdateGrokRefusalRoute(c, turnBillingAPIKeys.forTurn(turn, apiKey), clientRequestedUsageFields(c, snapshot.mapping, snapshot.model, snapshot.mapping.MappedModel))
 					}

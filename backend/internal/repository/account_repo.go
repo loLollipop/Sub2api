@@ -922,7 +922,9 @@ func lockAndMergeAccountProbeExtra(
 			extra -> 'ollama_cloud_usage_auto_refresh',
 			extra -> 'ollama_cloud_usage_snapshot',
 			COALESCE(extra, '{}'::jsonb),
-			credentials -> 'custom_usage_secrets'
+			credentials -> 'custom_usage_secrets',
+			schedulable,
+			status
 		FROM accounts
 		WHERE id = $1 AND deleted_at IS NULL
 		FOR NO KEY UPDATE
@@ -950,6 +952,8 @@ func lockAndMergeAccountProbeExtra(
 		currentOllamaSnapshot        []byte
 		currentExtraJSON             []byte
 		currentCustomUsageSecrets    []byte
+		currentSchedulable           bool
+		currentStatus                string
 	)
 	if err := rows.Scan(
 		&identityUnchanged,
@@ -963,6 +967,8 @@ func lockAndMergeAccountProbeExtra(
 		&currentOllamaSnapshot,
 		&currentExtraJSON,
 		&currentCustomUsageSecrets,
+		&currentSchedulable,
+		&currentStatus,
 	); err != nil {
 		return nil, err
 	}
@@ -984,6 +990,22 @@ func lockAndMergeAccountProbeExtra(
 		}
 	}
 	extra := service.MergeOpenAICodexTicketExtra(copyJSONMap(normalizeJSONMap(account.Extra)), currentExtra)
+	// The edit snapshot may predate a quality pause or its recovery. Merge the
+	// owner and scheduling bit under this same row lock in both directions.
+	_, hadQualityPause := extra[service.ChanshuiQualityPausesExtraKey]
+	delete(extra, service.ChanshuiQualityPausesExtraKey)
+	if !service.AccountSchedulingOverrideFromContext(ctx) {
+		if owners, exists := currentExtra[service.ChanshuiQualityPausesExtraKey]; exists {
+			extra[service.ChanshuiQualityPausesExtraKey] = owners
+			hadQualityPause = true
+		}
+		if hadQualityPause || service.AccountSchedulingPreservedFromContext(ctx) {
+			account.Schedulable = currentSchedulable
+		}
+	}
+	if service.AccountSchedulingPreservedFromContext(ctx) {
+		account.Status = currentStatus
+	}
 	delete(extra, service.CustomUsageExtraKey)
 	if currentConfig, exists := currentExtra[service.CustomUsageExtraKey]; exists {
 		extra[service.CustomUsageExtraKey] = currentConfig
@@ -3331,8 +3353,7 @@ func (r *accountRepository) BulkUpdate(ctx context.Context, ids []int64, updates
 		return 0, nil
 	}
 	updates.Extra = stripCodexFingerprintSeedFromExtraUpdate(updates.Extra)
-	_, manualScope := service.AccountOwnerScopeFromContext(ctx)
-	manualSchedulingOverride := manualScope && (updates.Schedulable != nil || updates.Status != nil)
+	manualSchedulingOverride := service.AccountSchedulingOverrideFromContext(ctx) && (updates.Schedulable != nil || updates.Status != nil)
 
 	setClauses := make([]string, 0, 8)
 	args := make([]any, 0, 8)
@@ -3387,7 +3408,7 @@ func (r *accountRepository) BulkUpdate(ctx context.Context, ids []int64, updates
 		idx++
 	}
 	if updates.Schedulable != nil {
-		if *updates.Schedulable && !manualScope {
+		if *updates.Schedulable && !manualSchedulingOverride {
 			setClauses = append(setClauses, "schedulable = CASE WHEN jsonb_typeof(extra->'chanshui_quality_pauses')='object' AND extra->'chanshui_quality_pauses'<>'{}'::jsonb THEN FALSE ELSE $"+itoa(idx)+" END")
 		} else {
 			setClauses = append(setClauses, "schedulable = $"+itoa(idx))

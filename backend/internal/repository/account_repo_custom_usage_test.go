@@ -34,8 +34,8 @@ func TestAccountCustomUsageLockedEditPreservesCurrentManagedFields(t *testing.T)
 			require.NoError(t, err)
 			mock.ExpectQuery(`(?s)SELECT.*credentials -> 'custom_usage_secrets'.*FOR NO KEY UPDATE`).
 				WithArgs(int64(27), service.PlatformOpenAI, service.AccountTypeAPIKey, string(payload), nil).
-				WillReturnRows(sqlmock.NewRows([]string{"identity", "ollama_identity", "proxy", "enabled", "rate_sync", "snapshot", "session", "auto", "ollama_snapshot", "current_extra", "custom_usage_secrets"}).
-					AddRow(false, false, true, nil, nil, nil, nil, nil, nil, currentExtra, currentSecrets))
+				WillReturnRows(sqlmock.NewRows([]string{"identity", "ollama_identity", "proxy", "enabled", "rate_sync", "snapshot", "session", "auto", "ollama_snapshot", "current_extra", "custom_usage_secrets", "schedulable", "status"}).
+					AddRow(false, false, true, nil, nil, nil, nil, nil, nil, currentExtra, currentSecrets, true, service.StatusActive))
 			extra, err := lockAndMergeAccountProbeExtra(context.Background(), client, account, nil, nil)
 			require.NoError(t, err)
 			require.Equal(t, true, extra["ordinary_setting"])

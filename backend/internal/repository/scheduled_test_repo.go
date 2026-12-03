@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"time"
 
+	"github.com/Wei-Shaw/sub2api/internal/codexcandy"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 )
 
@@ -20,7 +21,7 @@ func NewScheduledTestPlanRepository(db *sql.DB) service.ScheduledTestPlanReposit
 }
 
 func (r *scheduledTestPlanRepository) Create(ctx context.Context, plan *service.ScheduledTestPlan) (*service.ScheduledTestPlan, error) {
-	config, err := json.Marshal(plan.QualityConfig)
+	config, err := marshalScheduledQualityConfig(plan)
 	if err != nil {
 		return nil, err
 	}
@@ -68,7 +69,7 @@ func (r *scheduledTestPlanRepository) ListDue(ctx context.Context, now time.Time
 }
 
 func (r *scheduledTestPlanRepository) Update(ctx context.Context, plan *service.ScheduledTestPlan) (*service.ScheduledTestPlan, error) {
-	config, err := json.Marshal(plan.QualityConfig)
+	config, err := marshalScheduledQualityConfig(plan)
 	if err != nil {
 		return nil, err
 	}
@@ -187,7 +188,11 @@ func scanPlan(row scannable) (*service.ScheduledTestPlan, error) {
 	); err != nil {
 		return nil, err
 	}
-	if err := json.Unmarshal(config, &p.QualityConfig); err != nil {
+	var configTarget any = &p.QualityConfig
+	if p.QualityProvider == codexcandy.Provider {
+		configTarget = &p.CodexConfig
+	}
+	if err := json.Unmarshal(config, configTarget); err != nil {
 		return nil, err
 	}
 	var state service.ChanshuiAuditState
@@ -199,6 +204,13 @@ func scanPlan(row scannable) (*service.ScheduledTestPlan, error) {
 	}
 	service.NormalizeStoredScheduledQualityPlan(p)
 	return p, nil
+}
+
+func marshalScheduledQualityConfig(plan *service.ScheduledTestPlan) ([]byte, error) {
+	if plan.QualityProvider == codexcandy.Provider {
+		return json.Marshal(plan.CodexConfig)
+	}
+	return json.Marshal(plan.QualityConfig)
 }
 
 func scanPlans(rows *sql.Rows) ([]*service.ScheduledTestPlan, error) {

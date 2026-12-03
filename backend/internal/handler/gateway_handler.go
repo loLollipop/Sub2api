@@ -2147,6 +2147,9 @@ func (h *GatewayHandler) handleFailoverExhausted(c *gin.Context, failoverErr *se
 		// Preserve the supplier's explicit retry boundary (the request-body
 		// budget rejection carries Retry-After: 1) on the final response.
 		copyFailoverRetryAfter(c, failoverErr.ResponseHeaders)
+		if failoverErr.AnthropicPassthrough && !streamStarted && !c.Writer.Written() {
+			h.gatewayService.WriteAnthropicPassthroughErrorHeaders(c.Writer.Header(), failoverErr.ResponseHeaders)
+		}
 	}
 	statusCode := failoverErr.StatusCode
 	responseBody := failoverErr.ResponseBody

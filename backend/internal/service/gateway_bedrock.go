@@ -68,7 +68,10 @@ func (s *GatewayService) forwardBedrock(
 	reqStream := parsed.Stream
 	body := parsed.Body.Bytes()
 
-	region := bedrockRuntimeRegion(account)
+	region, err := resolveBedrockRuntimeRegion(account)
+	if err != nil {
+		return nil, err
+	}
 	mappedModel, ok := ResolveBedrockModelID(account, reqModel)
 	if !ok {
 		return nil, fmt.Errorf("unsupported bedrock model: %s", reqModel)
@@ -333,7 +336,10 @@ func (s *GatewayService) buildUpstreamRequestBedrock(
 	stream bool,
 	signer *BedrockSigner,
 ) (*http.Request, error) {
-	targetURL := BuildBedrockURL(region, modelID, stream)
+	targetURL, err := BuildBedrockURLSafe(region, modelID, stream)
+	if err != nil {
+		return nil, err
+	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, targetURL, bytes.NewReader(body))
 	if err != nil {
@@ -360,7 +366,10 @@ func (s *GatewayService) buildUpstreamRequestBedrockAPIKey(
 	stream bool,
 	apiKey string,
 ) (*http.Request, error) {
-	targetURL := BuildBedrockURL(region, modelID, stream)
+	targetURL, err := BuildBedrockURLSafe(region, modelID, stream)
+	if err != nil {
+		return nil, err
+	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, targetURL, bytes.NewReader(body))
 	if err != nil {

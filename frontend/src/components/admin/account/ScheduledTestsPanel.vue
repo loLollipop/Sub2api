@@ -66,7 +66,8 @@
               :hint="t('admin.scheduledTests.cronHelp')"
             />
           </div>
-          <ScheduledQualityConfig v-if="newPlan.quality_check_enabled" v-model:provider="newPlan.quality_provider" v-model:config="newPlan.quality_config" :model="newPlan.model_id" />
+          <CodexQualityConfig v-if="newPlan.quality_check_enabled && newPlan.quality_provider === 'codex_candy'" v-model="newPlan.codex_config" />
+          <ScheduledQualityConfig v-else-if="newPlan.quality_check_enabled" provider="chanshui" v-model:config="newPlan.quality_config" :model="newPlan.model_id" />
           <div v-if="!newPlan.quality_check_enabled" class="sm:col-span-2">
             <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">
               {{ t('admin.scheduledTests.prompt') }}
@@ -114,11 +115,11 @@
           <div class="flex items-end">
             <div>
               <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                <Toggle :model-value="newPlan.quality_check_enabled && newPlan.quality_provider === 'chanshui' ? true : newPlan.auto_recover" :disabled="newPlan.quality_check_enabled && newPlan.quality_provider === 'chanshui'" @update:model-value="newPlan.auto_recover = $event" />
+                <Toggle :model-value="newPlan.quality_check_enabled ? true : newPlan.auto_recover" :disabled="newPlan.quality_check_enabled" @update:model-value="newPlan.auto_recover = $event" />
                 {{ t('admin.scheduledTests.autoRecover') }}
               </label>
               <p class="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
-                {{ t(newPlan.quality_check_enabled && newPlan.quality_provider === 'chanshui' ? 'admin.scheduledTests.auditPolicyHint' : 'admin.scheduledTests.autoRecoverHelp') }}
+                {{ t(newPlan.quality_check_enabled ? (newPlan.quality_provider === 'codex_candy' ? 'admin.scheduledTests.codexPolicy' : 'admin.scheduledTests.auditPolicyHint') : 'admin.scheduledTests.autoRecoverHelp') }}
               </p>
             </div>
           </div>
@@ -178,10 +179,10 @@
         >
           <!-- Plan Header -->
           <div
-            class="flex cursor-pointer items-center justify-between px-4 py-3"
+            class="flex cursor-pointer flex-wrap items-center justify-between gap-3 px-4 py-3"
             @click="toggleExpand(plan.id)"
           >
-            <div class="flex flex-1 items-center gap-4">
+            <div class="flex min-w-0 flex-1 flex-wrap items-center gap-3">
               <!-- Model -->
               <div class="min-w-0">
                 <div class="text-sm font-medium text-gray-900 dark:text-gray-100">
@@ -205,7 +206,7 @@
 
               <!-- Auto Recover Badge -->
               <span
-                v-if="plan.auto_recover || (plan.quality_check_enabled && plan.quality_provider === 'chanshui')"
+                v-if="plan.auto_recover || plan.quality_check_enabled"
                 class="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400"
               >
                 {{ t('admin.scheduledTests.autoRecover') }}
@@ -311,7 +312,8 @@
                   :hint="t('admin.scheduledTests.cronHelp')"
                 />
               </div>
-              <ScheduledQualityConfig v-if="editForm.quality_check_enabled" v-model:provider="editForm.quality_provider" v-model:config="editForm.quality_config" :model="editForm.model_id" />
+              <CodexQualityConfig v-if="editForm.quality_check_enabled && editForm.quality_provider === 'codex_candy'" v-model="editForm.codex_config" />
+          <ScheduledQualityConfig v-else-if="editForm.quality_check_enabled" provider="chanshui" v-model:config="editForm.quality_config" :model="editForm.model_id" />
               <div v-if="!editForm.quality_check_enabled" class="sm:col-span-2">
                 <label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400">
                   {{ t('admin.scheduledTests.prompt') }}
@@ -359,11 +361,11 @@
               <div class="flex items-end">
                 <div>
                   <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                    <Toggle :model-value="editForm.quality_check_enabled && editForm.quality_provider === 'chanshui' ? true : editForm.auto_recover" :disabled="editForm.quality_check_enabled && editForm.quality_provider === 'chanshui'" @update:model-value="editForm.auto_recover = $event" />
+                    <Toggle :model-value="editForm.quality_check_enabled ? true : editForm.auto_recover" :disabled="editForm.quality_check_enabled" @update:model-value="editForm.auto_recover = $event" />
                     {{ t('admin.scheduledTests.autoRecover') }}
                   </label>
                   <p class="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
-                    {{ t(editForm.quality_check_enabled && editForm.quality_provider === 'chanshui' ? 'admin.scheduledTests.auditPolicyHint' : 'admin.scheduledTests.autoRecoverHelp') }}
+                    {{ t(editForm.quality_check_enabled ? (editForm.quality_provider === 'codex_candy' ? 'admin.scheduledTests.codexPolicy' : 'admin.scheduledTests.auditPolicyHint') : 'admin.scheduledTests.autoRecoverHelp') }}
                   </p>
                 </div>
               </div>
@@ -404,6 +406,11 @@
           >
             <div class="mb-2 text-xs font-medium text-gray-600 dark:text-gray-400">
               {{ t('admin.scheduledTests.results') }}
+            </div>
+            <div v-if="plan.quality_provider === 'codex_candy'" class="mb-3 space-y-2 rounded-lg bg-blue-50 p-3 text-xs text-blue-800 dark:bg-blue-900/20 dark:text-blue-200" data-testid="codex-progress">
+              <p class="font-medium">{{ t('admin.scheduledTests.codexCandy') }}</p>
+              <p>{{ t('admin.scheduledTests.codexPolicy') }}</p>
+              <label class="flex items-center gap-2"><input v-model="showOldResults" type="checkbox" data-testid="codex-old-results" />{{ t('admin.scheduledTests.codexOldResults') }}</label>
             </div>
             <div v-if="plan.quality_check_enabled && plan.quality_provider === 'chanshui'" class="mb-3 rounded-lg bg-blue-50 p-3 text-xs text-blue-800 dark:bg-blue-900/20 dark:text-blue-200" data-testid="audit-progress" role="status">
               <div class="font-medium">{{ t('admin.scheduledTests.chanshui') }} · {{ auditProgressLabel(plan) }}</div>
@@ -464,7 +471,7 @@
                   </div>
                   <div class="mt-1 flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
                     <span class="font-mono text-[10px] text-gray-400 dark:text-gray-500">#{{ result.id }}</span>
-                    <span>{{ t(auditReports.get(result.id) ? 'admin.scheduledTests.chanshui' : 'admin.scheduledTests.legacyResult') }}</span>
+                    <span>{{ t(codexReports.get(result.id) ? 'admin.scheduledTests.codexCandy' : auditReports.get(result.id) ? 'admin.scheduledTests.chanshui' : 'admin.scheduledTests.legacyResult') }}</span>
                     <span>{{ result.latency_ms > 0 ? `${result.latency_ms}ms` : '—' }}</span>
                   </div>
                 </button>
@@ -487,7 +494,7 @@
                       <span v-if="selectedResult.finished_at"> · {{ formatDateTime(selectedResult.finished_at) }}</span>
                     </div>
                   </div>
-                  <div v-if="!selectedAudit" class="flex items-center gap-1 rounded-lg bg-gray-100 p-1 dark:bg-dark-900">
+                  <div v-if="!selectedAudit && !selectedCodexReport" class="flex items-center gap-1 rounded-lg bg-gray-100 p-1 dark:bg-dark-900">
                     <button
                       type="button"
                       class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors"
@@ -518,7 +525,8 @@
                   <pre class="whitespace-pre-wrap">{{ selectedResult.error_message }}</pre>
                 </div>
 
-                <ChanshuiAuditReport v-if="selectedAudit" :report="selectedAudit" />
+                <CodexQualityReport v-if="selectedCodexReport" :report="selectedCodexReport" />
+                <ChanshuiAuditReport v-else-if="selectedAudit" :report="selectedAudit" />
                 <div v-else-if="previewMode === 'preview' && isPreviewable(selectedResult.response_text)" class="overflow-hidden rounded-b-xl bg-gray-100 dark:bg-dark-900">
                   <iframe
                     :srcdoc="selectedResult.response_text"
@@ -568,6 +576,9 @@ import { formatDateTime } from '@/utils/format'
 import type { ScheduledTestPlan, ScheduledTestResult } from '@/types'
 
 import ScheduledQualityConfig from './ScheduledQualityConfig.vue'
+import CodexQualityConfig from './CodexQualityConfig.vue'
+import CodexQualityReport from './CodexQualityReport.vue'
+import { defaultCodexConfig, completeCodexConfig, parseCodexReport } from '@/utils/codexQuality'
 import ChanshuiAuditReport from './ChanshuiAuditReport.vue'
 import { defaultChanshuiConfig, completeChanshuiConfig, isChanshuiPolicyValid, parseChanshuiReport } from '@/utils/scheduledTestQuality'
 
@@ -592,9 +603,11 @@ const loadingResults = ref(false)
 const plans = ref<ScheduledTestPlan[]>([])
 const results = ref<ScheduledTestResult[]>([])
 const expandedPlanId = ref<number | null>(null)
+const showOldResults = ref(false)
 let resultsRequestId = 0
 watch([expandedPlanId, () => props.show, () => props.accountId], () => {
   resultsRequestId++
+  showOldResults.value = false
   results.value = []
   loadingResults.value = false
 }, { flush: 'sync' })
@@ -607,8 +620,11 @@ const auditReports = computed(() => new Map(results.value.map(result => {
   if (!reportCache.has(result)) reportCache.set(result, parseChanshuiReport(result.response_text))
   return [result.id, reportCache.get(result)] as const
 })))
+const codexReports = computed(() => new Map(results.value.map(result => [result.id, parseCodexReport(result.response_text)] as const)))
+const selectedCodexReport = computed(() => selectedResult.value ? codexReports.value.get(selectedResult.value.id) : null)
 const displayedResults = computed(() => {
   const plan = plans.value.find(plan => plan.id === expandedPlanId.value)
+  if (plan?.quality_check_enabled && plan.quality_provider === 'codex_candy') return showOldResults.value ? results.value : results.value.filter(result => !!codexReports.value.get(result.id))
   const isAudit = plan?.quality_check_enabled && plan.quality_provider === 'chanshui'
   return results.value.filter(result => !!auditReports.value.get(result.id) === !!isAudit)
 })
@@ -627,7 +643,8 @@ const editForm = reactive({
   enabled: true,
   auto_recover: false,
   quality_check_enabled: false,
-  quality_provider: 'chanshui' as 'pelican' | 'chanshui',
+  quality_provider: 'codex_candy' as 'pelican' | 'chanshui' | 'codex_candy',
+  codex_config: defaultCodexConfig(),
   quality_config: defaultChanshuiConfig()
 })
 
@@ -639,7 +656,8 @@ const newPlan = reactive({
   enabled: true,
   auto_recover: false,
   quality_check_enabled: false,
-  quality_provider: 'chanshui' as 'pelican' | 'chanshui',
+  quality_provider: 'codex_candy' as 'pelican' | 'chanshui' | 'codex_candy',
+  codex_config: defaultCodexConfig(),
   quality_config: defaultChanshuiConfig()
 })
 
@@ -651,7 +669,8 @@ const resetNewPlan = () => {
   newPlan.enabled = true
   newPlan.auto_recover = false
   newPlan.quality_check_enabled = false
-  newPlan.quality_provider = 'chanshui'
+  newPlan.quality_provider = 'codex_candy'
+  newPlan.codex_config = defaultCodexConfig()
   newPlan.quality_config = defaultChanshuiConfig()
 }
 
@@ -764,7 +783,7 @@ const handleCreate = async () => {
       auto_recover: newPlan.auto_recover,
       quality_check_enabled: newPlan.quality_check_enabled,
       quality_provider: newPlan.quality_provider,
-      quality_config: newPlan.quality_config
+      ...(newPlan.quality_provider === 'chanshui' ? { quality_config: newPlan.quality_config } : { codex_config: newPlan.codex_config })
     })
     appStore.showSuccess(t('admin.scheduledTests.createSuccess'))
     showAddForm.value = false
@@ -798,10 +817,10 @@ const startEdit = (plan: ScheduledTestPlan) => {
   editForm.max_results = String(plan.max_results)
   editForm.enabled = plan.enabled
   editForm.auto_recover = plan.auto_recover
-  editForm.quality_check_enabled = plan.quality_provider === 'chanshui' && plan.quality_check_enabled
-  // Legacy pelican plans are normalized server-side to chanshui-with-check-off;
-  // treat any non-chanshui provider the same way in the form.
-  editForm.quality_provider = 'chanshui'
+  editForm.quality_check_enabled = ['chanshui', 'codex_candy'].includes(plan.quality_provider || '') && plan.quality_check_enabled
+  // Old artwork plans stay opted out; editing cannot silently enable probes.
+  editForm.quality_provider = plan.quality_provider === 'chanshui' ? 'chanshui' : 'codex_candy'
+  editForm.codex_config = completeCodexConfig(plan.codex_config)
   editForm.quality_config = completeChanshuiConfig(plan.quality_config)
 }
 
@@ -822,7 +841,7 @@ const handleEdit = async () => {
       auto_recover: editForm.auto_recover,
       quality_check_enabled: editForm.quality_check_enabled,
       quality_provider: editForm.quality_provider,
-      quality_config: editForm.quality_config
+      ...(editForm.quality_provider === 'chanshui' ? { quality_config: editForm.quality_config } : { codex_config: editForm.codex_config })
     })
     const index = plans.value.findIndex((p) => p.id === editingPlanId.value)
     if (index !== -1) {

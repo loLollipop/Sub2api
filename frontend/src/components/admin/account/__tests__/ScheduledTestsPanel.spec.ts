@@ -63,14 +63,14 @@ describe('ScheduledTestsPanel quality results', () => {
     expect(quality().props('modelValue')).toBe(false)
     expect(wrapper.find('[data-testid="scheduled-quality-config"]').exists()).toBe(false)
     await save()
-    expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ quality_check_enabled: false, quality_provider: 'chanshui' }))
+    expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ quality_check_enabled: false, quality_provider: 'codex_candy' }))
 
     await open()
     await quality().trigger('click')
     expect(wrapper.find('[data-testid="scheduled-quality-config"]').exists()).toBe(true)
-    expect(wrapper.text()).toContain('admin.scheduledTests.auditKeyNotice')
+    expect(wrapper.text()).toContain('admin.scheduledTests.codexPrivacy')
     await save()
-    expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ quality_check_enabled: true, quality_provider: 'chanshui' }))
+    expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ quality_check_enabled: true, quality_provider: 'codex_candy' }))
 
     await open()
     expect(quality().props('modelValue')).toBe(false)
@@ -93,7 +93,7 @@ describe('ScheduledTestsPanel quality results', () => {
     expect(wrapper.find('[data-testid="scheduled-quality-config"]').exists()).toBe(false)
     await wrapper.findAll('button').find(button => button.text() === 'common.save')!.trigger('click')
     await flushPromises()
-    expect(update).toHaveBeenCalledWith(1, expect.objectContaining({ quality_provider: 'chanshui', quality_check_enabled: false }))
+    expect(update).toHaveBeenCalledWith(1, expect.objectContaining({ quality_provider: 'codex_candy', quality_check_enabled: false }))
   })
 
   it('does not reload unchanged reports or poll while the page is hidden', async () => {
@@ -213,6 +213,40 @@ describe('ScheduledTestsPanel quality results', () => {
     expect(wrapper.text()).toContain('rendered evaluation required')
     expect(wrapper.text()).toContain('#3')
     expect(wrapper.get('iframe').attributes('sandbox')).toBe('allow-scripts')
+  })
+
+
+  it('saves the selected local tests without requesting an external audit URL', async () => {
+    listByAccount.mockResolvedValue([])
+    create.mockResolvedValue({ id: 9 })
+    const wrapper = mount(ScheduledTestsPanel, { props: { show: true, accountId: 2, modelOptions: [{ value: 'alias', label: 'alias' }] }, global: { stubs: { BaseDialog: { template: '<div><slot /></div>' }, ConfirmDialog: true } } })
+    await flushPromises()
+    await wrapper.findAll('button').find(button => button.text() === 'admin.scheduledTests.addPlan')!.trigger('click')
+    wrapper.getComponent(Select).vm.$emit('update:modelValue', 'alias')
+    await wrapper.findAllComponents(Toggle).find(toggle => toggle.element.closest('label')?.textContent?.includes('admin.scheduledTests.qualityCheck'))!.trigger('click')
+    await wrapper.get('[data-testid="codex-mode"]').setValue('both')
+    await wrapper.get('[data-testid="codex-effort"]').setValue('high')
+    await wrapper.get('[data-testid="codex-expected-model"]').setValue('gpt-6-astra')
+    expect(wrapper.find('[data-testid="chanshui-service-url"]').exists()).toBe(false)
+    await wrapper.findAll('button').find(button => button.text() === 'common.save')!.trigger('click')
+    await flushPromises()
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ quality_provider: 'codex_candy', quality_check_enabled: true, codex_config: { mode: 'both', effort: 'high', expected_model: 'gpt-6-astra' } }))
+  })
+
+  it('renders local answers as text and keeps older methods available separately', async () => {
+    const report = { provider: 'codex_candy', model: 'gpt-test', status: 'audit_pass', reason: 'confirmed', config: { mode: 'candy', effort: 'low', expected_model: '' }, candy: [{ status: 'correct', answer: '<script>unsafe()</script>21', attempts: 1, usage: { input_tokens: 100, output_tokens: 5, reasoning_tokens: 2 } }] }
+    listByAccount.mockResolvedValue([{ id: 1, account_id: 2, model_id: 'gpt-test', enabled: true, quality_check_enabled: true, quality_provider: 'codex_candy', max_results: 20 }])
+    listResults.mockResolvedValue([{ id: 9, status: 'audit_pass', response_text: JSON.stringify(report) }, { id: 8, status: 'audit_pass', response_text: JSON.stringify({ provider: 'chanshui', verdict: {} }) }])
+    const wrapper = mount(ScheduledTestsPanel, { props: { show: true, accountId: 2, modelOptions: [] }, global: { stubs: { BaseDialog: { template: '<div><slot /></div>' }, ConfirmDialog: true } } })
+    await flushPromises()
+    await wrapper.findAll('div').find(el => el.classes().includes('cursor-pointer') && el.text().includes('gpt-test'))!.trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="codex-quality-report"]').text()).toContain('<script>unsafe()</script>21')
+    expect(wrapper.find('iframe').exists()).toBe(false)
+    expect(wrapper.find('script').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('#8')
+    await wrapper.get('[data-testid="codex-old-results"]').setValue(true)
+    expect(wrapper.text()).toContain('#8')
   })
 
   it('marks only degradation-check plans with the quality badge', async () => {

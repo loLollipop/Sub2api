@@ -25,6 +25,7 @@ import (
 	"time"
 
 	xdraw "golang.org/x/image/draw"
+	_ "golang.org/x/image/webp"
 	"golang.org/x/sync/singleflight"
 )
 
@@ -37,7 +38,8 @@ var (
 	ErrNotifyCodeUserRateLimit  = infraerrors.TooManyRequests("NOTIFY_CODE_USER_RATE_LIMIT", "too many verification codes requested, please try again later")
 	ErrAvatarInvalid            = infraerrors.BadRequest("AVATAR_INVALID", "avatar must be a valid image data URL or http(s) URL")
 	ErrAvatarTooLarge           = infraerrors.BadRequest("AVATAR_TOO_LARGE", "avatar image must be 100KB or smaller")
-	ErrAvatarNotImage           = infraerrors.BadRequest("AVATAR_NOT_IMAGE", "avatar content must be an image")
+	ErrAvatarDimensionsTooLarge = infraerrors.BadRequest("AVATAR_DIMENSIONS_TOO_LARGE", "avatar dimensions must not exceed 4096 per side or 16 million pixels")
+	ErrAvatarNotImage           = infraerrors.BadRequest("AVATAR_NOT_IMAGE", "avatar content must be a PNG, JPEG or WebP image matching its media type")
 	ErrIdentityProviderInvalid  = infraerrors.BadRequest("IDENTITY_PROVIDER_INVALID", "identity provider is invalid")
 	ErrIdentityRedirectInvalid  = infraerrors.BadRequest("IDENTITY_REDIRECT_INVALID", "identity redirect path is invalid")
 	ErrIdentityUnbindLastMethod = infraerrors.Conflict(
@@ -673,9 +675,12 @@ func normalizeInlineUserAvatarInput(raw string) (UpsertUserAvatarInput, error) {
 		return UpsertUserAvatarInput{}, ErrAvatarInvalid
 	}
 
-	contentType := strings.TrimSpace(meta[:len(meta)-len(";base64")])
-	if contentType == "" || !strings.HasPrefix(strings.ToLower(contentType), "image/") {
+	contentType := strings.ToLower(strings.TrimSpace(meta[:len(meta)-len(";base64")]))
+	if contentType != "image/png" && contentType != "image/jpeg" && contentType != "image/webp" {
 		return UpsertUserAvatarInput{}, ErrAvatarNotImage
+	}
+	if len(encoded) > base64.StdEncoding.EncodedLen(maxInlineAvatarBytes) {
+		return UpsertUserAvatarInput{}, ErrAvatarTooLarge
 	}
 
 	decoded, err := base64.StdEncoding.DecodeString(encoded)
@@ -685,14 +690,30 @@ func normalizeInlineUserAvatarInput(raw string) (UpsertUserAvatarInput, error) {
 	if len(decoded) > maxInlineAvatarBytes {
 		return UpsertUserAvatarInput{}, ErrAvatarTooLarge
 	}
+	config, format, err := image.DecodeConfig(bytes.NewReader(decoded))
+	if err != nil {
+		return UpsertUserAvatarInput{}, ErrAvatarInvalid
+	}
+	if contentType != "image/"+format {
+		return UpsertUserAvatarInput{}, ErrAvatarNotImage
+	}
+	if config.Width <= 0 || config.Height <= 0 || config.Width > 4096 || config.Height > 4096 || int64(config.Width)*int64(config.Height) > 16_000_000 {
+		return UpsertUserAvatarInput{}, ErrAvatarDimensionsTooLarge
+	}
+	// Decode even small images: a valid header alone does not prove that the
+	// complete image is safe to serve. Dimensions are bounded before allocation.
+	src, _, err := image.Decode(bytes.NewReader(decoded))
+	if err != nil {
+		return UpsertUserAvatarInput{}, ErrAvatarInvalid
+	}
 
 	if len(decoded) > targetAvatarBytes {
-		decoded, contentType, err = compressInlineAvatar(decoded)
+		decoded, contentType, err = compressInlineAvatar(src)
 		if err != nil {
 			return UpsertUserAvatarInput{}, err
 		}
-		raw = "data:" + contentType + ";base64," + base64.StdEncoding.EncodeToString(decoded)
 	}
+	raw = "data:" + contentType + ";base64," + base64.StdEncoding.EncodeToString(decoded)
 
 	sum := sha256.Sum256(decoded)
 	return UpsertUserAvatarInput{
@@ -704,12 +725,7 @@ func normalizeInlineUserAvatarInput(raw string) (UpsertUserAvatarInput, error) {
 	}, nil
 }
 
-func compressInlineAvatar(decoded []byte) ([]byte, string, error) {
-	src, _, err := image.Decode(bytes.NewReader(decoded))
-	if err != nil {
-		return nil, "", ErrAvatarInvalid
-	}
-
+func compressInlineAvatar(src image.Image) ([]byte, string, error) {
 	srcBounds := src.Bounds()
 	if srcBounds.Empty() {
 		return nil, "", ErrAvatarInvalid

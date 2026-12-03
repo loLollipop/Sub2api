@@ -29,14 +29,18 @@ func TestScheduledQualityDefaultsAndLegacyConsent(t *testing.T) {
 				plan.QualityConfig.BaseURL = "http://localhost/old-config"
 			}
 			require.NoError(t, normalizeScheduledTestPlan(plan))
-			require.Equal(t, QualityProviderChanshui, plan.QualityProvider)
+			expectedProvider := "codex_candy"
+			if tc.provider == QualityProviderChanshui {
+				expectedProvider = QualityProviderChanshui
+			}
+			require.Equal(t, expectedProvider, plan.QualityProvider)
 			require.Equal(t, tc.want, plan.QualityCheckEnabled)
 		})
 	}
 	for _, provider := range []string{"", QualityProviderPelican, "unknown-provider"} {
 		plan := &ScheduledTestPlan{QualityProvider: provider, QualityCheckEnabled: true, ActiveAudit: &ChanshuiAuditView{ID: "legacy"}}
 		NormalizeStoredScheduledQualityPlan(plan)
-		require.Equal(t, QualityProviderChanshui, plan.QualityProvider)
+		require.Equal(t, "codex_candy", plan.QualityProvider)
 		require.False(t, plan.QualityCheckEnabled)
 		require.Nil(t, plan.ActiveAudit)
 	}

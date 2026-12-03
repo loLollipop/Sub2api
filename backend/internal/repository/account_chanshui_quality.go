@@ -14,7 +14,7 @@ func (r *accountRepository) ApplyChanshuiQualityState(ctx context.Context, accou
 	const owners = `CASE WHEN jsonb_typeof(extra->'chanshui_quality_pauses')='object' THEN extra->'chanshui_quality_pauses' ELSE '{}'::jsonb END`
 	query := ""
 	const currentPlan = ` AND EXISTS (SELECT 1 FROM scheduled_test_plans p WHERE p.id=$2::bigint AND p.account_id=$1
- AND p.enabled=TRUE AND p.quality_check_enabled=TRUE AND p.quality_provider='chanshui' AND p.updated_at=$4)`
+ AND p.enabled=TRUE AND p.quality_check_enabled=TRUE AND p.quality_provider IN ('chanshui','codex_candy') AND p.updated_at=$4)`
 	if paused {
 		query = `WITH changed AS (
    UPDATE accounts SET schedulable=FALSE,

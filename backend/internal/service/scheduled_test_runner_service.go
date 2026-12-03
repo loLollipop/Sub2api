@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Wei-Shaw/sub2api/internal/codexcandy"
 	"github.com/Wei-Shaw/sub2api/internal/config"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/logger"
 	"github.com/google/uuid"
@@ -18,10 +19,10 @@ const (
 	scheduledTestDefaultMaxWorkers = 10
 	disableScheduledTestRunnerEnv  = "SUB2API_DISABLE_SCHEDULED_TEST_RUNNER"
 	// The runner is instantiated by every API/worker process. Keep the lock
-	// longer than the five-minute execution context so a slow run cannot lose
+	// longer than the twenty-minute execution context so a slow run cannot lose
 	// leadership before its plans have finished.
 	scheduledTestRunnerLeaderLockKey = "scheduled-test-runner"
-	scheduledTestRunnerLeaderLockTTL = 10 * time.Minute
+	scheduledTestRunnerLeaderLockTTL = 25 * time.Minute
 )
 
 // ScheduledTestRunnerService periodically scans due test plans and executes them.
@@ -32,6 +33,7 @@ type ScheduledTestRunnerService struct {
 	rateLimitSvc   *RateLimitService
 	cfg            *config.Config
 	chanshuiClient *http.Client
+	codexWait      codexcandy.Wait
 
 	// lockCache/db elect one process to execute each cron tick across all
 	// instances. With no backend configured the existing single-instance/test
@@ -138,7 +140,7 @@ func (s *ScheduledTestRunnerService) runScheduled() {
 		time.Sleep(s.alignmentDelay)
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
 	defer cancel()
 
 	now := time.Now()
@@ -196,6 +198,15 @@ func (s *ScheduledTestRunnerService) runOnePlan(ctx context.Context, plan *Sched
 	copyPlan := *plan
 	NormalizeStoredScheduledQualityPlan(&copyPlan)
 	plan = &copyPlan
+	if plan.QualityCheckEnabled && plan.QualityProvider == codexcandy.Provider {
+		result, err := s.runCodexCandyPlan(ctx, plan)
+		if err != nil {
+			logger.LegacyPrintf("service.scheduled_test_runner", "[ScheduledTestRunner] plan=%d Codex evaluation cancelled or unavailable", plan.ID)
+			return
+		}
+		s.completePlanRun(ctx, plan, result)
+		return
+	}
 	if plan.QualityCheckEnabled {
 		result, wait, err := s.runChanshuiPlan(ctx, plan)
 		if err != nil {
@@ -247,7 +258,7 @@ func (s *ScheduledTestRunnerService) completePlanRun(ctx context.Context, plan *
 					return
 				}
 			}
-			if repo, ok := s.planRepo.(ScheduledChanshuiRepository); ok {
+			if repo, ok := s.planRepo.(ScheduledChanshuiRepository); ok && plan.QualityProvider != codexcandy.Provider {
 				if err := repo.SetChanshuiAudit(ctx, plan.ID, nil); err != nil {
 					logger.LegacyPrintf("service.scheduled_test_runner", "[ScheduledTestRunner] plan=%d audit state clear failed", plan.ID)
 					return
@@ -266,6 +277,17 @@ func (s *ScheduledTestRunnerService) completePlanRun(ctx context.Context, plan *
 	nextRun, err := computeNextRun(plan.CronExpression, now)
 	if err != nil {
 		logger.LegacyPrintf("service.scheduled_test_runner", "[ScheduledTestRunner] plan=%d computeNextRun error: %v", plan.ID, err)
+		return
+	}
+	if plan.QualityCheckEnabled && plan.QualityProvider == codexcandy.Provider {
+		repo, ok := s.planRepo.(ScheduledCodexRunRepository)
+		if !ok {
+			logger.LegacyPrintf("service.scheduled_test_runner", "[ScheduledTestRunner] plan=%d conditional Codex completion unavailable", plan.ID)
+			return
+		}
+		if _, err := repo.CompleteCodexRun(ctx, plan.ID, plan.UpdatedAt, now, nextRun); err != nil {
+			logger.LegacyPrintf("service.scheduled_test_runner", "[ScheduledTestRunner] plan=%d Codex completion failed", plan.ID)
+		}
 		return
 	}
 	if err := s.planRepo.UpdateAfterRun(ctx, plan.ID, now, nextRun); err != nil {

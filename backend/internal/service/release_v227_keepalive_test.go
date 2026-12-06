@@ -182,7 +182,7 @@ func TestOpenAIStreamV227ProviderSuccessOwnsStream(t *testing.T) {
 		want string
 		run  func(*gin.Context, *http.Response) error
 	}{
-		{"antigravity gemini", ":\n\n", func(c *gin.Context, resp *http.Response) error {
+		{"antigravity gemini", "data: {}\n\n", func(c *gin.Context, resp *http.Response) error {
 			_, err := ag.handleGeminiStreamingResponse(c, resp, time.Now())
 			return err
 		}},

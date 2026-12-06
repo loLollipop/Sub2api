@@ -3049,8 +3049,7 @@ func (s *GeminiMessagesCompatService) handleNativeStreamingResponse(c *gin.Conte
 	var best geminiResponseSignal
 	sawDataEvent := false
 	fallback := &geminiSSEFallbackBody{}
-	pendingErrorHeader := ""
-	currentEventType := ""
+	framer := geminiNativeSSEFramer{translateCommentToPing: true}
 	clientDisconnect := false
 	finished := false
 	streamResult := func() *geminiNativeStreamResult {
@@ -3060,89 +3059,85 @@ func (s *GeminiMessagesCompatService) handleNativeStreamingResponse(c *gin.Conte
 	for {
 		line, err := reader.ReadLineString()
 		if len(line) > 0 && (err == nil || errors.Is(err, io.EOF)) {
-			trimmed := strings.TrimRight(line, "\r\n")
-			if strings.HasPrefix(trimmed, "event:") {
-				currentEventType = strings.TrimSpace(strings.TrimPrefix(trimmed, "event:"))
-			} else if trimmed == "" {
-				currentEventType = ""
-			}
-			if strings.HasPrefix(trimmed, "event:") && currentEventType == "error" {
-				pendingErrorHeader = line
-				continue
-			}
-			if strings.HasPrefix(trimmed, "data:") {
-				payload := strings.TrimSpace(strings.TrimPrefix(trimmed, "data:"))
-				// Keepalive / done markers
-				if payload == "" || payload == "[DONE]" {
-					_, _ = io.WriteString(c.Writer, pendingErrorHeader+line)
-					pendingErrorHeader = ""
-					flusher.Flush()
+			kind, payload, framed := framer.Classify(line)
+			switch kind {
+			case geminiSSELineSkip:
+			case geminiSSELineEmit, geminiSSELineOther:
+				if kind == geminiSSELineOther && !sawDataEvent {
+					fallback.AddLine(payload)
+				}
+				if _, writeErr := c.Writer.Write(framed); writeErr != nil {
+					if !usage.hasObservedTokens() && observedGeminiImageOutputs(c) == 0 {
+						return nil, writeErr
+					}
+					clientDisconnect = true
+					return streamResult(), nil
+				}
+				flusher.Flush()
+			case geminiSSELineData:
+				var rawToWrite string
+				rawToWrite = payload
+
+				var rawBytes []byte
+				if isOAuth {
+					innerBytes, err := unwrapGeminiResponse([]byte(payload))
+					if err == nil {
+						rawToWrite = string(innerBytes)
+						rawBytes = innerBytes
+					}
 				} else {
-					var rawToWrite string
-					rawToWrite = payload
+					rawBytes = []byte(payload)
+				}
 
-					var rawBytes []byte
-					if isOAuth {
-						innerBytes, err := unwrapGeminiResponse([]byte(payload))
-						if err == nil {
-							rawToWrite = string(innerBytes)
-							rawBytes = innerBytes
-						}
-					} else {
-						rawBytes = []byte(payload)
-					}
-
+				isKeepalive := !framer.IsErrorEvent() && isGeminiEmptyKeepalivePayload(rawBytes)
+				if isKeepalive && framer.SuppressKeepalive() {
+					continue
+				}
+				if !isKeepalive {
 					sawDataEvent = true
-					if sig, ok := detectGeminiResponseSignal(rawBytes, currentEventType); ok && sig.Kind > best.Kind {
-						best = sig
-					}
-					if u := extractGeminiUsage(rawBytes); u != nil {
-						usage = u
-					}
-					observer.ObserveGemini(rawBytes)
-					if upstreamFinancialFailureEnvelope(rawBytes) {
-						s.markGeminiResponseSignal(c, account, best, true, upstreamRequestID)
-						WriteUpstreamFinancialError(c, best.Status, rawBytes)
-						return streamResult(), nil
-					}
-
-					if firstTokenMs == nil {
-						ms := int(time.Since(startTime).Milliseconds())
-						firstTokenMs = &ms
-					}
-
-					var writeErr error
-					clientBytes := sanitizeClientUpstreamErrorBody(http.StatusOK, []byte(rawToWrite))
-					if pendingErrorHeader != "" {
-						clientBytes = clientprivacy.JSON([]byte(rawToWrite))
-					}
-					if isOAuth || !bytes.Equal(clientBytes, []byte(rawToWrite)) {
-						// SSE format requires double newline (\n\n) to separate events
-						_, writeErr = fmt.Fprintf(c.Writer, "%sdata: %s\n\n", pendingErrorHeader, clientBytes)
-					} else {
-						// Pass-through for AI Studio responses.
-						_, writeErr = io.WriteString(c.Writer, pendingErrorHeader+line)
-					}
-					if writeErr != nil {
-						if !usage.hasObservedTokens() && observedGeminiImageOutputs(c) == 0 {
-							return nil, writeErr
-						}
-						clientDisconnect = true
-						return streamResult(), nil
-					}
-					observeGeminiImageOutputs(c, rawBytes)
-					if gjson.GetBytes(rawBytes, "candidates.0.finishReason").String() != "" {
-						finished = true
-					}
-					pendingErrorHeader = ""
-					flusher.Flush()
 				}
-			} else {
-				if !sawDataEvent {
-					fallback.AddLine(trimmed)
+				framer.ObserveTerminal(rawBytes, geminiChunkHasFinishReason(rawBytes))
+				if sig, ok := detectGeminiResponseSignal(rawBytes, framer.EventType()); ok && sig.Kind > best.Kind {
+					best = sig
 				}
-				_, _ = io.WriteString(c.Writer, pendingErrorHeader+line)
-				pendingErrorHeader = ""
+				if u := extractGeminiUsage(rawBytes); u != nil {
+					usage = u
+				}
+				observer.ObserveGemini(rawBytes)
+				if upstreamFinancialFailureEnvelope(rawBytes) {
+					s.markGeminiResponseSignal(c, account, best, true, upstreamRequestID)
+					WriteUpstreamFinancialError(c, best.Status, rawBytes)
+					return streamResult(), nil
+				}
+
+				if firstTokenMs == nil && !isKeepalive {
+					ms := int(time.Since(startTime).Milliseconds())
+					firstTokenMs = &ms
+				}
+
+				var writeErr error
+				clientBytes := sanitizeClientUpstreamErrorBody(http.StatusOK, []byte(rawToWrite))
+				if framer.IsErrorEvent() {
+					clientBytes = clientprivacy.JSON([]byte(rawToWrite))
+				}
+				if isOAuth || !bytes.Equal(clientBytes, []byte(rawToWrite)) {
+					// SSE format requires double newline (\n\n) to separate events
+					_, writeErr = c.Writer.Write(framer.FrameDataTerminated(clientBytes))
+				} else {
+					// Pass-through for AI Studio responses.
+					_, writeErr = c.Writer.Write(framer.FrameDataPassthrough(line))
+				}
+				if writeErr != nil {
+					if !usage.hasObservedTokens() && observedGeminiImageOutputs(c) == 0 {
+						return nil, writeErr
+					}
+					clientDisconnect = true
+					return streamResult(), nil
+				}
+				observeGeminiImageOutputs(c, rawBytes)
+				if gjson.GetBytes(rawBytes, "candidates.0.finishReason").String() != "" {
+					finished = true
+				}
 				flusher.Flush()
 			}
 		}

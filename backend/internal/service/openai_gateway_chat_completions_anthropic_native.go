@@ -69,8 +69,7 @@ func (s *OpenAIGatewayService) forwardChatCompletionsViaNativeAnthropic(
 		writeChatCompletionsError(c, http.StatusBadRequest, "invalid_request_error", err.Error())
 		return nil, err
 	}
-	responsesReq.Model = upstreamModel
-	anthropicReq, err := apicompat.ResponsesToAnthropicRequestWithOptions(responsesReq, &apicompat.ResponsesToAnthropicOptions{PreserveReasoningText: account.Platform == PlatformDeepseek})
+	anthropicReq, err := apicompat.ResponsesToAnthropicRequestWithOptions(responsesReq, &apicompat.ResponsesToAnthropicOptions{PreserveReasoningText: account.Platform == PlatformDeepseek, TargetModel: upstreamModel})
 	if err != nil {
 		message := "Failed to convert request"
 		if errors.Is(err, apicompat.ErrThinkingBudgetExceedsOutputLimit) {

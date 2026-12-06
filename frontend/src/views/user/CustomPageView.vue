@@ -316,8 +316,14 @@ async function fetchAndRenderMarkdown(slug: string) {
 
     const html = marked.parse(raw) as string
     const sanitized = DOMPurify.sanitize(html, {
-      ADD_TAGS: ['iframe'],
-      ADD_ATTR: ['allowfullscreen', 'frameborder', 'src'],
+      USE_PROFILES: { html: true },
+      FORBID_TAGS: [
+        'iframe', 'object', 'embed', 'form', 'input', 'textarea', 'select', 'option',
+        'button', 'fieldset', 'legend', 'label', 'style', 'link', 'meta', 'base',
+        'picture', 'source', 'audio', 'video',
+      ],
+      FORBID_ATTR: ['style', 'srcdoc', 'srcset', 'ping', 'background', 'poster', 'formaction', 'action'],
+      ALLOW_DATA_ATTR: false,
     })
 
     // Inject IDs into headings and build TOC

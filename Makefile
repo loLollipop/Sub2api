@@ -61,6 +61,7 @@ FRONTEND_CRITICAL_VITEST := \
 	src/components/layout/__tests__/AppSidebar.spec.ts \
 	src/components/layout/__tests__/AccountMenu.spec.ts \
 	src/views/__tests__/HomeView.compact.spec.ts \
+	src/views/user/__tests__/CustomPageView.spec.ts \
 	src/components/common/__tests__/ConsoleTabs.spec.ts \
 	src/components/common/__tests__/DataTable.spec.ts \
 	src/components/admin/account/__tests__/AccountTableFilters.spec.ts \

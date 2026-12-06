@@ -74,11 +74,10 @@ func (s *GatewayService) ForwardAsChatCompletions(
 			mappedModel = normalized
 		}
 	}
-	responsesReq.Model = mappedModel
 	var anthropicReq *apicompat.AnthropicRequest
 	err = validateClaude52BridgeRequest(body, mappedModel)
 	if err == nil {
-		anthropicReq, err = apicompat.ResponsesToAnthropicRequest(responsesReq)
+		anthropicReq, err = apicompat.ResponsesToAnthropicRequestWithOptions(responsesReq, &apicompat.ResponsesToAnthropicOptions{TargetModel: mappedModel})
 	}
 	if err != nil {
 		if StopOpenAICompactSSEKeepaliveCommitted(c) {
@@ -91,6 +90,7 @@ func (s *GatewayService) ForwardAsChatCompletions(
 		}
 		return nil, fmt.Errorf("convert responses to anthropic: %w", err)
 	}
+	anthropicReq.Model = mappedModel
 	anthropicReq.Stream = true
 	reqStream := true
 

@@ -4,6 +4,8 @@ import (
 	"context"
 	"net"
 	"strings"
+
+	"github.com/Wei-Shaw/sub2api/internal/util/urlvalidator"
 )
 
 // SSRF 防护 helper：
@@ -21,64 +23,25 @@ var monitorBlockedHostnames = map[string]struct{}{
 	"instance-data.ec2.internal": {},
 }
 
-// CIDR 列表：包含所有需要拒绝的 IPv4/IPv6 段。
-// 解析时只 panic 一次（启动时确认），生产路径只做 Contains。
-var monitorBlockedCIDRs = mustParseCIDRs([]string{
-	"127.0.0.0/8",    // IPv4 loopback
-	"10.0.0.0/8",     // RFC1918
-	"172.16.0.0/12",  // RFC1918
-	"192.168.0.0/16", // RFC1918
-	"169.254.0.0/16", // link-local（含云元数据 169.254.169.254）
-	"100.64.0.0/10",  // CGNAT
-	"0.0.0.0/8",      // "this network"
-	"::1/128",        // IPv6 loopback
-	"fc00::/7",       // IPv6 ULA
-	"fe80::/10",      // IPv6 link-local
-	"::/128",         // IPv6 unspecified
-})
-
 // monitorDialer 共享 Dialer，与 net/http 默认值对齐。
 var monitorDialer = &net.Dialer{
 	Timeout:   monitorDialTimeout,
 	KeepAlive: monitorDialKeepAlive,
 }
 
-// mustParseCIDRs 在包初始化时解析 CIDR 字符串，失败 panic。
-func mustParseCIDRs(cidrs []string) []*net.IPNet {
-	out := make([]*net.IPNet, 0, len(cidrs))
-	for _, c := range cidrs {
-		_, n, err := net.ParseCIDR(c)
-		if err != nil {
-			panic("channel_monitor_ssrf: invalid CIDR " + c + ": " + err.Error())
-		}
-		out = append(out, n)
-	}
-	return out
-}
-
 // isBlockedHostname 判断 hostname 是否命中黑名单。
 func isBlockedHostname(hostname string) bool {
+	hostname = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(hostname)), ".")
 	if hostname == "" {
 		return true
 	}
-	_, blocked := monitorBlockedHostnames[strings.ToLower(hostname)]
-	return blocked
+	_, blocked := monitorBlockedHostnames[hostname]
+	return blocked || urlvalidator.IsBlockedHost(hostname)
 }
 
-// isPrivateIP 判断 IP 是否落在禁止段（loopback/RFC1918/link-local/ULA 等）。
+// isPrivateIP 使用共享的公网地址规则，同时覆盖保留段、组播及 IPv6 过渡地址。
 func isPrivateIP(ip net.IP) bool {
-	if ip == nil {
-		return true
-	}
-	if ip.IsUnspecified() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsInterfaceLocalMulticast() {
-		return true
-	}
-	for _, n := range monitorBlockedCIDRs {
-		if n.Contains(ip) {
-			return true
-		}
-	}
-	return false
+	return !urlvalidator.IsPublicNetIP(ip)
 }
 
 // isPrivateOrLoopbackHost 解析 hostname 的所有 A/AAAA 记录，

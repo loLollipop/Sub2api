@@ -15,6 +15,8 @@ import (
 // must never enable unsigned thinking replay for ordinary Anthropic targets.
 type ResponsesToAnthropicOptions struct {
 	PreserveReasoningText bool
+	// TargetModel is the resolved upstream model; opaque IDs use the request model.
+	TargetModel string
 }
 
 // ErrThinkingBudgetExceedsOutputLimit identifies a client-specified cap that
@@ -28,10 +30,14 @@ func ResponsesToAnthropicRequest(req *ResponsesRequest) (*AnthropicRequest, erro
 
 func ResponsesToAnthropicRequestWithOptions(req *ResponsesRequest, opts *ResponsesToAnthropicOptions) (*AnthropicRequest, error) {
 	preserveReasoningText := opts != nil && opts.PreserveReasoningText
-	isOpus55 := claude.IsOpus55(req.Model)
-	isSonnet55 := claude.IsSonnet55(req.Model)
-	isHaiku55 := claude.IsHaiku55(req.Model)
-	isClaude52 := claude.IsFable52(req.Model) || claude.IsMythos52(req.Model)
+	model := req.Model
+	if opts != nil && strings.TrimSpace(opts.TargetModel) != "" {
+		model = opts.TargetModel
+	}
+	isOpus55 := claude.IsOpus55(model)
+	isSonnet55 := claude.IsSonnet55(model)
+	isHaiku55 := claude.IsHaiku55(model)
+	isClaude52 := claude.IsFable52(model) || claude.IsMythos52(model)
 	isAdaptiveModel := isOpus55 || isSonnet55 || isHaiku55 || isClaude52
 	system, messages, err := convertResponsesInputToAnthropicWithReasoning(req.Instructions, req.Input, isAdaptiveModel, preserveReasoningText)
 	if err != nil {
@@ -52,12 +58,18 @@ func ResponsesToAnthropicRequestWithOptions(req *ResponsesRequest, opts *Respons
 	}
 
 	// max_output_tokens → max_tokens
+	defaultMaxTokensApplied := false
 	if req.MaxOutputTokens != nil && *req.MaxOutputTokens > 0 {
 		out.MaxTokens = *req.MaxOutputTokens
 	}
 	if out.MaxTokens == 0 {
-		// Anthropic requires max_tokens; default to a sensible value.
-		out.MaxTokens = 8192
+		// Resolve the mapped model before choosing a family-specific default.
+		targetModel := ""
+		if opts != nil {
+			targetModel = opts.TargetModel
+		}
+		out.MaxTokens = resolveDefaultAnthropicMaxTokens(targetModel, req.Model)
+		defaultMaxTokensApplied = out.MaxTokens != defaultAnthropicMaxTokensFallback
 	}
 
 	// Convert tools
@@ -159,9 +171,15 @@ func ResponsesToAnthropicRequestWithOptions(req *ResponsesRequest, opts *Respons
 		out.OutputConfig = &AnthropicOutputConfig{Effort: effort}
 		// Enable thinking for non-low efforts
 		if effort != "low" {
+			budget := defaultThinkingBudget(effort)
+			// Reserve visible output within model-specific synthesized limits. Existing
+			// Claude/DeepSeek budget and explicit-cap validation remain unchanged.
+			if defaultMaxTokensApplied && !preserveReasoningText && budget >= out.MaxTokens {
+				budget = out.MaxTokens - defaultThinkingOutputHeadroom
+			}
 			out.Thinking = &AnthropicThinking{
 				Type:         "enabled",
-				BudgetTokens: defaultThinkingBudget(effort),
+				BudgetTokens: budget,
 			}
 		}
 	}
@@ -194,6 +212,193 @@ func ensureMaxTokensAboveThinkingBudget(out *AnthropicRequest) {
 	}
 	if budget := out.Thinking.BudgetTokens; budget > 0 && out.MaxTokens <= budget {
 		out.MaxTokens = budget + thinkingBudgetMaxTokensPadding
+	}
+}
+
+const (
+	defaultAnthropicMaxTokensFallback = 8192
+	defaultAnthropicMaxTokens32K      = 32768
+	defaultAnthropicMaxTokens64K      = 65536
+	defaultAnthropicMaxTokens128K     = 131072
+	defaultThinkingOutputHeadroom     = 4096
+)
+
+// DefaultAnthropicMaxTokens returns the fallback Anthropic Messages max_tokens
+// when a Responses/Chat Completions request omits an explicit output token limit.
+func DefaultAnthropicMaxTokens(model string) int {
+	return defaultAnthropicMaxTokens(model)
+}
+
+func defaultAnthropicMaxTokens(model string) int {
+	return resolveDefaultAnthropicMaxTokens(model, "")
+}
+
+func resolveDefaultAnthropicMaxTokens(targetModel, reqModel string) int {
+	normalizedTarget := normalizeAnthropicDefaultMaxTokensModel(targetModel)
+	if normalizedTarget != "" {
+		if v, ok := modelSpecificAnthropicMaxTokensNormalized(normalizedTarget); ok {
+			return v
+		}
+		if !isOpaqueAnthropicTargetModel(normalizedTarget) {
+			return defaultAnthropicMaxTokensFallback
+		}
+	}
+	if v, ok := modelSpecificAnthropicMaxTokensNormalized(normalizeAnthropicDefaultMaxTokensModel(reqModel)); ok {
+		return v
+	}
+	return defaultAnthropicMaxTokensFallback
+}
+
+// isOpaqueAnthropicTargetModel reports whether a normalized upstream target
+// identifier is an opaque endpoint/deployment ID rather than a named model
+// (for example Volcano Ark "ep-..." / "bot-..." endpoints, pure numeric IDs,
+// or standard hyphenated UUIDs).
+func isOpaqueAnthropicTargetModel(normalized string) bool {
+	if normalized == "" {
+		return true
+	}
+	if strings.HasPrefix(normalized, "ep-") || strings.HasPrefix(normalized, "bot-") {
+		return true
+	}
+	allDigits := true
+	for i := 0; i < len(normalized); i++ {
+		if normalized[i] < '0' || normalized[i] > '9' {
+			allDigits = false
+			break
+		}
+	}
+	if allDigits {
+		return true
+	}
+	return isLowerHexUUID(normalized)
+}
+
+func isLowerHexUUID(s string) bool {
+	if len(s) != 36 {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		if i == 8 || i == 13 || i == 18 || i == 23 {
+			if c != '-' {
+				return false
+			}
+			continue
+		}
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+			return false
+		}
+	}
+	return true
+}
+
+func parseMiniMaxMajorVersion(suffix string) (int, bool) {
+	if suffix == "" || suffix[0] < '0' || suffix[0] > '9' {
+		return 0, false
+	}
+	i := 0
+	major := 0
+	for i < len(suffix) && suffix[i] >= '0' && suffix[i] <= '9' {
+		if major > 1000 {
+			return 0, false
+		}
+		major = major*10 + int(suffix[i]-'0')
+		i++
+	}
+	if i < len(suffix) && suffix[i] != '.' && suffix[i] != '-' && suffix[i] != '_' {
+		return 0, false
+	}
+	return major, major > 0
+}
+
+func normalizeAnthropicDefaultMaxTokensModel(model string) string {
+	m := strings.ToLower(strings.TrimSpace(model))
+	// Strip leading bracketed routing/display prefixes such as "[量]kimi-k3.1-pro".
+	for strings.HasPrefix(m, "[") {
+		end := strings.IndexByte(m, ']')
+		if end <= 0 {
+			break
+		}
+		m = strings.TrimSpace(m[end+1:])
+	}
+	// Strip optional vendor namespace prefix such as "MiniMaxAI/" or "moonshotai/".
+	if idx := strings.LastIndexByte(m, '/'); idx >= 0 {
+		m = strings.TrimSpace(m[idx+1:])
+	}
+	return m
+}
+
+func hasModelVersionToken(m, prefix string) bool {
+	if !strings.HasPrefix(m, prefix) {
+		return false
+	}
+	if len(m) == len(prefix) {
+		return true
+	}
+	next := m[len(prefix)]
+	return next == '-' || next == '_' || next == '.'
+}
+
+func modelSpecificAnthropicMaxTokensNormalized(m string) (int, bool) {
+	if m == "" {
+		return 0, false
+	}
+	switch {
+	// MiniMax video models are not Anthropic text chat models.
+	case strings.HasPrefix(m, "minimax-h3"), strings.HasPrefix(m, "minimax-hailuo"):
+		return 0, false
+	// MiniMax M-series text models:
+	// - M2 series (197K–204.8K context; M2.5 cap 131000): 64K stays safely within context and cap.
+	// - M3 / M3.1-Flash / M4+ (1M context, >=128K–262K output): unlock 128K default.
+	// - Legacy M1 (40K/80K) and non-versioned prefixes (e.g. minimax-music-*): retain 8192 fallback.
+	case strings.HasPrefix(m, "minimax-m"):
+		major, ok := parseMiniMaxMajorVersion(m[len("minimax-m"):])
+		if !ok {
+			return 0, false
+		}
+		if major == 2 {
+			return defaultAnthropicMaxTokens64K, true
+		}
+		if major >= 3 {
+			return defaultAnthropicMaxTokens128K, true
+		}
+		return 0, false
+	// Kimi 256K-context K3 variant must stay within 32K default before general K3 matching.
+	case m == "k3-256k", hasModelVersionToken(m, "k3-256k"),
+		m == "kimi-k3-256k", hasModelVersionToken(m, "kimi-k3-256k"):
+		return defaultAnthropicMaxTokens32K, true
+	// Short K3 aliases (e.g. "k3", "k3.1", "k3.1-pro-highspeed"): unlock 128K default.
+	case m == "k3", m == "k3.1", strings.HasPrefix(m, "k3.1-"):
+		return defaultAnthropicMaxTokens128K, true
+	// Kimi K-series explicit version parsing:
+	// - kimi-k<major> with major >= 3 (K3 / K3.1 / K4 / K5+): unlock 128K default.
+	// - kimi-k2.8 / kimi-k2.9 (1M-context flagships): unlock 128K default.
+	// - Other kimi-k2* (256K-context series): 32K default.
+	// - Legacy kimi-k1* or non-numeric kimi-k*: retain 8192 fallback.
+	case strings.HasPrefix(m, "kimi-k"):
+		major, ok := parseMiniMaxMajorVersion(m[len("kimi-k"):])
+		if !ok {
+			return 0, false
+		}
+		if major >= 3 {
+			return defaultAnthropicMaxTokens128K, true
+		}
+		if major == 2 {
+			if hasModelVersionToken(m, "kimi-k2.8") || hasModelVersionToken(m, "kimi-k2.9") {
+				return defaultAnthropicMaxTokens128K, true
+			}
+			return defaultAnthropicMaxTokens32K, true
+		}
+		return 0, false
+	// Kimi coding/thinking/latest aliases (256K context): 32K default.
+	case strings.HasPrefix(m, "kimi-for-coding"),
+		strings.HasPrefix(m, "kimi-thinking"),
+		m == "kimi-latest":
+		return defaultAnthropicMaxTokens32K, true
+	// Legacy moonshot-v1-* and unknown/older kimi-* models (e.g. kimi-vl-*, kimi-audio-*)
+	// intentionally fall back to 8192.
+	default:
+		return 0, false
 	}
 }
 

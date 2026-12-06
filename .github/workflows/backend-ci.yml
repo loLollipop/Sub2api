@@ -55,6 +55,9 @@ jobs:
       - name: Native provider tool and streaming regression
         working-directory: backend
         run: go test -race -p 1 -tags=unit ./internal/service ./internal/handler ./migrations -run 'TestNativeProvider' -count=1
+      - name: Fork v2.4.35 Gemini and security regression
+        working-directory: backend
+        run: go test -race -p 1 -parallel 1 -tags=unit ./internal/pkg/apicompat ./internal/service ./internal/server/middleware -run 'Test(DefaultAnthropicMaxTokens|ResponsesToAnthropicModelDefault|Gemini(Native(SDKSafe|SSE)|Bridge|SDKParserReplicas|ForwardNative_)|Antigravity(GeminiIdleSDK|Synthesized)|Forward(Responses|ChatCompletions)ViaNativeAnthropic_DefaultMaxTokens|MonitorBlocksNonPublicResolvedAddresses|SecurityHeadersNonceFailure)' -count=1
       - name: Legacy admission and user-rate revision concurrency regression
         working-directory: backend
         run: go test -race -p 1 -tags=unit ./internal/service ./internal/handler ./internal/server/middleware ./internal/repository -run 'Test(LegacyPlatform|UserGroupRateRevision|UserGroupRateRepositoryRevision)' -count=1

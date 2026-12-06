@@ -2,29 +2,29 @@
   "schema_version": 1,
   "upstream_repository": "kiss-kedaya/sub2api",
   "upstream_branch": "main",
-  "imported_version": "2.4.24",
-  "imported_commit": "9103943bfe6f09c215c99c29b50c60c8bba97d5a",
+  "imported_version": "2.4.35",
+  "imported_commit": "74ba098c1d925bc6b6a4d08e0a3da5b1ee3c9f56",
   "personal_baseline_commit": "020b77873e0662a34f0169c4a40f883cd3f1b521",
-  "latest_observed_version": "2.4.24",
-  "latest_observed_release_commit": "9103943bfe6f09c215c99c29b50c60c8bba97d5a",
-  "latest_observed_main_commit": "fbbad94c0945dd71f6ea47dba275a421906cb0f2",
+  "latest_observed_version": "2.4.35",
+  "latest_observed_release_commit": "74ba098c1d925bc6b6a4d08e0a3da5b1ee3c9f56",
+  "latest_observed_main_commit": "35c1e912e7fc319cb3842a61261c41cd4b479391",
   "monitoring_policy": "official-releases-only; ignore draft, prerelease and unreleased branch commits",
-  "reviewed_release_tag": "v2.4.24",
-  "reviewed_release_commit": "9103943bfe6f09c215c99c29b50c60c8bba97d5a",
+  "reviewed_release_tag": "v2.4.35",
+  "reviewed_release_commit": "74ba098c1d925bc6b6a4d08e0a3da5b1ee3c9f56",
   "observed_delta_review": {
-    "from_commit": "6a6e5b47cac88509ceb12b0faaa96820f713d61c",
-    "to_commit": "9103943bfe6f09c215c99c29b50c60c8bba97d5a",
+    "from_commit": "9103943bfe6f09c215c99c29b50c60c8bba97d5a",
+    "to_commit": "74ba098c1d925bc6b6a4d08e0a3da5b1ee3c9f56",
     "status": "selective_backport",
-    "scope": "Selected outbound/redirect/Bedrock/WS/avatar security, safe Anthropic metadata and cross-spawn dependency fix; preserve local privacy, cache, billing and home UI.",
-    "review_depth": "All commits and paths inventoried; selected implementations/callers/tests reviewed. Deferred groups are not line-by-line audited. A reviewed checkpoint does not mean a full merge.",
-    "evidence": "maintenance/notes/upstream-sync-20261203-v2424.md",
-    "selection_ledger": "maintenance/notes/fork-selection-ledger-20261203-v2424.json"
+    "scope": "Selected monitor public-IP policy, DOMPurify/Markdown/CSP nonce fixes, 45s idle connection defaults, SDK-safe native Gemini/bridge keepalive and mapped Kimi/MiniMax synthesized Anthropic limits. Preserve local real usage billing, privacy, native routing, prices and theme.",
+    "review_depth": "All commits and paths inventoried. Selected implementations, local callers and tests reviewed. Other changes classified by scope/module; deferred groups are not line-by-line audited. A checkpoint is not a full merge or a complete security audit.",
+    "evidence": "maintenance/notes/upstream-sync-20261206-v2435.md",
+    "selection_ledger": "maintenance/notes/fork-selection-ledger-20261206-v2435.json"
   },
   "sync_policy": "review-diff-then-selective-behavior-backport",
   "checkpoint_meaning": "Reviewed source history, not a complete merge. Selected source changes, excluded subfeatures and explicit deferrals are recorded in dated notes; release/deployment gates remain separate.",
   "cumulative_sync": {
     "status": "selective_sync_recorded_with_explicit_deferrals",
-    "source_head": "6a6e5b47cac88509ceb12b0faaa96820f713d61c",
+    "source_head": "74ba098c1d925bc6b6a4d08e0a3da5b1ee3c9f56",
     "reviewed_without_runtime_changes": [
       "Formal v2.3.19: catalogue file loader and mutable six-hour upstream-main refresh remain with the deferred provider-blind metadata chain; no independent runtime fix imported. See maintenance/notes/upstream-sync-20261107-v2319.md.",
       "Formal v2.3.15 publishes the GIF numeric-string fix already adapted from leaf 9c518bf7f during the v2.3.14 review. Advance the formal source checkpoint; retain local bounded-integer validation and all existing feature exclusions. See maintenance/notes/upstream-sync-20261106-v2315.md.",
@@ -32,6 +32,7 @@
       "Formal v2.3.5: schedulable-timer confirmation and requestcapture diagnostic test fixes have no local module/caller. Review and monitoring checkpoints updated without importing deferred modules; see maintenance/notes/upstream-sync-20261103-v2305.md."
     ],
     "implemented_with_local_regression": [
+      "Formal v2.4.35 selected monitor/DOMPurify/Markdown/CSP nonce, 45s idle defaults, Gemini SDK-safe SSE and mapped Kimi/MiniMax default-token slices. Preserve explicit thinking limits, actual terminal/partial usage, pricing and local UI. No automatic retry, output estimation or new SQL. See maintenance/notes/upstream-sync-20261206-v2435.md and the complete per-commit ledger; explicit deferrals remain.",
       "Formal v2.4.23 selected redacted thinking/privacy/WS/Antigravity slices; remove global system-role hoist at native outbound boundaries. Preserve local billing, prices and theme. See maintenance/notes/upstream-sync-20261202-v2423.md and complete selection ledger; explicit deferrals remain.",
       "Formal v2.4.21 selected slices: Codex external-context allowlist; bounded SSE framing/idle handling; privacy field paths/public Claude documentation; user-only stable cursor CSV export; Anthropic system-role hoist. Preserve personal v2.1.77, native routing, actual terminal/partial usage billing, failure diagnostics and local theme. See maintenance/notes/upstream-sync-20261202-v2421.md and the per-commit selection ledger; explicit deferrals remain.",
       "Formal v2.4.11 selected slices: Anthropic IDs/auth envelope; SQL restore lexer/process ordering; image bytes/host validation; Ops proxy-chain IP; usage privacy/key validity; selected Vue wheel/autofill fixes. See maintenance/notes/upstream-sync-20261129-dual.md and complete per-commit selection ledger; explicit deferrals remain.",
@@ -1810,5 +1811,45 @@
       "lint": "0 issues",
       "linux_embed_build": "passed"
     }
+  },
+  "fork_sync_20261206_v2435": {
+    "baseline_head": "db737f14d50f577c56db672540142bfa71a6bcca",
+    "from_release": "v2.4.24",
+    "to_release": "v2.4.35",
+    "source_commit": "74ba098c1d925bc6b6a4d08e0a3da5b1ee3c9f56",
+    "source_commits": 84,
+    "source_paths": 1237,
+    "source_new_sql_files_excluded": 15,
+    "selected_source_commits": [
+      "00dd01531721a9510f70b7822a173bffd07e4c03",
+      "a5a33cebcf45680f958d0e3a7586729abf3b87b3",
+      "9992ca528598172fb98b92bf10186186106d7ae9",
+      "bb3d8a2a4af8ca2d1df30b757c7e65f33d68c8ee",
+      "649d970a436e29c2b0afd9a9bd81d36809808959",
+      "50b317d3c21728751a45e2bdae4d6e10eae1c6e7",
+      "7fd4239307f1259270f849e608130c7e7e02b7b7",
+      "2189b1946235f21283eade53be346a142ecf411b"
+    ],
+    "note": "maintenance/notes/upstream-sync-20261206-v2435.md",
+    "ledger": "maintenance/notes/fork-selection-ledger-20261206-v2435.json",
+    "personal_version": "2.1.80",
+    "release_status": "prepared_for_authorized_publication_and_deployment",
+    "preserved": "Actual terminal/partial usage billing, error privacy/diagnostics, native routing, explicit token/thinking limits, existing prices and 0.15 multipliers, theme/homepage, SQL/Go modules and four user tests.",
+    "scope_limits": "No teams/subsites/RBAC, new financial ledger/preauthorization or payment/invoice/crypto modules, estimated-output charging, Hosted tools, request replay, full UI rewrite or unreleased main. Deferred groups are not line-by-line audited.",
+    "verification": {
+      "status": "passed_with_explicit_scope_and_integration_limits",
+      "evidence": "development/diagnostics/sub2api-selective-sync-20261206-v2435/final-acceptance.json",
+      "backend_top_level_tests": 1094,
+      "backend_tests_and_subtests": 2716,
+      "frontend_tests": 92,
+      "browser_viewport_cases": 2,
+      "protected_hashes_unchanged": 426,
+      "protected_hashes_expected_changes": [
+        "deploy/config.example.yaml"
+      ],
+      "lint": "0 issues",
+      "linux_embed_build": "passed"
+    },
+    "release_version": "2.1.81"
   }
 }

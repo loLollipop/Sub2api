@@ -165,4 +165,35 @@ describe('custom page open button', () => {
     expect(wrapper.find('iframe').exists()).toBe(false)
     expect(wrapper.get('.markdown-page-content h1').text()).toBe('Guide')
   })
+
+  it('removes embedded documents and phishing controls from Markdown while retaining content and page images', async () => {
+    appStore.cachedPublicSettings.custom_menu_items = [{ id: 'docs', url: 'md:guide' }]
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => `# Guide
+
+<iframe src="https://example.com/untrusted" srcdoc="<script>window.injected = true</script>"></iframe>
+<form action="https://example.com/collect"><input name="password"><button>Submit</button></form>
+<svg onload="window.injected = true"><circle /></svg>
+<p style="position:fixed" onclick="window.injected = true">Safe text</p>
+
+[Section](#guide-0)
+
+![Diagram](diagram.png)
+
+\`\`\`text
+sample
+\`\`\`
+` }))
+    const wrapper = mountPage()
+    await flushPromises()
+    const content = wrapper.get('.markdown-page-content')
+    expect(content.find('iframe, form, input, button:not(.copy-btn), svg, script').exists()).toBe(false)
+    expect(content.get('p').attributes()).not.toHaveProperty('style')
+    expect(content.get('p').attributes()).not.toHaveProperty('onclick')
+    expect(content.text()).toContain('Safe text')
+    expect(content.get('h1').attributes('id')).toBe('guide-0')
+    expect(content.get('a').attributes('href')).toBe('#guide-0')
+    expect(content.get('img').attributes('src')).toBe('/api/v1/pages/guide/images/diagram.png')
+    expect(content.get('pre code').text()).toContain('sample')
+    expect(wrapper.find('.toc-item').exists()).toBe(true)
+  })
 })

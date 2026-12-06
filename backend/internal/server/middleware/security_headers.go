@@ -64,6 +64,8 @@ var requiredCSPDirectiveValues = []struct {
 	{"worker-src", TencentCaptchaWorkerSource},
 }
 
+var generateNonceFunc = GenerateNonce
+
 // GenerateNonce generates a cryptographically secure random nonce.
 // 返回 error 以确保调用方在 crypto/rand 失败时能正确降级。
 func GenerateNonce() (string, error) {
@@ -116,12 +118,11 @@ func SecurityHeaders(cfg config.CSPConfig, getFrameSrcOrigins func() []string) g
 
 		if cfg.Enabled {
 			// Generate nonce for this request
-			nonce, err := GenerateNonce()
+			nonce, err := generateNonceFunc()
 			var csp string
 			if err != nil {
-				// crypto/rand 失败时降级为无 nonce 的 CSP 策略
-				log.Printf("[SecurityHeaders] %v — 降级为无 nonce 的 CSP", err)
-				csp = strings.ReplaceAll(finalPolicy, NonceTemplate, "'unsafe-inline'")
+				log.Printf("[SecurityHeaders] %v — 移除 CSP nonce 占位符", err)
+				csp = stripCSPNoncePlaceholder(finalPolicy)
 			} else {
 				c.Set(CSPNonceKey, nonce)
 				csp = strings.ReplaceAll(finalPolicy, NonceTemplate, "'nonce-"+nonce+"'")
@@ -130,6 +131,32 @@ func SecurityHeaders(cfg config.CSPConfig, getFrameSrcOrigins func() []string) g
 		}
 		c.Next()
 	}
+}
+
+// stripCSPNoncePlaceholder retains the configured sources when nonce creation
+// fails, without permitting arbitrary inline scripts or dropping a directive.
+func stripCSPNoncePlaceholder(policy string) string {
+	var directives []string
+	for _, raw := range strings.Split(policy, ";") {
+		fields := strings.Fields(raw)
+		if len(fields) == 0 {
+			continue
+		}
+		filtered := []string{fields[0]}
+		for _, field := range fields[1:] {
+			if field == NonceTemplate {
+				continue
+			}
+			if cleaned := strings.ReplaceAll(field, NonceTemplate, ""); cleaned != "" {
+				filtered = append(filtered, cleaned)
+			}
+		}
+		if len(fields) > 1 && len(filtered) == 1 {
+			filtered = append(filtered, "'none'")
+		}
+		directives = append(directives, strings.Join(filtered, " "))
+	}
+	return strings.Join(directives, "; ")
 }
 
 // AllowSameOriginEmbedHeaders permits the explicitly selected canvas response

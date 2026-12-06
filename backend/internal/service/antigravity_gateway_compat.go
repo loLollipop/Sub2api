@@ -84,7 +84,7 @@ func (s *AntigravityGatewayService) ForwardAsChatCompletions(
 	if err != nil {
 		return nil, s.writeAntigravityCompatError(c, http.StatusBadRequest, "invalid_request_error", err.Error())
 	}
-	claudeRequest, err := apicompat.ResponsesToAnthropicRequest(responsesRequest)
+	claudeRequest, err := apicompat.ResponsesToAnthropicRequestWithOptions(responsesRequest, &apicompat.ResponsesToAnthropicOptions{TargetModel: s.getMappedModel(account, request.Model)})
 	if err != nil {
 		return nil, s.writeAntigravityCompatError(c, http.StatusBadRequest, "invalid_request_error", err.Error())
 	}
@@ -140,9 +140,12 @@ func (s *AntigravityGatewayService) ForwardAsResponses(
 		return nil, s.writeAntigravityCompatError(c, http.StatusBadRequest, "invalid_request_error", "Failed to parse request body")
 	}
 
-	claudeRequest, err := apicompat.ResponsesToAnthropicRequest(&request)
+	claudeRequest, err := apicompat.ResponsesToAnthropicRequestWithOptions(&request, &apicompat.ResponsesToAnthropicOptions{TargetModel: s.getMappedModel(account, request.Model)})
 	if err != nil {
 		return nil, s.writeAntigravityCompatError(c, http.StatusBadRequest, "invalid_request_error", err.Error())
+	}
+	if request.MaxOutputTokens == nil || *request.MaxOutputTokens <= 0 {
+		clampAntigravityCompatMaxTokens(claudeRequest)
 	}
 	claudeRequest.Stream = request.Stream
 	claudeBody, err := json.Marshal(claudeRequest)
@@ -174,6 +177,19 @@ func (s *AntigravityGatewayService) validateAntigravityCompatAccount(c *gin.Cont
 	)
 }
 
+func clampAntigravityCompatMaxTokens(claudeRequest *apicompat.AnthropicRequest) {
+	if claudeRequest == nil {
+		return
+	}
+	if claudeRequest.MaxTokens > antigravityCompatMaxTokens {
+		claudeRequest.MaxTokens = antigravityCompatMaxTokens
+	}
+	if claudeRequest.Thinking != nil && claudeRequest.Thinking.Type == "enabled" &&
+		claudeRequest.Thinking.BudgetTokens >= claudeRequest.MaxTokens && claudeRequest.MaxTokens > 1 {
+		claudeRequest.Thinking.BudgetTokens = claudeRequest.MaxTokens - 1
+	}
+}
+
 func preserveChatCompletionTokenLimit(request *apicompat.ChatCompletionsRequest, claudeRequest *apicompat.AnthropicRequest) {
 	if request == nil || claudeRequest == nil {
 		return
@@ -184,7 +200,9 @@ func preserveChatCompletionTokenLimit(request *apicompat.ChatCompletionsRequest,
 	}
 	if limit != nil && *limit > 0 {
 		claudeRequest.MaxTokens = min(*limit, antigravityCompatMaxTokens)
+		return
 	}
+	clampAntigravityCompatMaxTokens(claudeRequest)
 }
 
 func (s *AntigravityGatewayService) forwardAntigravityCompat(

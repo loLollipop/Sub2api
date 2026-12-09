@@ -2,29 +2,29 @@
   "schema_version": 1,
   "upstream_repository": "kiss-kedaya/sub2api",
   "upstream_branch": "main",
-  "imported_version": "2.4.35",
-  "imported_commit": "74ba098c1d925bc6b6a4d08e0a3da5b1ee3c9f56",
+  "imported_version": "2.4.43",
+  "imported_commit": "613c0ee25e9e364406358afb2a842561cafb37ac",
   "personal_baseline_commit": "020b77873e0662a34f0169c4a40f883cd3f1b521",
-  "latest_observed_version": "2.4.35",
-  "latest_observed_release_commit": "74ba098c1d925bc6b6a4d08e0a3da5b1ee3c9f56",
-  "latest_observed_main_commit": "35c1e912e7fc319cb3842a61261c41cd4b479391",
+  "latest_observed_version": "2.4.43",
+  "latest_observed_release_commit": "613c0ee25e9e364406358afb2a842561cafb37ac",
+  "latest_observed_main_commit": "b20ddbdc735191b43c41479e40439d6745ff4ea1",
   "monitoring_policy": "official-releases-only; ignore draft, prerelease and unreleased branch commits",
-  "reviewed_release_tag": "v2.4.35",
-  "reviewed_release_commit": "74ba098c1d925bc6b6a4d08e0a3da5b1ee3c9f56",
+  "reviewed_release_tag": "v2.4.43",
+  "reviewed_release_commit": "613c0ee25e9e364406358afb2a842561cafb37ac",
   "observed_delta_review": {
-    "from_commit": "9103943bfe6f09c215c99c29b50c60c8bba97d5a",
-    "to_commit": "74ba098c1d925bc6b6a4d08e0a3da5b1ee3c9f56",
+    "from_commit": "74ba098c1d925bc6b6a4d08e0a3da5b1ee3c9f56",
+    "to_commit": "613c0ee25e9e364406358afb2a842561cafb37ac",
     "status": "selective_backport",
-    "scope": "Selected monitor public-IP policy, DOMPurify/Markdown/CSP nonce fixes, 45s idle connection defaults, SDK-safe native Gemini/bridge keepalive and mapped Kimi/MiniMax synthesized Anthropic limits. Preserve local real usage billing, privacy, native routing, prices and theme.",
-    "review_depth": "All commits and paths inventoried. Selected implementations, local callers and tests reviewed. Other changes classified by scope/module; deferred groups are not line-by-line audited. A checkpoint is not a full merge or a complete security audit.",
-    "evidence": "maintenance/notes/upstream-sync-20261206-v2435.md",
-    "selection_ledger": "maintenance/notes/fork-selection-ledger-20261206-v2435.json"
+    "scope": "Origin-aware cancellation at three HTTP transport handlers and Responses body reads; configured request-ID casing; original companion fixes. Preserve actual usage and no replay after accepted plugin work. Other protocol body-reader paths explicitly deferred.",
+    "review_depth": "All commits and changed paths inventoried. Selected slices, local callers and regressions reviewed. Other changes classified by subject and module; deferred groups are not line-by-line audited. A checkpoint is neither a complete merge nor a comprehensive security audit.",
+    "evidence": "maintenance/notes/upstream-sync-20261209-dual.md",
+    "selection_ledger": "maintenance/notes/fork-selection-ledger-20261209-v2443.json"
   },
   "sync_policy": "review-diff-then-selective-behavior-backport",
   "checkpoint_meaning": "Reviewed source history, not a complete merge. Selected source changes, excluded subfeatures and explicit deferrals are recorded in dated notes; release/deployment gates remain separate.",
   "cumulative_sync": {
     "status": "selective_sync_recorded_with_explicit_deferrals",
-    "source_head": "74ba098c1d925bc6b6a4d08e0a3da5b1ee3c9f56",
+    "source_head": "613c0ee25e9e364406358afb2a842561cafb37ac",
     "reviewed_without_runtime_changes": [
       "Formal v2.3.19: catalogue file loader and mutable six-hour upstream-main refresh remain with the deferred provider-blind metadata chain; no independent runtime fix imported. See maintenance/notes/upstream-sync-20261107-v2319.md.",
       "Formal v2.3.15 publishes the GIF numeric-string fix already adapted from leaf 9c518bf7f during the v2.3.14 review. Advance the formal source checkpoint; retain local bounded-integer validation and all existing feature exclusions. See maintenance/notes/upstream-sync-20261106-v2315.md.",
@@ -32,6 +32,7 @@
       "Formal v2.3.5: schedulable-timer confirmation and requestcapture diagnostic test fixes have no local module/caller. Review and monitoring checkpoints updated without importing deferred modules; see maintenance/notes/upstream-sync-20261103-v2305.md."
     ],
     "implemented_with_local_regression": [
+      "v2.4.43 selective sync: Origin-aware cancellation at three HTTP transport handlers and Responses body reads; configured request-ID casing; original companion fixes. Preserve actual usage and no replay after accepted plugin work. Other protocol body-reader paths explicitly deferred. See maintenance/notes/upstream-sync-20261209-dual.md and complete per-commit ledger; deferrals remain.",
       "Formal v2.4.35 selected monitor/DOMPurify/Markdown/CSP nonce, 45s idle defaults, Gemini SDK-safe SSE and mapped Kimi/MiniMax default-token slices. Preserve explicit thinking limits, actual terminal/partial usage, pricing and local UI. No automatic retry, output estimation or new SQL. See maintenance/notes/upstream-sync-20261206-v2435.md and the complete per-commit ledger; explicit deferrals remain.",
       "Formal v2.4.23 selected redacted thinking/privacy/WS/Antigravity slices; remove global system-role hoist at native outbound boundaries. Preserve local billing, prices and theme. See maintenance/notes/upstream-sync-20261202-v2423.md and complete selection ledger; explicit deferrals remain.",
       "Formal v2.4.21 selected slices: Codex external-context allowlist; bounded SSE framing/idle handling; privacy field paths/public Claude documentation; user-only stable cursor CSV export; Anthropic system-role hoist. Preserve personal v2.1.77, native routing, actual terminal/partial usage billing, failure diagnostics and local theme. See maintenance/notes/upstream-sync-20261202-v2421.md and the per-commit selection ledger; explicit deferrals remain.",
@@ -139,6 +140,40 @@
   ],
   "selected_deepseek_fix": "Formal v2304 native DeepSeek bypasses legacy call-ID/request-state rewriting and rejected-field retries; genuine reasoning and thinking-switch options are provider-gated. Existing legacy conversion empty-shell repair remains scoped. Preserve local key/conversation/requested-model replay isolation, native protocols and distinct IDs; no cache-key weakening, Hosted execution, DSML parser or live SSE ID rewrite.",
   "deferred_changes": [
+    {
+      "feature": "v2443-unselected-security-and-protocol-chains",
+      "upstream_commits": [
+        "6ace4e1f931dc03b45379a907ae2f197f9b6c387",
+        "35c1e912e7fc319cb3842a61261c41cd4b479391",
+        "5f2fcfa82b81a3e49d3db9383f09eab7fdb6b1df",
+        "8ffa62d5d958a7ef6d05594b0752890461cd95ef",
+        "f7987d23260d21e766822bf1854add4dd03cd593",
+        "d00e3c47077882530b433b5e7a6a5c184b852e8d",
+        "4137c2c268430d33c6879459943a2868f0a456b4",
+        "a266c5aca2a6b73396ef5f286acd7a095eda8903",
+        "09d0c0689e633d5b85085614c8673b1167dfcaf5",
+        "3ffe3856f8006538ae515f9877b899a5317b7328",
+        "801c5374a2f9f3acbc76e7d465a9e75c30b4ee2e",
+        "4b6c329200dcc35f2c23d0f6baa006bc0ddf4370",
+        "620d727b0f908ae460087c44b78878834afd7209",
+        "167def1fd92dff7a007018ef267c66fdd95c7cb5",
+        "debb8ff09e086830750b50c368c93798532e25ee",
+        "0682732d9b0211c648349f8d4ac2e39804425116",
+        "d3afa53f2979873593f080a2620832a2586bf5ad",
+        "53b357c4b358b464ebce76a29d8ca62381e817bc",
+        "24698c58c465bcfa02d707974e294b18917c4c69",
+        "64055cf9b485e02fbed58935a103b7a32e45e100",
+        "45288f268e9e57a1ec8361a0fecef6966a205eef",
+        "00334f77583c806d9b71c7aa7c7141f47903a308",
+        "134fe82486c5946844a5df21ce14ae5c72bbee7b",
+        "341754c125ab77429aed64adb6d91eccd0af3673",
+        "a1949ba51de9a40c37afa75a79105fde0dc55966",
+        "ff37146f0b25649a869b4731c89406ae44c6de96",
+        "428151e00bbb9964c4c444b1cea0a958a9cbb357"
+      ],
+      "reason": "See dated note and ledger. In particular the #972 security bundle, remaining Gemini/Anthropic/WS cancellation body-read chains, cursor aggregation, stateful scheduler/concurrency changes and broad UI/statistics work are not claimed implemented or audited.",
+      "evidence": "maintenance/notes/upstream-sync-20261209-dual.md"
+    },
     {
       "feature": "v2389-email-blacklist-batch-disable",
       "upstream_commits": [
@@ -1851,5 +1886,18 @@
       "linux_embed_build": "passed"
     },
     "release_version": "2.1.81"
+  },
+  "dual_sync_20261209": {
+    "baseline_head": "5aea04ce92e13c610e8d0f4904f0f1b98579a1e5",
+    "from_release": "v2.4.35",
+    "to_release": "v2.4.43",
+    "source_commit": "613c0ee25e9e364406358afb2a842561cafb37ac",
+    "source_commits": 50,
+    "source_paths": 1116,
+    "note": "maintenance/notes/upstream-sync-20261209-dual.md",
+    "ledger": "maintenance/notes/fork-selection-ledger-20261209-v2443.json",
+    "personal_version": "2.1.81",
+    "release_status": "Local synchronization only; no VERSION bump, commit, push or deployment.",
+    "scope": "Origin-aware cancellation at three HTTP transport handlers and Responses body reads; configured request-ID casing; original companion fixes. Preserve actual usage and no replay after accepted plugin work. Other protocol body-reader paths explicitly deferred."
   }
 }

@@ -15,19 +15,21 @@
     "v0.2.24": "5c2982a81b46e2142d0143d2f83c1ce9c4da1d24",
     "v0.2.25": "348997267d756eab5729bb6b78a275a15d18796a",
     "v0.2.26": "9494105c7e350937a61bd78b3f913a5a10867f58",
-    "v0.2.27": "4f41f253f4422753ce7ba16f7ad7ab5d0bdf05e5"
+    "v0.2.27": "4f41f253f4422753ce7ba16f7ad7ab5d0bdf05e5",
+    "v0.2.28": "aa5d53fe81509314f371d53e3b3aa6495ac88b00"
   },
-  "latest_reviewed_main_commit": "4f41f253f4422753ce7ba16f7ad7ab5d0bdf05e5",
+  "latest_reviewed_main_commit": "aa5d53fe81509314f371d53e3b3aa6495ac88b00",
   "monitoring_policy": "official-releases-only; ignore draft, prerelease and unreleased branch commits",
-  "reviewed_release_tag": "v0.2.27",
-  "reviewed_release_commit": "4f41f253f4422753ce7ba16f7ad7ab5d0bdf05e5",
+  "reviewed_release_tag": "v0.2.28",
+  "reviewed_release_commit": "aa5d53fe81509314f371d53e3b3aa6495ac88b00",
   "checkpoint_meaning": "Selectively reviewed/backported source history, not a complete merge of the upstream release.",
   "base_commit": "60afb8d325785f37f0a09df02b5b21ad9ddf2960",
   "selection_policy": "selective-behavior-backport-with-regression-tests",
   "cumulative_sync": {
     "status": "selective_sync_recorded_with_resolved_historical_deferrals_and_explicit_remaining_scope",
-    "source_head": "4f41f253f4422753ce7ba16f7ad7ab5d0bdf05e5",
+    "source_head": "aa5d53fe81509314f371d53e3b3aa6495ac88b00",
     "implemented_with_local_regression": [
+      "v0.2.28 selective sync: Custom-key error/budget privacy, SSE panic/terminal usage, GLM three-tier effort and JSON-with-SSE-header passthrough correction. See maintenance/notes/upstream-sync-20261209-dual.md and complete per-commit ledger; deferrals remain.",
       "Formal v0.2.27 selected privacy/protocol/configuration/usage slices; system-role conflict resolved per protocol. See maintenance/notes/upstream-sync-20261202-v2423.md and complete selection ledger; explicit deferrals remain.",
       "Formal v0.2.26 selected slices: URL images/moderation, Responses length/tool-call/object-arguments fixes, Gemini metadata/wire accounting and AI Studio signatures, quota refresh/labels, OAuth verification, final retry reset and both Claude bridge usage header sampling. See maintenance/notes/upstream-sync-20261129-dual.md and complete per-commit selection ledger; explicit deferrals remain.",
       "Formal v0.2.25 selected deterministic passthrough errors/rules, Unicode-safe bounded error metadata and compact terminal codes. Account metadata/header identity features deferred. See maintenance/notes/upstream-sync-20261124-dual-canvas.md",
@@ -174,7 +176,15 @@
     {"commit": "40d9c0964b05f192f3b31ab155aa037eebf42593", "scope": "websocket-http-bridge-codex-fingerprint", "note": "Local adaptation and regression evidence: maintenance/notes/upstream-sync-20261107-v0220.md"},
     {"commit": "c476edbf40f100f04a08619da665439d3dd8e795", "scope": "skip-forced-mode-responses-probe", "note": "Local adaptation and regression evidence: maintenance/notes/upstream-sync-20261107-v0220.md"},
     {"commit": "a8d90a72ea05579fae9061783fd886ef42c779e7", "scope": "setup-token-passive-weekly-usage", "note": "Local adaptation and regression evidence: maintenance/notes/upstream-sync-20261107-v0220.md"},
-    {"commit": "fa6f06510b6de03b80c329e2be4e5e0b112c079b", "scope": "body-limit-error-passthrough-rule-priority", "note": "Local adaptation and regression evidence: maintenance/notes/upstream-sync-20261107-v0220.md"}
+    {"commit": "fa6f06510b6de03b80c329e2be4e5e0b112c079b", "scope": "body-limit-error-passthrough-rule-priority", "note": "Local adaptation and regression evidence: maintenance/notes/upstream-sync-20261107-v0220.md"},
+    { "commit": "c678e772af21160efc875ef73bde29f4af594480", "scope": "custom-key-rejection", "note": "maintenance/notes/upstream-sync-20261209-dual.md" },
+    { "commit": "bbe23f757846a5503e51a2e358719a569b4f1701", "scope": "glm-three-tier", "note": "maintenance/notes/upstream-sync-20261209-dual.md" },
+    { "commit": "02b4054f57bcc3923fe037a4fb05bb292e45c1d4", "scope": "json-sse-header", "note": "maintenance/notes/upstream-sync-20261209-dual.md" },
+    { "commit": "29965f06503b965e0c48f4398d75192f59c16a87", "scope": "json-sse-header", "note": "maintenance/notes/upstream-sync-20261209-dual.md" },
+    { "commit": "7586a4ecfbc4cd334d4e3156f68206d650bb9ec1", "scope": "json-sse-header", "note": "maintenance/notes/upstream-sync-20261209-dual.md" },
+    { "commit": "05dac58962920638fb74609b2ec384cdb19efde9", "scope": "json-sse-header-regression", "note": "maintenance/notes/upstream-sync-20261209-dual.md" },
+    { "commit": "cad3805f16d970dfc52b1b20d2747ca603650c7e", "scope": "sse-reader-panic", "note": "maintenance/notes/upstream-sync-20261209-dual.md" },
+    { "commit": "a70cfcdc22861a4b4d46e5bfe70286ef95e553f7", "scope": "sse-terminal-after-panic", "note": "maintenance/notes/upstream-sync-20261209-dual.md" }
   ],
   "preserve_during_future_sync": [
     "Existing 0.15 billing and fixed-price shop-link recharge customizations",
@@ -190,13 +200,13 @@
     "2026-11-07: retain real terminal usage rather than disconnect truncation/estimation or 95% cache charging. HTTP request memory budgets are now fully adapted in this sync. Unrelated transport timeout/session-cache/background-worker redesign from457602c8f remains excluded."
   ],
   "observed_delta_review": {
-    "from_commit": "9494105c7e350937a61bd78b3f913a5a10867f58",
-    "to_commit": "4f41f253f4422753ce7ba16f7ad7ab5d0bdf05e5",
+    "from_commit": "4f41f253f4422753ce7ba16f7ad7ab5d0bdf05e5",
+    "to_commit": "aa5d53fe81509314f371d53e3b3aa6495ac88b00",
     "status": "selective_backport",
-    "scope": "Privacy, protocol compatibility, Codex templates and current-request usage displays; system-role conflict resolved per protocol. See dated note.",
-    "review_depth": "All commits and paths inventoried; selected implementations/callers/tests reviewed. Deferred groups are not line-by-line audited. A reviewed checkpoint does not mean a full merge.",
-    "evidence": "maintenance/notes/upstream-sync-20261202-v2423.md",
-    "selection_ledger": "maintenance/notes/original-selection-ledger-20261202-v0227.json"
+    "scope": "Custom-key error/budget privacy, SSE panic/terminal usage, GLM three-tier effort and JSON-with-SSE-header passthrough correction.",
+    "review_depth": "All commits and changed paths inventoried. Selected slices, local callers and regressions reviewed. Other changes classified by subject and module; deferred groups are not line-by-line audited. A checkpoint is neither a complete merge nor a comprehensive security audit.",
+    "evidence": "maintenance/notes/upstream-sync-20261209-dual.md",
+    "selection_ledger": "maintenance/notes/original-selection-ledger-20261209-v0228.json"
   },
   "sync_20261022": {
     "evidence": "maintenance/notes/upstream-sync-20261022.md",
@@ -358,7 +368,7 @@
     },
     "source_inventory": ".artifacts/dual-sync-20261118/original-selection-ledger.json"
   },
-  "latest_observed_main_commit": "667902572f6d8a064dd29cbdd05609acc549f7d6",
+  "latest_observed_main_commit": "fa5fcab5f0e3f347aaed94ae038a2f7896b4932b",
   "sync_20261118_v0223": {
     "evidence": "maintenance/notes/upstream-sync-20261118-v0223.md",
     "source_inventory": "maintenance/notes/original-selection-ledger-20261118-v0223.json",
@@ -633,7 +643,7 @@
       "real_redis_integration": false
     }
   },
-  "latest_observed_release_commit": "4f41f253f4422753ce7ba16f7ad7ab5d0bdf05e5",
+  "latest_observed_release_commit": "aa5d53fe81509314f371d53e3b3aa6495ac88b00",
   "dual_sync_20261202_v2423": {
     "baseline_head": "f4d94fae43089833c9f9617fc6b5ae763afa6468",
     "from_release": "v0.2.26",
@@ -647,5 +657,18 @@
     "release_status": "User subsequently authorized GitHub submission and controlled deployment as v2.1.79; final artifact, backup/restore and production evidence recorded separately.",
     "release_version": "2.1.79",
     "scope": "Selected privacy/protocol/config/usage fixes; preserve local prices, real terminal/partial usage billing, failure diagnostics, native routing, Images API/groups, theme and home responsiveness. No dependencies, SQL, production configuration or protected user tests changed."
+  },
+  "dual_sync_20261209": {
+    "baseline_head": "5aea04ce92e13c610e8d0f4904f0f1b98579a1e5",
+    "from_release": "v0.2.27",
+    "to_release": "v0.2.28",
+    "source_commit": "aa5d53fe81509314f371d53e3b3aa6495ac88b00",
+    "source_commits": 239,
+    "source_paths": 461,
+    "note": "maintenance/notes/upstream-sync-20261209-dual.md",
+    "ledger": "maintenance/notes/original-selection-ledger-20261209-v0228.json",
+    "personal_version": "2.1.81",
+    "release_status": "Local synchronization only; no VERSION bump, commit, push or deployment.",
+    "scope": "Custom-key error/budget privacy, SSE panic/terminal usage, GLM three-tier effort and JSON-with-SSE-header passthrough correction."
   }
 }

@@ -31,6 +31,8 @@ const (
 	openAIStreamScannerShutdownTimeout              = time.Second
 )
 
+var errOpenAISSEPanic = errors.New("openai SSE reader panicked")
+
 // openaiStreamingResult streaming response result
 type openaiStreamingResult struct {
 	usage                    *OpenAIUsage
@@ -579,6 +581,9 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 			result, err := finalizeStream()
 			return result, err, true
 		}
+		if errors.Is(scanErr, errOpenAISSEPanic) {
+			return resultWithUsage(), scanErr, true
+		}
 		// 客户端断开/取消请求时，上游读取往往会返回 context canceled。
 		// /v1/responses 的 SSE 事件必须符合 OpenAI 协议；这里不注入自定义 error event，避免下游 SDK 解析失败。
 		if errors.Is(scanErr, context.Canceled) || errors.Is(scanErr, context.DeadlineExceeded) {
@@ -587,6 +592,9 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 			}
 			if eventShouldFlush {
 				flushPending("Client disconnected during canceled stream flush, returning collected usage")
+			}
+			if !isClientContextErrorMatch(ctx, c, scanErr) {
+				scanErr = normalizeNonClientCancelError(scanErr)
 			}
 			return resultWithUsage(), fmt.Errorf("stream usage incomplete: %w", scanErr), true
 		}
@@ -1026,6 +1034,14 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 		defer close(scanDone)
 		defer putSSEScannerBuf64K(scanBuf)
 		defer close(events)
+		defer func() {
+			if recover() != nil {
+				// Panic values can contain upstream payloads; record only a fixed
+				// message and stack, then let the owner return collected usage.
+				logger.L().Error("OpenAI SSE reader panicked", zap.Int64("account_id", streamAccountID), zap.Stack("stack"))
+				_ = sendEvent(scanEvent{err: errOpenAISSEPanic})
+			}
+		}()
 		for documentScanner.Scan() {
 			atomic.StoreInt64(&lastReadAt, time.Now().UnixNano())
 			if !sendEvent(scanEvent{line: documentScanner.Text()}) {

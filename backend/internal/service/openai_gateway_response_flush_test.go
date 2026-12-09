@@ -121,6 +121,7 @@ type openAIResponseFlushReadError struct {
 	payload []byte
 	err     error
 	sent    bool
+	onError func()
 }
 
 func (r *openAIResponseFlushReadError) Read(data []byte) (int, error) {
@@ -129,6 +130,9 @@ func (r *openAIResponseFlushReadError) Read(data []byte) (int, error) {
 		return copy(data, r.payload), nil
 	}
 	if r.err != nil {
+		if r.onError != nil {
+			r.onError()
+		}
 		return 0, r.err
 	}
 	return 0, io.ErrUnexpectedEOF
@@ -276,18 +280,46 @@ func TestOpenAIResponseFlush_PreambleWithoutTerminalRemainsBufferedForFailover(t
 	require.Empty(t, flushes)
 }
 
-func TestOpenAIResponseFlush_CanceledAfterOutputFlushesResidualWithoutErrorEvent(t *testing.T) {
+func TestOpenAIResponseFlush_UpstreamCanceledAfterOutputFlushesResidualWithoutErrorEvent(t *testing.T) {
 	body := "data: {\"type\":\"response.output_text.delta\",\"delta\":\"partial\"}\n"
 	recorder := newOpenAIResponseFlushRecorder()
 
 	result, err := runOpenAIResponseFlushTest(recorder, &openAIResponseFlushReadError{payload: []byte(body), err: context.Canceled}, config.GatewayConfig{})
 
-	require.ErrorIs(t, err, context.Canceled)
+	require.ErrorIs(t, err, ErrUpstreamContextCanceled)
+	require.NotErrorIs(t, err, context.Canceled)
 	require.NotNil(t, result)
+	require.False(t, result.clientDisconnect)
 	gotBody, flushes := recorder.snapshot()
 	require.Equal(t, body, gotBody)
 	require.Equal(t, []string{body}, flushes)
 	require.NotContains(t, gotBody, "stream_read_error")
+}
+
+func TestOpenAIResponseFlush_ClientCanceledAfterOutputKeepsDisconnectOrigin(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	body := "data: {\"type\":\"response.output_text.delta\",\"delta\":\"partial\"}\n\n"
+	recorder := newOpenAIResponseFlushRecorder()
+	c, _ := gin.CreateTestContext(recorder)
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1/responses", nil).WithContext(ctx)
+	resp := &http.Response{
+		StatusCode: http.StatusOK,
+		Header:     http.Header{"Content-Type": []string{"text/event-stream"}},
+		Body:       &openAIResponseFlushReadError{payload: []byte(body), err: context.Canceled, onError: cancel},
+	}
+	svc := &OpenAIGatewayService{cfg: &config.Config{}}
+	// The upstream caller may be detached; the request still identifies a real client cancellation.
+	result, err := svc.handleStreamingResponse(context.Background(), resp, c, &Account{ID: 1, Platform: PlatformOpenAI, Type: AccountTypeOAuth}, time.Now(), "gpt-5", "gpt-5")
+
+	require.ErrorIs(t, err, context.Canceled)
+	require.NotErrorIs(t, err, ErrUpstreamContextCanceled)
+	require.NotNil(t, result)
+	require.True(t, result.clientDisconnect)
+	gotBody, flushes := recorder.snapshot()
+	require.Equal(t, body, gotBody)
+	require.Equal(t, []string{body}, flushes)
 }
 
 func TestOpenAIResponseFlush_KeepaliveFlushesImmediately(t *testing.T) {

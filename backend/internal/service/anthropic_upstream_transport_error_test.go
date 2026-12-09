@@ -80,6 +80,9 @@ func TestHandleAnthropicUpstreamTransportError_ContextCanceledDoesNotFailOverOrU
 	c, rec := newAnthropicTransportErrorTestContext()
 	repo := &anthropicTransportErrorRepoStub{}
 	svc := &GatewayService{accountRepo: repo}
+	clientCtx, cancel := context.WithCancel(c.Request.Context())
+	cancel()
+	c.Request = c.Request.WithContext(clientCtx)
 	account := newAnthropicAPIKeyAccountForTest()
 
 	err := svc.handleAnthropicUpstreamTransportError(

@@ -2,6 +2,7 @@ package service
 
 import (
 	"net/http"
+	"net/textproto"
 	"strings"
 	"unicode/utf8"
 
@@ -37,7 +38,51 @@ func UpstreamRequestIDFromHeaders(account *Account, h http.Header) string {
 	if name == "" {
 		return ""
 	}
-	return strings.TrimSpace(h.Get(name))
+	return lookupHeaderCaseInsensitive(h, name)
+}
+
+func firstNonEmptyHeaderValue(values []string) string {
+	for _, raw := range values {
+		if trimmed := strings.TrimSpace(raw); trimmed != "" {
+			return trimmed
+		}
+	}
+	return ""
+}
+
+// lookupHeaderCaseInsensitive 在 http.Header 中按大小写无关方式查找头值。
+// 除走 O(1) 规范化键快路径外，还兼容未规范化（如原始小写 "x-client-request-id"
+// 或全大写 "X-Client-Request-ID"）的 map 键，并在多个大小写变体同时存在时保持确定性。
+func lookupHeaderCaseInsensitive(h http.Header, name string) string {
+	name = strings.TrimSpace(name)
+	if len(h) == 0 || name == "" {
+		return ""
+	}
+	if v := firstNonEmptyHeaderValue(h[name]); v != "" {
+		return v
+	}
+	canonical := textproto.CanonicalMIMEHeaderKey(name)
+	if canonical != name {
+		if v := firstNonEmptyHeaderValue(h[canonical]); v != "" {
+			return v
+		}
+	}
+	bestKey := ""
+	bestVal := ""
+	for k, vals := range h {
+		if !strings.EqualFold(k, name) {
+			continue
+		}
+		v := firstNonEmptyHeaderValue(vals)
+		if v == "" {
+			continue
+		}
+		if bestKey == "" || k < bestKey {
+			bestKey = k
+			bestVal = v
+		}
+	}
+	return bestVal
 }
 
 // usageUpstreamRequestIDPtr 生成落库到 usage_logs.upstream_request_id 的值。

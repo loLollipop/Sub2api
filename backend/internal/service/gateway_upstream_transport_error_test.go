@@ -168,6 +168,9 @@ func TestHandleUpstreamTransportError_ClientCanceledNoFailover(t *testing.T) {
 	c := newTransportErrorTestGin(t)
 	account := &Account{ID: 149, Name: "acc", Platform: PlatformAnthropic}
 
+	clientCtx, cancel := context.WithCancel(c.Request.Context())
+	cancel()
+	c.Request = c.Request.WithContext(clientCtx)
 	inErr := context.Canceled
 	err := s.handleUpstreamTransportError(context.Background(), c, account, inErr, OpsUpstreamErrorEvent{})
 

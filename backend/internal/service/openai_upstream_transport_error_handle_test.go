@@ -145,13 +145,17 @@ func TestHandleOpenAIUpstreamTransportError_HeaderTimeoutDoesNotUnschedule(t *te
 	require.Equal(t, 0, rec.Body.Len())
 }
 
-// context.Canceled means the client disconnected — do NOT fail over to another
+// A confirmed canceled client request means the client disconnected — do NOT fail over to another
 // account and do NOT temporarily evict this one.
 func TestHandleOpenAIUpstreamTransportError_ContextCanceled_NoFailoverNoEviction(t *testing.T) {
 	repo := &openaiTransportAccountRepoStub{}
 	svc := &OpenAIGatewayService{accountRepo: repo}
 	account := &Account{ID: 77, Name: "healthy", Platform: PlatformOpenAI}
 	c, rec := newOpenAITransportErrTestContext()
+
+	clientCtx, cancel := context.WithCancel(c.Request.Context())
+	cancel()
+	c.Request = c.Request.WithContext(clientCtx)
 
 	err := svc.handleOpenAIUpstreamTransportError(context.Background(), c, account,
 		context.Canceled, false)
@@ -169,7 +173,7 @@ func TestHandleOpenAIUpstreamTransportError_ContextCanceled_NoFailoverNoEviction
 	require.Equal(t, 0, rec.Body.Len())
 }
 
-// context.Canceled wrapped inside another error must also avoid failover.
+// A wrapped cancellation with a confirmed canceled client must also avoid failover.
 func TestHandleOpenAIUpstreamTransportError_WrappedContextCanceled_NoFailover(t *testing.T) {
 	repo := &openaiTransportAccountRepoStub{}
 	svc := &OpenAIGatewayService{accountRepo: repo}
@@ -177,6 +181,10 @@ func TestHandleOpenAIUpstreamTransportError_WrappedContextCanceled_NoFailover(t 
 	c, _ := newOpenAITransportErrTestContext()
 
 	wrapped := fmt.Errorf("http request failed: %w", context.Canceled)
+	clientCtx, cancel := context.WithCancel(c.Request.Context())
+	cancel()
+	c.Request = c.Request.WithContext(clientCtx)
+
 	err := svc.handleOpenAIUpstreamTransportError(context.Background(), c, account, wrapped, false)
 
 	var fo *UpstreamFailoverError
@@ -346,6 +354,10 @@ func TestHandleOpenAIUpstreamTransportError_ContextCanceledSkipsOllamaActivity(t
 		Credentials: map[string]any{"api_key": "k-ollama", "base_url": "https://ollama.com"},
 	}
 	c, _ := newOpenAITransportErrTestContext()
+
+	clientCtx, cancel := context.WithCancel(c.Request.Context())
+	cancel()
+	c.Request = c.Request.WithContext(clientCtx)
 
 	err := svc.handleOpenAIUpstreamTransportError(context.Background(), c, ollama, context.Canceled, false)
 

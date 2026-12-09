@@ -1,0 +1,3317 @@
+{
+  "source": "Wei-Shaw/sub2api",
+  "from_release": "v0.2.27",
+  "from_commit": "4f41f253f4422753ce7ba16f7ad7ab5d0bdf05e5",
+  "to_release": "v0.2.28",
+  "to_commit": "aa5d53fe81509314f371d53e3b3aa6495ac88b00",
+  "release_published_at": "2026-12-07T09:49:17Z",
+  "source_commit_count": 239,
+  "source_changed_path_count": 461,
+  "source_new_sql_files": [
+    "backend/migrations/243_ollama_cloud_channel_monitor_provider.sql",
+    "backend/migrations/ollama_cloud_platform_migration_test.go"
+  ],
+  "review_depth": "All commits and changed paths inventoried. Selected slices, local callers and regressions reviewed. Other changes classified by subject and module; deferred groups are not line-by-line audited. A checkpoint is neither a complete merge nor a comprehensive security audit.",
+  "decision_counts": {
+    "deferred": 153,
+    "integration_record": 70,
+    "selected_slice": 8,
+    "already_covered": 5,
+    "excluded": 3
+  },
+  "commits": [
+    {
+      "commit": "d1f65572c146df4efef8039633894b164af82f34",
+      "subject": "feat(composite): balance compatible providers with sticky sessions",
+      "paths": [
+        "backend/internal/handler/composite_platform.go",
+        "backend/internal/handler/composite_platform_pool_test.go",
+        "backend/internal/handler/composite_pool_attempt_policy.go",
+        "backend/internal/handler/composite_pool_attempt_policy_test.go",
+        "backend/internal/handler/endpoint.go",
+        "backend/internal/handler/endpoint_upstream_record_test.go",
+        "backend/internal/handler/openai_chat_completions.go",
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/handler/ops_error_logger.go",
+        "backend/internal/pkg/ctxkey/ctxkey.go",
+        "backend/internal/server/routes/gateway.go",
+        "backend/internal/server/routes/gateway_composite_cross_platform_dispatch_test.go",
+        "backend/internal/server/routes/gateway_composite_pool_attempt_policy_test.go",
+        "backend/internal/server/routes/gateway_composite_pool_policy_test.go",
+        "backend/internal/server/routes/gateway_composite_pool_test.go",
+        "backend/internal/service/billing_cache_service.go",
+        "backend/internal/service/composite_account_claims.go",
+        "backend/internal/service/composite_account_claims_test.go",
+        "backend/internal/service/composite_model_route.go",
+        "backend/internal/service/composite_platform.go",
+        "backend/internal/service/composite_platform_test.go",
+        "backend/internal/service/composite_pool_attempt_policy_test.go",
+        "backend/internal/service/composite_pool_contract_test.go",
+        "backend/internal/service/composite_pool_policy.go",
+        "backend/internal/service/composite_route_resolver.go",
+        "backend/internal/service/gateway_forward_as_chat_completions.go",
+        "backend/internal/service/gateway_hotpath_optimization_test.go",
+        "backend/internal/service/gateway_scheduling.go",
+        "backend/internal/service/gateway_service.go",
+        "backend/internal/service/gateway_upstream_record_test.go",
+        "backend/internal/service/gateway_upstream_request.go",
+        "backend/internal/service/openai_account_scheduler.go",
+        "backend/internal/service/openai_account_scheduler_test.go",
+        "backend/internal/service/openai_composite_pool_scheduling_test.go",
+        "backend/internal/service/openai_gateway_messages.go",
+        "backend/internal/service/openai_gateway_messages_anthropic_native.go",
+        "backend/internal/service/openai_gateway_messages_chat_fallback.go",
+        "backend/internal/service/openai_gateway_scheduling.go",
+        "backend/internal/service/openai_gateway_usage.go",
+        "backend/internal/service/openai_ws_forwarder_support.go",
+        "backend/internal/service/ops_upstream_context.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "006ed5af252055084faca6581d109e101b957e90",
+      "subject": "fix(composite): handle unavailable sticky accounts without panic",
+      "paths": [
+        "backend/internal/service/openai_composite_pool_sticky_nil_test.go",
+        "backend/internal/service/openai_gateway_scheduling.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "16612cd6a73a25a6fe6d373f542e8bf2f263b1dc",
+      "subject": "test(composite): align empty-mapping deepseek fixtures with official model whitelist",
+      "paths": [
+        "backend/internal/service/composite_account_claims_test.go",
+        "backend/internal/service/composite_pool_contract_test.go",
+        "backend/internal/service/openai_composite_pool_scheduling_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "7ff8fd34586e4c5285868763b4e765968b18c723",
+      "subject": "feat(composite): serve cross-family pools via per-account protocol dispatch",
+      "paths": [
+        "backend/internal/handler/composite_generic_pool_messages_test.go",
+        "backend/internal/handler/composite_generic_pool_text_endpoints_test.go",
+        "backend/internal/handler/composite_pool_attempt_policy.go",
+        "backend/internal/handler/gateway_handler.go",
+        "backend/internal/handler/gateway_handler_chat_completions.go",
+        "backend/internal/handler/gateway_handler_responses.go",
+        "backend/internal/server/routes/gateway.go",
+        "backend/internal/server/routes/gateway_composite_pool_test.go",
+        "backend/internal/service/composite_generic_pool.go",
+        "backend/internal/service/composite_generic_pool_scheduling_test.go",
+        "backend/internal/service/gateway_anthropic_passthrough.go",
+        "backend/internal/service/gateway_count_tokens.go",
+        "backend/internal/service/gateway_scheduling.go",
+        "backend/internal/service/gateway_upstream_request.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "110958f77a9e45191dd101728e2183cd0eeb866d",
+      "subject": "feat(platform): add ollama_cloud platform skeleton",
+      "paths": [
+        "backend/ent/channelmonitor/channelmonitor.go",
+        "backend/ent/channelmonitorrequesttemplate/channelmonitorrequesttemplate.go",
+        "backend/ent/migrate/schema.go",
+        "backend/ent/schema/channel_monitor.go",
+        "backend/ent/schema/channel_monitor_request_template.go",
+        "backend/ent/schema/user_platform_quota.go",
+        "backend/internal/domain/constants.go",
+        "backend/internal/service/domain_constants.go",
+        "backend/migrations/239_ollama_cloud_platform.sql",
+        "backend/migrations/ollama_cloud_platform_migration_test.go",
+        "frontend/src/components/common/PlatformIcon.vue",
+        "frontend/src/components/keys/UseKeyModal.vue",
+        "frontend/src/constants/__tests__/platforms.spec.ts",
+        "frontend/src/constants/platforms.ts",
+        "frontend/src/i18n/locales/en/admin/accounts.ts",
+        "frontend/src/i18n/locales/zh/admin/accounts.ts",
+        "frontend/src/types/index.ts",
+        "frontend/src/utils/platformColors.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "0ec37bd26b4b2510cb71c5c887993facdc9b1a76",
+      "subject": "fix(ollama): normalize DeepSeek reasoning by upstream endpoint, not platform",
+      "paths": [
+        "backend/internal/service/openai_gateway_chat_completions_raw.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_cc_reasoning.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_cc_reasoning_test.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_max_tokens_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "fb8408029d6bc5f4290fac3030a35d5811a71669",
+      "subject": "fix(ollama): apply DeepSeek reasoning/max_tokens adapter on CC bridge paths",
+      "paths": [
+        "backend/internal/service/openai_gateway_cc_pipeline.go",
+        "backend/internal/service/openai_gateway_messages_chat_fallback.go",
+        "backend/internal/service/openai_gateway_messages_chat_fallback_ollama_test.go",
+        "backend/internal/service/openai_gateway_responses_chat_fallback.go",
+        "backend/internal/service/openai_gateway_responses_chat_fallback_ollama_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "3182f6d1ccaa8347cf93975f2a77d45369f72897",
+      "subject": "fix(ollama): clamp DeepSeek max_output_tokens on all native Responses paths",
+      "paths": [
+        "backend/internal/service/openai_gateway_chat_completions.go",
+        "backend/internal/service/openai_gateway_forward.go",
+        "backend/internal/service/openai_gateway_messages.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_max_tokens.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_max_tokens_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "0d22f90e04909b17f3efb4324633570409b9e1f4",
+      "subject": "feat(platform): wire ollama_cloud into scheduling and routing",
+      "paths": [
+        "backend/internal/server/routes/gateway.go",
+        "backend/internal/service/account.go",
+        "backend/internal/service/domain_constants.go",
+        "backend/internal/service/ollama_cloud_platform_routing_test.go",
+        "backend/internal/service/openai_gateway_cc_pipeline.go",
+        "backend/internal/service/openai_gateway_count_tokens.go",
+        "backend/internal/service/openai_gateway_forward.go",
+        "backend/internal/service/openai_gateway_messages_anthropic_native.go",
+        "backend/internal/service/openai_gateway_passthrough.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "3b0e4f792c6f9ac4420b8fd7e31091bc5d70a9d1",
+      "subject": "feat(platform): admit ollama_cloud to scheduling pool and composite routes",
+      "paths": [
+        "backend/internal/handler/admin/group_handler.go",
+        "backend/internal/handler/admin/group_handler_platform_test.go",
+        "backend/internal/model/error_passthrough_rule.go",
+        "backend/internal/model/error_passthrough_rule_test.go",
+        "backend/internal/service/account.go",
+        "backend/internal/service/account_header_override.go",
+        "backend/internal/service/account_service.go",
+        "backend/internal/service/cn_providers_test.go",
+        "backend/internal/service/composite_platform.go",
+        "backend/internal/service/composite_platform_test.go",
+        "backend/internal/service/ollama_cloud_scheduling_test.go",
+        "backend/internal/service/openai_gateway_scheduling.go",
+        "backend/internal/service/ratelimit_service.go",
+        "backend/internal/service/ratelimit_service_403_html_test.go",
+        "backend/internal/service/scheduler_snapshot_service.go",
+        "backend/internal/service/upstream_billing_probe.go",
+        "backend/internal/service/upstream_models.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "b868e94c152764820f199a5e7ccd02acb5d2146e",
+      "subject": "feat(platform): align ollama_cloud platform lists for composite routing and pricing",
+      "paths": [
+        "backend/internal/handler/composite_platform_test.go",
+        "backend/internal/handler/gateway_handler.go",
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/service/channel_service.go",
+        "backend/internal/service/channel_service_test.go",
+        "backend/internal/service/scheduler_snapshot_bulk_event_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "551797e24f76344813a78585079ba3ff4d6bd25e",
+      "subject": "feat(ollama): platform-ize ollama_cloud usage service",
+      "paths": [
+        "backend/internal/repository/account_repo_ollama_cloud_usage.go",
+        "backend/internal/repository/account_repo_ollama_cloud_usage_test.go",
+        "backend/internal/repository/proxy_repo_upstream_billing_probe_test.go",
+        "backend/internal/service/ollama_cloud_usage.go",
+        "backend/internal/service/ollama_cloud_usage_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "61441ba44d4cac2959d578138ed34a9e02c23009",
+      "subject": "feat(ui): render ollama_cloud usage cell",
+      "paths": [
+        "frontend/src/components/account/AccountUsageCell.vue",
+        "frontend/src/components/account/__tests__/AccountUsageCell.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "361e584bcf28e7a8952a201ee1c4285c142b0cc8",
+      "subject": "feat(ollama): make responses and max_tokens hooks platform-aware",
+      "paths": [
+        "backend/internal/handler/admin/account_handler.go",
+        "backend/internal/service/account.go",
+        "backend/internal/service/account_test_service_cn_adaptive.go",
+        "backend/internal/service/adaptive_api_protocol_test.go",
+        "backend/internal/service/cn_providers_test.go",
+        "backend/internal/service/ollama_cloud_messages_max_tokens.go",
+        "backend/internal/service/ollama_cloud_messages_max_tokens_test.go",
+        "backend/internal/service/ollama_cloud_platform_routing_test.go",
+        "backend/internal/service/openai_apikey_responses_probe.go",
+        "backend/internal/service/openai_apikey_responses_probe_test.go",
+        "backend/internal/service/openai_gateway_conversation_guard_test.go",
+        "backend/internal/service/openai_gateway_deepseek_input_image_test.go",
+        "backend/internal/service/openai_gateway_forward.go",
+        "backend/internal/service/openai_gateway_messages_chat_fallback_ollama_test.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_cc_reasoning.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_cc_reasoning_test.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_max_tokens.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_max_tokens_test.go",
+        "backend/internal/service/openai_gateway_passthrough.go",
+        "backend/internal/service/openai_gateway_request_body.go",
+        "backend/internal/service/openai_gateway_responses_chat_fallback_ollama_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "c42b7583726f1f94a7f45fbd3efaef13aaf8b84d",
+      "subject": "feat(billing): price ollama cloud models and resolve tagged model names",
+      "paths": [
+        "backend/internal/service/billing_service.go",
+        "backend/internal/service/model_pricing_resolver.go",
+        "backend/internal/service/ollama_cloud_pricing_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "a6f83e9d04af65d0c77bb00bf9fcb07ef65ceb91",
+      "subject": "fix(billing): keep gpt-oss names out of the OpenAI pricing fallback chain",
+      "paths": [
+        "backend/internal/service/ollama_cloud_dynamic_catalog_pricing_test.go",
+        "backend/internal/service/pricing_service.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "6995a6226d0a7a38aab12e422604393ee711b30c",
+      "subject": "feat(billing): gate unpriced ollama cloud models at save and request time",
+      "paths": [
+        "backend/cmd/server/wire_gen.go",
+        "backend/internal/handler/admin/channel_handler.go",
+        "backend/internal/handler/admin/channel_handler_test.go",
+        "backend/internal/server/api_contract_test.go",
+        "backend/internal/service/account_codex_fingerprint_seed_lifecycle_test.go",
+        "backend/internal/service/account_ollama_cloud_pricing_gate.go",
+        "backend/internal/service/account_ollama_cloud_pricing_gate_test.go",
+        "backend/internal/service/account_service.go",
+        "backend/internal/service/admin_account.go",
+        "backend/internal/service/admin_service.go",
+        "backend/internal/service/ollama_cloud_usage_test.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_billing_gate_test.go",
+        "backend/internal/service/openai_gateway_usage.go",
+        "backend/internal/service/upstream_billing_probe.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "df0199fbdd5e88b1a818f66a147bac376e88173a",
+      "subject": "feat(scheduling): suspend exhausted legacy ollama cloud accounts",
+      "paths": [
+        "backend/internal/domain/constants.go",
+        "backend/internal/service/account.go",
+        "backend/internal/service/account_ollama_cloud_mode_test.go",
+        "backend/internal/service/account_scheduling_threshold_eval.go",
+        "backend/internal/service/account_scheduling_threshold_eval_test.go",
+        "backend/internal/service/domain_constants.go",
+        "backend/internal/service/ratelimit_service_scheduling_threshold_test.go",
+        "backend/internal/service/setting_service_platform_threshold_test.go",
+        "frontend/src/api/admin/settings.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "625f7b0d23c0f5f7d377014132ecc7b43fa9197d",
+      "subject": "fix(billing): reject unpriced ollama cloud requests before upstream I/O",
+      "paths": [
+        "backend/internal/service/openai_gateway_cc_pipeline.go",
+        "backend/internal/service/openai_gateway_forward.go",
+        "backend/internal/service/openai_gateway_messages_anthropic_native.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_billing_gate_test.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_pricing_preflight.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_pricing_preflight_test.go",
+        "backend/internal/service/openai_gateway_usage.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "e5f75b7b0244c3cef8d69e61e01a73a083dec667",
+      "subject": "fix(ollama): enforce the ollama cloud model whitelist at runtime",
+      "paths": [
+        "backend/internal/handler/gateway_handler.go",
+        "backend/internal/handler/gateway_handler_ollama_cloud_models_test.go",
+        "backend/internal/repository/scheduler_cache.go",
+        "backend/internal/repository/scheduler_cache_ollama_cloud_test.go",
+        "backend/internal/service/account.go",
+        "backend/internal/service/account_ollama_cloud_whitelist_test.go",
+        "backend/internal/service/gateway_service.go",
+        "backend/internal/service/ollama_cloud_scheduling_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "4a53d497174d662ae815b7393101c342a9f3fdd7",
+      "subject": "fix(ollama): narrow the gpt-oss pricing exclusion and unblock legacy account updates",
+      "paths": [
+        "backend/internal/service/account_ollama_cloud_pricing_gate.go",
+        "backend/internal/service/account_ollama_cloud_pricing_gate_test.go",
+        "backend/internal/service/account_service.go",
+        "backend/internal/service/admin_account.go",
+        "backend/internal/service/ollama_cloud_dynamic_catalog_pricing_test.go",
+        "backend/internal/service/openai_gateway_request_body.go",
+        "backend/internal/service/openai_gateway_stateless_field_error_test.go",
+        "backend/internal/service/pricing_service.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "ea8489cd41999cf3da2d5b4db46cc67f3db50f3e",
+      "subject": "fix(admin): mirror the full quota platform list in the frontend",
+      "paths": [
+        "frontend/src/api/__tests__/settings.authSourceDefaults.spec.ts",
+        "frontend/src/api/admin/settings.ts",
+        "frontend/src/api/admin/users.ts",
+        "frontend/src/components/admin/user/UserPlatformQuotaModal.vue",
+        "frontend/src/components/admin/user/__tests__/UserPlatformQuotaModal.spec.ts",
+        "frontend/src/components/user/UserPlatformQuotaCell.vue",
+        "frontend/src/views/admin/SettingsView.vue",
+        "frontend/src/views/admin/__tests__/SettingsView.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "6b9eb0a651cb47c034050fcd038a5bd0c82f7e1e",
+      "subject": "fix(ollama): validate the ollama cloud pricing gate on all account write paths",
+      "paths": [
+        "backend/internal/service/account_ollama_cloud_pricing_gate_test.go",
+        "backend/internal/service/admin_account.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "96223b157fc68303b05a93804ded473455ba7208",
+      "subject": "fix(ollama): stop swallowing protocol marker persist errors",
+      "paths": [
+        "backend/internal/service/openai_apikey_responses_probe.go",
+        "backend/internal/service/openai_apikey_responses_probe_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "ae2e4385896a7e3a98d82ffecbf43c69d060916a",
+      "subject": "test(contract): refresh settings goldens and fix ollama conversation null handling",
+      "paths": [
+        "backend/internal/server/api_contract_test.go",
+        "backend/internal/service/account_ollama_cloud_pricing_gate.go",
+        "backend/internal/service/openai_gateway_conversation_guard_test.go",
+        "backend/internal/service/openai_gateway_request_body.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "7590ada360124a9c0b2152c6595859c41c5bf63e",
+      "subject": "feat(monitor): support ollama_cloud in channel monitors and account diagnostics",
+      "paths": [
+        "backend/internal/handler/admin/channel_monitor_handler.go",
+        "backend/internal/handler/admin/channel_monitor_template_handler.go",
+        "backend/internal/service/account.go",
+        "backend/internal/service/account_test_service.go",
+        "backend/internal/service/account_test_service_ollama_cloud_test.go",
+        "backend/internal/service/admin_group.go",
+        "backend/internal/service/channel_monitor_checker.go",
+        "backend/internal/service/channel_monitor_const.go",
+        "backend/internal/service/channel_monitor_ollama_cloud_test.go",
+        "backend/internal/service/channel_monitor_quota_fetcher.go",
+        "backend/internal/service/channel_monitor_template_types.go",
+        "backend/internal/service/channel_monitor_validate.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "8782a53bb51e3610eca38d8d21d619d8b75b114e",
+      "subject": "feat(monitor): support ollama_cloud in the channel monitor UI",
+      "paths": [
+        "frontend/src/api/admin/channelMonitor.ts",
+        "frontend/src/components/admin/monitor/MonitorFiltersBar.vue",
+        "frontend/src/components/admin/monitor/MonitorFormDialog.vue",
+        "frontend/src/components/admin/monitor/MonitorTemplateManagerDialog.vue",
+        "frontend/src/components/user/monitor/MonitorCard.vue",
+        "frontend/src/components/user/monitor/ProviderIcon.vue",
+        "frontend/src/composables/useChannelMonitorFormat.ts",
+        "frontend/src/constants/channelMonitor.ts",
+        "frontend/src/i18n/locales/en/admin/overview.ts",
+        "frontend/src/i18n/locales/en/dashboard.ts",
+        "frontend/src/i18n/locales/zh/admin/overview.ts",
+        "frontend/src/i18n/locales/zh/dashboard.ts",
+        "frontend/src/views/admin/ChannelsView.vue",
+        "frontend/src/views/admin/__tests__/ChannelMonitorView.grok.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "f3a40c7219d38f1a94e5855e000bb3413bd1aac5",
+      "subject": "feat(account): support ollama_cloud protocol and quota mode in the create form",
+      "paths": [
+        "frontend/src/components/account/CreateAccountModal.vue",
+        "frontend/src/components/account/__tests__/CreateAccountModal.spec.ts",
+        "frontend/src/components/account/__tests__/credentialsBuilder.cnAdaptive.spec.ts",
+        "frontend/src/components/account/credentialsBuilder.ts",
+        "frontend/src/i18n/locales/en/admin/accounts.ts",
+        "frontend/src/i18n/locales/zh/admin/accounts.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "c6c2c0733f75a95c8bfee9f4506658e8b4bd808d",
+      "subject": "feat(usage): expose ollama cloud quota mode and monthly credit",
+      "paths": [
+        "backend/internal/handler/dto/account_mapper_ollama_cloud_usage_test.go",
+        "backend/internal/handler/dto/mappers.go",
+        "backend/internal/service/account.go",
+        "backend/internal/service/ollama_cloud_usage.go",
+        "backend/internal/service/ollama_cloud_usage_test.go",
+        "frontend/src/components/account/AccountUsageCell.vue",
+        "frontend/src/components/account/OllamaCloudUsageCell.vue",
+        "frontend/src/components/account/__tests__/AccountUsageCell.spec.ts",
+        "frontend/src/components/account/__tests__/OllamaCloudUsageCell.spec.ts",
+        "frontend/src/i18n/locales/en/admin/accounts.ts",
+        "frontend/src/i18n/locales/zh/admin/accounts.ts",
+        "frontend/src/types/index.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "c6125d8d01a8f0a794493c3753424ff8a792cd0e",
+      "subject": "feat(models): give ollama cloud a default model list",
+      "paths": [
+        "backend/internal/handler/gateway_handler.go",
+        "backend/internal/handler/gateway_handler_ollama_cloud_models_test.go",
+        "backend/internal/service/admin_group.go",
+        "backend/internal/service/ollama_cloud_models.go",
+        "backend/internal/service/ollama_cloud_models_test.go",
+        "frontend/src/components/account/ModelWhitelistSelector.vue",
+        "frontend/src/composables/__tests__/useModelWhitelist.spec.ts",
+        "frontend/src/composables/useModelWhitelist.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "340ff7ffad1b37ed65fd8add737afc040ebf523e",
+      "subject": "chore(ollama): close the remaining increment-5 items",
+      "paths": [
+        "backend/internal/service/anthropic_apikey_auth.go",
+        "backend/internal/service/anthropic_apikey_auth_ollama_test.go",
+        "backend/internal/service/composite_platform.go",
+        "backend/internal/service/composite_platform_test.go",
+        "backend/internal/service/openai_codex_models_service.go",
+        "backend/internal/service/openai_codex_models_service_test.go",
+        "backend/internal/service/upstream_billing_probe.go",
+        "backend/internal/service/upstream_billing_probe_test.go",
+        "backend/internal/service/upstream_models.go",
+        "backend/internal/service/upstream_models_test.go",
+        "frontend/src/views/admin/GroupsView.vue",
+        "frontend/src/views/admin/__tests__/channelPlatformOptions.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "fc9512ab6e6e35a802b1dc0e0ca9713503ebb9f4",
+      "subject": "docs(ollama): correct the operational preflight SQL in the usage gate comment",
+      "paths": [
+        "backend/internal/service/openai_gateway_usage.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "23995d1dbe31b16b5d1d9ab6a77537a1e09ac959",
+      "subject": "fix(composite): restore merge-authored ollama_cloud admission lost in linearization",
+      "paths": [
+        "backend/internal/server/routes/gateway.go",
+        "backend/internal/server/routes/gateway_ollama_cloud_family_routing_test.go",
+        "backend/internal/service/account_ollama_cloud_whitelist_test.go",
+        "backend/internal/service/composite_ollama_ownership_test.go",
+        "backend/internal/service/gateway_service.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "f323a68505625f2dace985bde1842c61e25277b2",
+      "subject": "fix(ollama): classify ollama_cloud groups in key group provider map",
+      "paths": [
+        "frontend/src/utils/keyGroupProviders.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "ee8bb42afa638e263b91b45493ae52c94d781a26",
+      "subject": "fix(scheduler): restore account_model ownership veto in shared eligibility gate",
+      "paths": [
+        "backend/internal/service/openai_gateway_scheduling.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "1ae1d9658e3997d1ce0790ad2d2b28515ba8239c",
+      "subject": "fix(composite): adapt upstream inflight estimate to 4-value resolvePlatform",
+      "paths": [
+        "backend/internal/service/billing_inflight_reservation.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "b9efe90e8c4fb51e94e547de93f61a9078c9026e",
+      "subject": "fix(platform): sync composite ownership scan and scheduler counts with the platform union",
+      "paths": [
+        "backend/internal/service/gateway_service.go",
+        "backend/internal/service/ollama_cloud_scheduling_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "085e7d2ac62863a348cb03f6f3ac25cb3f1d4758",
+      "subject": "fix(platform): keep typesafe in composite channel platform options",
+      "paths": [
+        "frontend/src/views/admin/ChannelsView.vue",
+        "frontend/src/views/admin/__tests__/channelPlatformOptions.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "cde26d43f45419b205169047690d90e3735121e0",
+      "subject": "fix(migrations): 912 恢复 ollama_cloud 平台 CHECK",
+      "paths": [
+        "backend/migrations/912_restore_ollama_cloud_platform_checks.sql",
+        "backend/migrations/ollama_typesafe_migration_compat_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "8fd9b771c5f87e6d258f42543c435800debcd934",
+      "subject": "fix(migrations): 显式忽略 WriteString 返回值以通过 errcheck",
+      "paths": [
+        "backend/migrations/ollama_typesafe_migration_compat_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "471de8c39ffcec17c15c253e0ba83da0ab62992c",
+      "subject": "fix(migrations): 合并 ollama_cloud 平台约束迁移为 242",
+      "paths": [
+        "backend/migrations/239_ollama_cloud_platform.sql",
+        "backend/migrations/242_ollama_cloud_platform.sql",
+        "backend/migrations/912_restore_ollama_cloud_platform_checks.sql",
+        "backend/migrations/ollama_cloud_platform_migration_test.go",
+        "backend/migrations/ollama_typesafe_migration_compat_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "d2025b091f961e8fbcf9fcb11b6c3d9458129f99",
+      "subject": "refactor(composite): keep upstream explicitModelMappingClaims as exact-match fast path",
+      "paths": [
+        "backend/internal/service/composite_account_claims.go",
+        "backend/internal/service/gateway_service.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "25af9b1dd211a6b2afe4db9e2c5fe4cf6da5a3b3",
+      "subject": "Merge main (#7618 platform catalog + provider profile) into feature/composite-ollama-unified",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "9b40c4f0cd34cf0c65c33a60cf2e8a782128dc84",
+      "subject": "fix(composite): 跨族账号池中按模型分流与无 Anthropic 端点的多协议账号委派 OpenAI 网关链",
+      "paths": [
+        "backend/internal/handler/composite_pool_attempt_policy.go",
+        "backend/internal/service/composite_generic_pool.go",
+        "backend/internal/service/composite_pool_openai_chain_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "672ea007c8250acb095f6c5f24175593996172be",
+      "subject": "fix(composite): 修复账号池委派计费、Gemini 凭据外发与归属解析热路径查库",
+      "paths": [
+        "backend/internal/handler/composite_generic_pool_messages_test.go",
+        "backend/internal/handler/composite_pool_attempt_policy.go",
+        "backend/internal/handler/composite_pool_gemini_credentials_test.go",
+        "backend/internal/handler/gateway_handler.go",
+        "backend/internal/handler/gateway_handler_chat_completions.go",
+        "backend/internal/handler/gateway_handler_responses.go",
+        "backend/internal/service/composite_ownership_cache_test.go",
+        "backend/internal/service/gateway_count_tokens.go",
+        "backend/internal/service/gateway_forward.go",
+        "backend/internal/service/gateway_forward_as_chat_completions.go",
+        "backend/internal/service/gateway_forward_as_responses.go",
+        "backend/internal/service/gateway_gemini_anthropic_chain_guard_test.go",
+        "backend/internal/service/gateway_hotpath_optimization_test.go",
+        "backend/internal/service/gateway_service.go",
+        "backend/internal/service/gateway_usage_billing.go",
+        "backend/internal/service/openai_gateway_usage.go",
+        "backend/internal/service/platform_list_test.go",
+        "backend/internal/service/usage_pricing_context_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "fce2d45a367e0dcc2b93f5374c12ef7dc9606970",
+      "subject": "fix(composite): 恢复 antigravity 混合调度开关并按归属层级执行 account_model 否决",
+      "paths": [
+        "backend/internal/pkg/ctxkey/ctxkey.go",
+        "backend/internal/service/composite_account_claims.go",
+        "backend/internal/service/composite_antigravity_mixed_claim_test.go",
+        "backend/internal/service/composite_claim_tier_test.go",
+        "backend/internal/service/composite_model_route.go",
+        "backend/internal/service/composite_platform.go",
+        "backend/internal/service/composite_platform_test.go",
+        "backend/internal/service/composite_pool_contract_test.go",
+        "backend/internal/service/composite_route_resolver.go",
+        "backend/internal/service/gateway_hotpath_optimization_test.go",
+        "backend/internal/service/gateway_scheduling.go",
+        "backend/internal/service/gateway_service.go",
+        "backend/internal/service/openai_account_scheduler.go",
+        "backend/internal/service/openai_account_scheduler_test.go",
+        "backend/internal/service/openai_gateway_scheduling.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "db7579218a59056ffd1f514d43a3d2fff0e0fb83",
+      "subject": "fix(composite): 修复账号池续链永久断链、跨族池续链错发与推理强度策略失效",
+      "paths": [
+        "backend/internal/handler/composite_pool_reasoning_policy_generic_test.go",
+        "backend/internal/handler/gateway_handler.go",
+        "backend/internal/handler/gateway_handler_chat_completions.go",
+        "backend/internal/handler/gateway_handler_responses.go",
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/server/routes/gateway.go",
+        "backend/internal/server/routes/gateway_composite_pool_continuation_test.go",
+        "backend/internal/server/routes/gateway_composite_pool_policy_test.go",
+        "backend/internal/service/openai_composite_pool_prev_binding_test.go",
+        "backend/internal/service/openai_ws_forwarder_support.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "657e45e6148d186d202194dc87da930145c5e4d2",
+      "subject": "fix(billing): 剥 tag 二级查价只接受确定性命中，generic 路径补 ollama 计费预检",
+      "paths": [
+        "backend/internal/service/billing_service.go",
+        "backend/internal/service/gateway_ollama_cloud_pricing_preflight_test.go",
+        "backend/internal/service/gateway_upstream_request.go",
+        "backend/internal/service/ollama_cloud_dynamic_catalog_pricing_test.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_pricing_preflight.go",
+        "backend/internal/service/pricing_service.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "7e20400a8289a218716a7bab831cd715b0cf9b87",
+      "subject": "test(composite): 新增 handler 测试补 unit 构建标签（依赖 unit 夹具）",
+      "paths": [
+        "backend/internal/handler/composite_pool_gemini_credentials_test.go",
+        "backend/internal/handler/composite_pool_reasoning_policy_generic_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "db19b5616baf1a85de69f5691530d28e23ea3947",
+      "subject": "test(platform): provider profile 谓词等价基准补入 ollama_cloud",
+      "paths": [
+        "backend/internal/service/platform_list_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "1975e65493fadd61ef21bea59c2c9bd1cdeff31d",
+      "subject": "fix(composite): count_tokens 选中 grok 账号时本地估算，杜绝 xAI 凭据发往 api.openai.com",
+      "paths": [
+        "backend/internal/handler/openai_gateway_count_tokens.go",
+        "backend/internal/service/ollama_cloud_platform_routing_test.go",
+        "backend/internal/service/openai_gateway_count_tokens.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "ab6b1f79b242401154fa277201155083c3420c11",
+      "subject": "fix(billing): generic 链转发的托管模型账号按实际转发模型计费",
+      "paths": [
+        "backend/internal/service/gateway_record_usage_test.go",
+        "backend/internal/service/gateway_usage_billing.go",
+        "backend/internal/service/openai_gateway_usage.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "b77335165c5975fcf7536b4c7e2f79509bb6a74d",
+      "subject": "fix(ollama): Responses 转发保留客户端未超限的 max_output_tokens",
+      "paths": [
+        "backend/internal/service/openai_gateway_forward.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_max_tokens_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "10a5028d7f6add4d3a87e84bfafdd39698c235f0",
+      "subject": "fix(composite): generic Responses/CC 委派链流中断时部分用量照常入账",
+      "paths": [
+        "backend/internal/handler/composite_generic_pool_text_endpoints_test.go",
+        "backend/internal/handler/gateway_handler_chat_completions.go",
+        "backend/internal/handler/gateway_handler_responses.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "fbd50da3f1daa0e665f0ebf6cee346579f4b6c38",
+      "subject": "fix(composite): 未解析模型仅在文本端点拒绝，恢复 Seedance 等端点放行",
+      "paths": [
+        "backend/internal/server/routes/gateway.go",
+        "backend/internal/server/routes/gateway_composite_pool_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "68de8722877758be4e86568a05f63e6cb36ed75d",
+      "subject": "fix(composite): generic Messages 池补齐 messages 调度开关、推理强度与配额自动暂停",
+      "paths": [
+        "backend/internal/handler/composite_generic_pool_messages_test.go",
+        "backend/internal/handler/composite_platform.go",
+        "backend/internal/handler/composite_pool_reasoning_policy_generic_test.go",
+        "backend/internal/handler/gateway_handler.go",
+        "backend/internal/service/composite_generic_pool.go",
+        "backend/internal/service/composite_generic_pool_scheduling_test.go",
+        "backend/internal/service/gateway_scheduling.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "7a79afd06b8df7e26d616b62bc30434e10ad352b",
+      "subject": "fix(frontend): Ollama Cloud 编辑弹窗支持月度信用额度，非法额度拒绝提交",
+      "paths": [
+        "frontend/src/components/account/CreateAccountModal.vue",
+        "frontend/src/components/account/EditAccountModal.vue",
+        "frontend/src/components/account/__tests__/CreateAccountModal.spec.ts",
+        "frontend/src/components/account/__tests__/EditAccountModal.spec.ts",
+        "frontend/src/components/account/credentialsBuilder.ts",
+        "frontend/src/i18n/locales/en/admin/accounts.ts",
+        "frontend/src/i18n/locales/zh/admin/accounts.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "cc6be11f1705cdddd9b7133957736f90d2f5f6f9",
+      "subject": "fix(billing): 模糊查价跳过空基名，修复 qwen3.5:397b/gemma4:31b 落 $0 价卡",
+      "paths": [
+        "backend/internal/service/ollama_cloud_dynamic_catalog_pricing_test.go",
+        "backend/internal/service/pricing_service.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "ed8d6fb297e783f8c3ce2ab16fff5459f07228d8",
+      "subject": "fix(composite): 账号池委派 OpenAI 网关链补齐 cyber 会话封禁与事后记录",
+      "paths": [
+        "backend/cmd/server/wire_gen.go",
+        "backend/internal/handler/composite_generic_pool_messages_test.go",
+        "backend/internal/handler/composite_pool_attempt_policy.go",
+        "backend/internal/handler/composite_pool_delegated_cyber_test.go",
+        "backend/internal/handler/gateway_handler.go",
+        "backend/internal/handler/gateway_handler_chat_completions.go",
+        "backend/internal/handler/gateway_handler_responses.go",
+        "backend/internal/handler/wire.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "a0155fee2615f5af1ecdf95e27bb88bba2b8b7e2",
+      "subject": "fix(composite): generic 链 Anthropic 协议端点按版本感知拼接，修复 /v1/v1/messages",
+      "paths": [
+        "backend/internal/service/gateway_anthropic_upstream_target_url_test.go",
+        "backend/internal/service/gateway_upstream_request.go",
+        "backend/internal/service/openai_gateway_messages_anthropic_native.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "7ea472861b332cb98135c11b6a8a9edc590298f8",
+      "subject": "fix(composite): ollama_cloud 空 mapping 账号按 allowed_models 白名单构成强声明",
+      "paths": [
+        "backend/internal/service/composite_account_claims.go",
+        "backend/internal/service/composite_ollama_ownership_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "502f8b827d4b84161e856c52a76b0204bf3a7e66",
+      "subject": "fix(composite): 账号配置变更时立即失效 composite 归属缓存",
+      "paths": [
+        "backend/internal/service/gateway_hotpath_optimization_test.go",
+        "backend/internal/service/gateway_service.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "6e5faccef631757e7828219c0cc983cdce7bff82",
+      "subject": "fix(ollama): 出站整形的官方 host 判定容忍 base_url 末尾斜杠",
+      "paths": [
+        "backend/internal/service/anthropic_apikey_auth.go",
+        "backend/internal/service/ollama_cloud_messages_max_tokens.go",
+        "backend/internal/service/ollama_cloud_usage.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_cc_reasoning.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_max_tokens.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_max_tokens_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "4504b5b7fa158e69ba45b1d89f70822a805053ab",
+      "subject": "fix(ollama): 金额凭据非有限值按无法解析处理，避免账号列表序列化失败",
+      "paths": [
+        "backend/internal/service/account.go",
+        "backend/internal/service/ollama_cloud_usage_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "a14044e66823de79885152055a1dafb5387737d3",
+      "subject": "fix(composite): antigravity 平台默认映射不构成 composite 声明，恢复混合调度单目标语义",
+      "paths": [
+        "backend/internal/service/composite_account_claims.go",
+        "backend/internal/service/composite_antigravity_mixed_claim_test.go",
+        "backend/internal/service/gateway_scheduling.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "6d17e26eceaa6079df502fdface6f9911905ac4d",
+      "subject": "fix(composite): generic count_tokens 对多协议 API Key 账号本地估算",
+      "paths": [
+        "backend/internal/handler/composite_generic_pool_messages_test.go",
+        "backend/internal/service/gateway_count_tokens.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "8d36844f39352122ea733686ad427c69f25f75ca",
+      "subject": "fix(composite): 非 APIKey 多协议账号不得进入 generic 账号池",
+      "paths": [
+        "backend/internal/service/composite_generic_pool.go",
+        "backend/internal/service/composite_generic_pool_scheduling_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "bc362b7dabdd215bdb0dfb87e046c1a7c3530519",
+      "subject": "fix(ollama): OpenAI 链定价预检对 /v1/messages 入站返回 Anthropic 错误信封",
+      "paths": [
+        "backend/internal/service/openai_gateway_ollama_cloud_pricing_preflight.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_pricing_preflight_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "bcb44606150881a8ce781ea2138d695b6e0d5c3e",
+      "subject": "fix(channel-monitor): ollama_cloud replace 模式请求体校验按 OpenAI Chat 同构处理",
+      "paths": [
+        "backend/internal/service/channel_monitor_checker.go",
+        "backend/internal/service/channel_monitor_checker_body_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "aefeef9b8e057f32cfdb491ef2986bf493783582",
+      "subject": "Merge main (0.2.19) into composite-ollama-unified to refresh PR #7114",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "5d8acd11d809415f5d7a6d52aa948ef9a9bbeab5",
+      "subject": "Merge main (0.2.19+) into composite-ollama-unified to track upstream",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "c8c1e7e6496cbb400f4aed4fbf94836c5f0b98a6",
+      "subject": "fix(openai): strip retry-after from client-forwarded capacity shed errors and cover ws passthrough",
+      "paths": [
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/service/openai_capacity_shed_test.go",
+        "backend/internal/service/openai_gateway_passthrough.go",
+        "backend/internal/service/openai_ws_v2_passthrough_adapter.go",
+        "backend/internal/service/openai_ws_v2_passthrough_lifecycle_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "ae9af756db33dbb9db5fd87cab5122334bee564d",
+      "subject": "Merge main (0.2.20) into composite-ollama-unified to track upstream",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "40fda7a7021bb2b8cfb9cc24b12e787d78f460d4",
+      "subject": "test: isolate orphan allocation checks and format ws regression",
+      "paths": [],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "c85fd1c87314b20a93e87838a75a5968152b8384",
+      "subject": "test: isolate service allocation assertions from background workers",
+      "paths": [
+        "backend/internal/service/account_model_mapping_signature_test.go",
+        "backend/internal/service/allocation_isolation_test.go",
+        "backend/internal/service/gateway_thinking_filter_precheck_test.go",
+        "backend/internal/service/gemini_text_delta_test.go",
+        "backend/internal/service/openai_compact_body_signal_test.go",
+        "backend/internal/service/openai_responses_orphan_precheck_test.go",
+        "backend/internal/service/openai_responses_tool_schema_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "a55ef06db7c7f4cbc1da9e8609c371eaf4704584",
+      "subject": "Merge upstream main and retain its orphan allocation test isolation",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "52f29183d5d4a5874404b63b4a1d4f3723600427",
+      "subject": "Merge main (0.2.21) into composite-ollama-unified to track upstream",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "753e4c1be8b4a821dfe6d767ce330c5caebcdcc3",
+      "subject": "Merge main (0.2.22) into composite-ollama-unified to track upstream",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "02dea61bdb56c2d9b920f007c59708ce4a4d43b8",
+      "subject": "Merge upstream main and retain upstream tool-schema allocation isolation",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "fcc1e47fbf0cc08f6d27c911f2e84a61eb2f91e4",
+      "subject": "Merge main (69d2fae9) into composite-ollama-unified to track upstream",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "71a6a2b710c6909c593485eb39065076417798fa",
+      "subject": "Merge main (9e9ca6fe) into composite-ollama-unified to track upstream",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "ceffff8dd1e14895e9ad41ccab81079f2f158529",
+      "subject": "Merge main (2af3f1e1) into composite-ollama-unified to track upstream",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "8185695197c63577fbe2fd13211141cdda3fcbed",
+      "subject": "Merge upstream main v0.2.23",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "e8e8557a25c9eb76562beb55c10ebefc3ee69bcf",
+      "subject": "Merge branch 'main' into feature/composite-ollama-unified",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "d29660bfd74e0f9eacf801f16fd1b7c510972135",
+      "subject": "fix(openai): 兼容长对话 Codex 定时 heartbeat 归一化与未转义 instructions",
+      "paths": [
+        "backend/internal/handler/openai_automation_bootstrap_test.go",
+        "backend/internal/handler/openai_codex_call_output_gate_test.go",
+        "backend/internal/handler/openai_gateway_handler.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "6a8fca6b4e643800144c72bf51018a0d1d010ef2",
+      "subject": "fix(openai): 保留 Codex ExternalMessage namespace 并禁止 OAuth 误提升 id 为 call_id",
+      "paths": [
+        "backend/internal/service/openai_codex_transform.go",
+        "backend/internal/service/openai_gateway_forward.go",
+        "backend/internal/service/openai_responses_namespace.go",
+        "backend/internal/service/openai_responses_namespace_benchmark_test.go",
+        "backend/internal/service/openai_responses_namespace_forward_test.go",
+        "backend/internal/service/openai_responses_namespace_test.go",
+        "backend/internal/service/openai_responses_rejected_field_retry.go",
+        "backend/internal/service/openai_responses_rejected_field_retry_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "cc08bc0f17009ec39312032d20b027d22db7ab46",
+      "subject": "fix(codex): use automatic identity for catalog downloads",
+      "paths": [
+        "backend/internal/server/routes/gateway.go",
+        "backend/internal/server/routes/gateway_models_pinned_test.go",
+        "frontend/src/api/__tests__/codex.spec.ts",
+        "frontend/src/api/codex.ts",
+        "frontend/src/components/keys/__tests__/UseKeyModal.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "c6bf30817b28b5a0bfa3372e9f9b75acb2551c77",
+      "subject": "Merge branch 'main' into feature/composite-ollama-unified",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "f9fba232a950403a80bf85f2f6952d0a938f5d7b",
+      "subject": "Merge branch 'main' into feature/composite-ollama-unified",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "4e3b9b2e5f6b61a6988f6c56473ca7e3a066c1d3",
+      "subject": "Merge branch 'main' into feature/composite-ollama-unified",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "58b026c0b113a138b60459eb2418acd0b71dafff",
+      "subject": "fix(billing): alert again when a new deduction crosses the balance threshold",
+      "paths": [
+        "backend/internal/service/balance_notify_dedup_test.go",
+        "backend/internal/service/balance_notify_service.go",
+        "backend/internal/service/gateway_usage_billing.go",
+        "backend/internal/service/gateway_usage_billing_simple_mode_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Independent fix(billing) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "2eb3170504763df760f5513e6467054ccfc72f4f",
+      "subject": "fix: use checked type assertion to pass errcheck lint",
+      "paths": [
+        "backend/internal/server/routes/gateway_models_pinned_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Independent fix change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "5c69258b3f7cb77bdc56705f5842da6149104f36",
+      "subject": "fix(scheduler): support opt-in group isolation in simple mode",
+      "paths": [
+        "backend/internal/config/config.go",
+        "backend/internal/config/config_test.go",
+        "backend/internal/repository/scheduler_snapshot_membership_integration_test.go",
+        "backend/internal/service/account.go",
+        "backend/internal/service/anthropic_models_list.go",
+        "backend/internal/service/batch_image_public.go",
+        "backend/internal/service/batch_image_public_test.go",
+        "backend/internal/service/gateway_model_availability.go",
+        "backend/internal/service/gateway_profit_control_v2_test.go",
+        "backend/internal/service/gateway_scheduling.go",
+        "backend/internal/service/gateway_scheduling_slot_release_test.go",
+        "backend/internal/service/gateway_service.go",
+        "backend/internal/service/gemini_messages_compat_service.go",
+        "backend/internal/service/gemini_models_endpoints.go",
+        "backend/internal/service/openai_account_scheduler.go",
+        "backend/internal/service/openai_account_scheduler_test.go",
+        "backend/internal/service/openai_gateway_model_availability.go",
+        "backend/internal/service/openai_gateway_scheduling.go",
+        "backend/internal/service/openai_gateway_service_test.go",
+        "backend/internal/service/openai_image_size_routing.go",
+        "backend/internal/service/openai_ws_forwarder_support.go",
+        "backend/internal/service/scheduler_snapshot_hydration_test.go",
+        "backend/internal/service/scheduler_snapshot_service.go",
+        "backend/internal/service/simple_mode_group_isolation_test.go",
+        "deploy/.env.example",
+        "deploy/config.example.yaml",
+        "deploy/docker-compose.dev.yml",
+        "deploy/docker-compose.local.yml",
+        "deploy/docker-compose.standalone.yml",
+        "deploy/docker-compose.yml"
+      ],
+      "decision": "deferred",
+      "reason": "Independent fix(scheduler) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "c1b4041f35ad2e83f084e58f8ebd45957dd59b07",
+      "subject": "feat(gateway): enable top-level auto cache_control for chat completions to Anthropic",
+      "paths": [
+        "backend/internal/pkg/apicompat/anthropic_cache_control_test.go",
+        "backend/internal/pkg/apicompat/types.go",
+        "backend/internal/service/chat_completions_cache_control.go",
+        "backend/internal/service/chat_completions_cache_control_test.go",
+        "backend/internal/service/gateway_cache_ttl_order_test.go",
+        "backend/internal/service/gateway_claude_oauth_body.go",
+        "backend/internal/service/gateway_forward_as_chat_completions.go",
+        "backend/internal/service/gateway_request_json_equivalence_test.go",
+        "backend/internal/service/openai_gateway_chat_completions_anthropic_native.go"
+      ],
+      "decision": "deferred",
+      "reason": "Automatic upstream cache-control is a new request mutation and billing-affecting policy; keep explicit local cache choices."
+    },
+    {
+      "commit": "d6585a2cad361acb12ecee3736685c30123121ad",
+      "subject": "fix(gemini): render Vertex /v1/messages responses with the antigravity processors",
+      "paths": [
+        "backend/internal/pkg/antigravity/response_transformer.go",
+        "backend/internal/pkg/antigravity/signature_part_test.go",
+        "backend/internal/pkg/antigravity/stream_transformer.go",
+        "backend/internal/service/antigravity_gateway_streaming.go",
+        "backend/internal/service/gemini_messages_compat_service.go",
+        "backend/internal/service/gemini_messages_vertex_render_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Provider history/signature/quota/Responses state chain requires reconciliation with local native routing, tool history and observed usage contracts."
+    },
+    {
+      "commit": "069e75c47e1960ea8512b6dd1c2232d0637337cd",
+      "subject": "fix(gemini): keep tool result order, errors, documents and thinking signatures in history",
+      "paths": [
+        "backend/internal/service/gemini_messages_compat_service.go",
+        "backend/internal/service/gemini_messages_history_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Provider history/signature/quota/Responses state chain requires reconciliation with local native routing, tool history and observed usage contracts."
+    },
+    {
+      "commit": "0f64666b672cd2336b6ec68a91c01c547af57689",
+      "subject": "fix(antigravity): map Gemini safety and invalid-output finish reasons for Claude clients",
+      "paths": [
+        "backend/internal/pkg/antigravity/finish_reason_test.go",
+        "backend/internal/pkg/antigravity/gemini_types.go",
+        "backend/internal/pkg/antigravity/response_transformer.go",
+        "backend/internal/pkg/antigravity/stream_transformer.go",
+        "backend/internal/service/gemini_messages_vertex_finish_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Provider history/signature/quota/Responses state chain requires reconciliation with local native routing, tool history and observed usage contracts."
+    },
+    {
+      "commit": "de1967bee3001f164a8c437b20870cc90d5ba20c",
+      "subject": "fix(gemini): send Vertex only the thinking signatures that the Vertex path emitted",
+      "paths": [
+        "backend/internal/pkg/antigravity/response_transformer.go",
+        "backend/internal/pkg/antigravity/stream_transformer.go",
+        "backend/internal/pkg/antigravity/thinking_signature_prefix_test.go",
+        "backend/internal/service/antigravity_gateway_streaming.go",
+        "backend/internal/service/gemini_messages_compat_service.go",
+        "backend/internal/service/gemini_messages_vertex_render_test.go",
+        "backend/internal/service/gemini_messages_vertex_signature_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Provider history/signature/quota/Responses state chain requires reconciliation with local native routing, tool history and observed usage contracts."
+    },
+    {
+      "commit": "a1c77909ed2345a9e727232140ff205c0c715665",
+      "subject": "fix(gemini): end a Vertex text turn with its text, not an empty thinking block",
+      "paths": [
+        "backend/internal/pkg/antigravity/response_transformer.go",
+        "backend/internal/pkg/antigravity/stream_transformer.go",
+        "backend/internal/pkg/antigravity/text_signature_drop_test.go",
+        "backend/internal/service/antigravity_gateway_streaming.go",
+        "backend/internal/service/gemini_messages_compat_service.go",
+        "backend/internal/service/gemini_messages_vertex_render_test.go",
+        "backend/internal/service/gemini_messages_vertex_signature_test.go",
+        "backend/internal/service/gemini_messages_vertex_text_signature_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Provider history/signature/quota/Responses state chain requires reconciliation with local native routing, tool history and observed usage contracts."
+    },
+    {
+      "commit": "e93012e94e7acfb54d64509b4356ccdeeacc004b",
+      "subject": "fix(antigravity): keep the text-part rule for signature-only parts",
+      "paths": [
+        "backend/internal/pkg/antigravity/response_transformer.go",
+        "backend/internal/pkg/antigravity/signature_part_test.go",
+        "backend/internal/pkg/antigravity/stream_transformer.go",
+        "backend/internal/pkg/antigravity/text_signature_drop_test.go",
+        "backend/internal/pkg/antigravity/thinking_signature_prefix_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Provider history/signature/quota/Responses state chain requires reconciliation with local native routing, tool history and observed usage contracts."
+    },
+    {
+      "commit": "04aa0974a80dd54840c6b32a426263e561123a8f",
+      "subject": "fix(gemini): send no foreign thinking signature from history on any account",
+      "paths": [
+        "backend/internal/service/gemini_messages_compat_service.go",
+        "backend/internal/service/gemini_messages_vertex_signature_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Provider history/signature/quota/Responses state chain requires reconciliation with local native routing, tool history and observed usage contracts."
+    },
+    {
+      "commit": "ee99ee1e23b34e96c3d6d38ebe2cfa59a40bf294",
+      "subject": "fix(openai-ws): reject unresolved previous_response_id on HTTP bridge",
+      "paths": [
+        "backend/internal/service/openai_ws_forwarder_ingress.go",
+        "backend/internal/service/openai_ws_http_bridge_p2_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "WS continuation/concurrency/window changes need the local tenant-scoped state, request limits and no-replay invariants validated together."
+    },
+    {
+      "commit": "d762d5fa8a7ffdacc1f35d034ed24ea8627b4c3e",
+      "subject": "perf(user): fetch latest usage timestamp with an index-backed lateral probe",
+      "paths": [
+        "backend/internal/repository/user_repo.go",
+        "backend/internal/repository/user_repo_last_used_unit_test.go",
+        "backend/internal/repository/user_repo_sort_integration_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Independent perf(user) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "337e33bda5a7cff215a0c88a15546ada8be961a3",
+      "subject": "fix(openai): record stream failures after output",
+      "paths": [
+        "backend/internal/service/openai_capacity_shed_test.go",
+        "backend/internal/service/openai_gateway_passthrough.go",
+        "backend/internal/service/openai_gateway_response_handling.go"
+      ],
+      "decision": "deferred",
+      "reason": "Independent fix(openai) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "33472b553a1d502b735d337f43aa26ae566843df",
+      "subject": "perf(securityaudit): strip inline image payloads before prompt guard scan",
+      "paths": [
+        "backend/internal/securityaudit/prompt_inline_data.go",
+        "backend/internal/securityaudit/prompt_inline_data_test.go",
+        "backend/internal/securityaudit/prompt_snapshot.go"
+      ],
+      "decision": "deferred",
+      "reason": "Audit image stripping needs verified media signatures and complete visible text preserved; do not replace local moderation bounds without end-to-end checks."
+    },
+    {
+      "commit": "ebc32f90fbe46e6f523c2c783ae0bb8ba6595d33",
+      "subject": "fix(gateway): map non-failover upstream errors in compat paths",
+      "paths": [
+        "backend/internal/service/gateway_compat_error_policy_test.go",
+        "backend/internal/service/gateway_forward_as_chat_completions.go",
+        "backend/internal/service/gateway_forward_as_responses.go"
+      ],
+      "decision": "deferred",
+      "reason": "Independent fix(gateway) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "c678e772af21160efc875ef73bde29f4af594480",
+      "subject": "fix(security): hide custom api key existence in creation errors",
+      "paths": [
+        "backend/internal/service/api_key_service.go",
+        "backend/internal/service/api_key_service_custom_key_test.go"
+      ],
+      "decision": "selected_slice",
+      "reason": "Unify malformed/colliding custom key errors, including wrapped insert races. Local adaptation also equalizes failed-attempt budgets; preserve multi-group key routes.",
+      "selected_group": "custom-key-rejection"
+    },
+    {
+      "commit": "622ad49022173e32c7745405c700e4c68925654f",
+      "subject": "fix(openai-ws): fail loudly on missing or incomplete previous_response_id continuation",
+      "paths": [
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/handler/openai_ws_previous_response_fail_loud_test.go",
+        "backend/internal/handler/openai_ws_previous_response_sticky_weighted_test.go",
+        "backend/internal/service/openai_account_scheduler_unit.go",
+        "backend/internal/service/openai_gateway_service.go",
+        "backend/internal/service/openai_ws_forwarder_ingress.go",
+        "backend/internal/service/openai_ws_forwarder_ingress_session_test.go",
+        "backend/internal/service/openai_ws_previous_response_fail_loud_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "WS continuation/concurrency/window changes need the local tenant-scoped state, request limits and no-replay invariants validated together."
+    },
+    {
+      "commit": "c2268e64e57ef9773f17ee3db4d8eb6403aedef1",
+      "subject": "feat(openai): add per-account zstd compression for Codex requests",
+      "paths": [
+        "backend/internal/service/account.go",
+        "backend/internal/service/openai_codex_request_compression.go",
+        "backend/internal/service/openai_codex_request_compression_test.go",
+        "backend/internal/service/openai_plugin_transport.go",
+        "frontend/src/components/account/CreateAccountModal.vue",
+        "frontend/src/components/account/EditAccountModal.vue",
+        "frontend/src/components/account/__tests__/CreateAccountModal.spec.ts",
+        "frontend/src/components/account/__tests__/EditAccountModal.spec.ts",
+        "frontend/src/i18n/locales/en/admin/accounts.ts",
+        "frontend/src/i18n/locales/zh/admin/accounts.ts"
+      ],
+      "decision": "deferred",
+      "reason": "New outbound compression/pooling lifecycle requires local memory/body reservation and retry compatibility checks."
+    },
+    {
+      "commit": "989a491859db528ddfb643773b90646e126d7d23",
+      "subject": "feat(openai): follow the upstream WebSocket message limit for HTTP bridging",
+      "paths": [
+        "backend/internal/config/config.go",
+        "backend/internal/config/config_test.go",
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/handler/openai_gateway_handler_test.go",
+        "backend/internal/service/openai_ws_forwarder_ingress.go",
+        "backend/internal/service/openai_ws_http_bridge.go",
+        "backend/internal/service/openai_ws_message_limit.go",
+        "backend/internal/service/openai_ws_message_limit_test.go",
+        "backend/internal/service/openai_ws_pool.go",
+        "backend/internal/service/openai_ws_v2_passthrough_adapter.go"
+      ],
+      "decision": "deferred",
+      "reason": "WS continuation/concurrency/window changes need the local tenant-scoped state, request limits and no-replay invariants validated together."
+    },
+    {
+      "commit": "905893ca9ecdac6caa26ffa99513161794ce8b97",
+      "subject": "fix(openai): ignore standalone named delegation in continuation checks and reset WS HTTP bridge on window rollover",
+      "paths": [
+        "backend/internal/service/openai_responses_input_compat.go",
+        "backend/internal/service/openai_tool_continuation.go",
+        "backend/internal/service/openai_tool_continuation_test.go",
+        "backend/internal/service/openai_ws_forwarder_ingress.go",
+        "backend/internal/service/openai_ws_forwarder_ingress_test.go",
+        "backend/internal/service/openai_ws_forwarder_payload.go",
+        "backend/internal/service/openai_ws_http_bridge_resume_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "WS continuation/concurrency/window changes need the local tenant-scoped state, request limits and no-replay invariants validated together."
+    },
+    {
+      "commit": "6d345a4ec0c267741bb8708d08de33e0b02e866c",
+      "subject": "feat(keys): choose Codex transport for CC Switch imports",
+      "paths": [
+        "frontend/src/i18n/locales/en/dashboard.ts",
+        "frontend/src/i18n/locales/zh/dashboard.ts",
+        "frontend/src/utils/__tests__/ccswitchImport.spec.ts",
+        "frontend/src/utils/ccswitchImport.ts",
+        "frontend/src/views/user/KeysView.vue",
+        "frontend/src/views/user/__tests__/KeysView.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Independent feat(keys) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "29f6ae68a61f09edf3b32afbd06f5428ef524594",
+      "subject": "Merge origin/main into PR #9162",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "ff06dab68d956f4767232ad6204a2ca7c3b3a671",
+      "subject": "fix(openai): scope stream circuit per account and cache no-account diagnostics",
+      "paths": [
+        "backend/internal/config/config.go",
+        "backend/internal/service/gateway_model_availability.go",
+        "backend/internal/service/gateway_service.go",
+        "backend/internal/service/model_availability_diagnosis_cache.go",
+        "backend/internal/service/model_availability_diagnosis_cache_test.go",
+        "backend/internal/service/openai_account_scheduler_test.go",
+        "backend/internal/service/openai_gateway_model_availability.go",
+        "backend/internal/service/openai_gateway_service.go",
+        "backend/internal/service/openai_image_size_routing_test.go",
+        "backend/internal/service/openai_legacy_scheduler_decision_test.go",
+        "backend/internal/service/openai_proxy_stream_circuit.go",
+        "backend/internal/service/openai_proxy_stream_circuit_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Independent fix(openai) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "667902572f6d8a064dd29cbdd05609acc549f7d6",
+      "subject": "Merge pull request #9162 from GrantElizabeth/fix/simple-mode-group-isolation",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "aede01390358a4bb18e4c7b954f289f3fec2642a",
+      "subject": "fix(openai): fall back to a local Codex models manifest",
+      "paths": [
+        "backend/internal/handler/openai_codex_models_fallback_test.go",
+        "backend/internal/handler/openai_codex_models_handler.go",
+        "backend/internal/handler/openai_codex_models_handler_test.go",
+        "backend/internal/service/openai_codex_models_fallback.go",
+        "backend/internal/service/openai_codex_models_fallback_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Catalog/model fallback must preserve local explicit group allowlists and static provider metadata."
+    },
+    {
+      "commit": "ca39c9c0976a378f315e15c3cca7326959422921",
+      "subject": "fix(observability): attribute selection model cooldown failures by reason",
+      "paths": [
+        "backend/internal/handler/no_account_error_test.go",
+        "backend/internal/service/gateway_scheduling.go",
+        "backend/internal/service/gateway_service_selection_failure_stats_test.go",
+        "backend/internal/service/model_rate_limit.go",
+        "backend/internal/service/openai_account_scheduler.go",
+        "backend/internal/service/openai_account_scheduler_test.go",
+        "backend/internal/service/openai_gateway_scheduling.go",
+        "backend/internal/service/openai_gateway_service_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Independent fix(observability) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "272b331868e9301906bb38135b0ccd9166b1eec3",
+      "subject": "fix(antigravity): distinguish expired access from reauthorization",
+      "paths": [
+        "backend/internal/service/account_usage_antigravity_auth_test.go",
+        "backend/internal/service/account_usage_service.go",
+        "backend/internal/service/antigravity_quota_fetcher.go",
+        "frontend/src/components/account/AccountUsageCell.vue",
+        "frontend/src/components/account/__tests__/AccountUsageCell.spec.ts",
+        "frontend/src/i18n/locales/en/admin/accounts.ts",
+        "frontend/src/i18n/locales/zh/admin/accounts.ts",
+        "frontend/src/types/index.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Provider history/signature/quota/Responses state chain requires reconciliation with local native routing, tool history and observed usage contracts."
+    },
+    {
+      "commit": "3fcd1c15b95ee72ee41f69c555bd81bd046de6ce",
+      "subject": "fix(antigravity): scope quota cache to the access token",
+      "paths": [
+        "backend/internal/service/account_usage_antigravity_auth_test.go",
+        "backend/internal/service/account_usage_antigravity_force_test.go",
+        "backend/internal/service/account_usage_service.go"
+      ],
+      "decision": "deferred",
+      "reason": "Provider history/signature/quota/Responses state chain requires reconciliation with local native routing, tool history and observed usage contracts."
+    },
+    {
+      "commit": "11c58d92d09e90728d27156aa0365ce90dcac745",
+      "subject": "feat(proxies): support searching proxies by IP/host in admin proxy list",
+      "paths": [
+        "backend/internal/handler/admin/admin_service_stub_test.go",
+        "backend/internal/repository/proxy_repo.go",
+        "backend/internal/repository/proxy_repo_integration_test.go",
+        "backend/internal/repository/proxy_repo_search_test.go",
+        "frontend/src/components/common/ProxySelector.vue",
+        "frontend/src/components/common/__tests__/ProxySelector.testing.spec.ts",
+        "frontend/src/i18n/locales/en/admin/resources.ts",
+        "frontend/src/i18n/locales/zh/admin/resources.ts",
+        "frontend/src/views/admin/ProxiesView.vue",
+        "frontend/src/views/admin/__tests__/ProxiesView.filters.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Independent feat(proxies) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "542d678dee1a6bf9712f1ecb53348f2bccc0882e",
+      "subject": "fix(antigravity): honor the OAuth expiry margin in quota checks",
+      "paths": [
+        "backend/internal/service/account_usage_antigravity_auth_test.go",
+        "backend/internal/service/account_usage_service.go",
+        "backend/internal/service/antigravity_oauth_service.go"
+      ],
+      "decision": "deferred",
+      "reason": "Provider history/signature/quota/Responses state chain requires reconciliation with local native routing, tool history and observed usage contracts."
+    },
+    {
+      "commit": "9b3717b55ed40edbd9b97b3f3c238fd8c6e0c28f",
+      "subject": "fix(antigravity): honor Retry-After for upstream 429s",
+      "paths": [
+        "backend/internal/service/antigravity_bare429_scope.go",
+        "backend/internal/service/antigravity_gateway_claude.go",
+        "backend/internal/service/antigravity_gateway_compat.go",
+        "backend/internal/service/antigravity_gateway_gemini.go",
+        "backend/internal/service/antigravity_gateway_retry.go",
+        "backend/internal/service/antigravity_gateway_service.go",
+        "backend/internal/service/antigravity_retry_reset_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Provider history/signature/quota/Responses state chain requires reconciliation with local native routing, tool history and observed usage contracts."
+    },
+    {
+      "commit": "7aceae802524a0be148ba3b2aece48e824eb3918",
+      "subject": "Merge upstream main and narrow OpenAI capacity-shed fixes",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "76ddf1e782b88c32cf1272037e4c4f204ad6ab01",
+      "subject": "fix(ratelimit): keep pool-mode accounts off model and transport cooldowns",
+      "paths": [
+        "backend/internal/service/openai_upstream_transport_error.go",
+        "backend/internal/service/openai_upstream_transport_error_handle_test.go",
+        "backend/internal/service/ratelimit_service.go",
+        "backend/internal/service/ratelimit_service_model_not_found_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Independent fix(ratelimit) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "7e0edb310f04f023e7b6ff1f7a7af7ed12cd9e21",
+      "subject": "fix(openai): queue WebSocket turns for user concurrency slots",
+      "paths": [
+        "backend/internal/handler/gateway_helper.go",
+        "backend/internal/handler/gateway_helper_hotpath_test.go",
+        "backend/internal/handler/gateway_helper_user_slot_wait_test.go",
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/handler/openai_gateway_ws_user_slot_wait_test.go",
+        "backend/internal/server/routes/prompt_audit_route_coverage_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "WS continuation/concurrency/window changes need the local tenant-scoped state, request limits and no-replay invariants validated together."
+    },
+    {
+      "commit": "57a990fafa327decc9df7ab87b508023d7fbd273",
+      "subject": "fix(openai): keep HTTP handler missing-call-id validation and scope handshake window_id",
+      "paths": [
+        "backend/internal/service/openai_tool_continuation.go",
+        "backend/internal/service/openai_ws_forwarder_ingress.go",
+        "backend/internal/service/openai_ws_forwarder_payload.go"
+      ],
+      "decision": "deferred",
+      "reason": "Independent fix(openai) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "524e8df85021d4af3c0d666c9c54f67401d0375d",
+      "subject": "Merge pull request #9166 from Imccccc/upstream/vertex-messages-claude-code",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "6744f021643c2b45b399c8861b10f2aaae1b9e66",
+      "subject": "perf(openai): 流式零拷贝计算内容会话哈希并消除 input 整段拷贝",
+      "paths": [
+        "backend/internal/service/image_generation_intent.go",
+        "backend/internal/service/openai_canonical_seed_json.go",
+        "backend/internal/service/openai_canonical_seed_json_test.go",
+        "backend/internal/service/openai_content_session_seed.go",
+        "backend/internal/service/openai_gateway_request_body.go",
+        "backend/internal/service/openai_gateway_scheduling.go"
+      ],
+      "decision": "deferred",
+      "reason": "Independent perf(openai) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "2c922cf49673175dc3c796fa51b321a01f840db5",
+      "subject": "perf(openai): 合并大请求体入口与转发链路的重复扫描和校验",
+      "paths": [
+        "backend/internal/handler/composite_platform.go",
+        "backend/internal/handler/gateway_inflight_reservation.go",
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/handler/openai_responses_ingress_fields_test.go",
+        "backend/internal/service/image_generation_intent.go",
+        "backend/internal/service/openai_compact_body_signal.go",
+        "backend/internal/service/openai_gateway_forward.go",
+        "backend/internal/service/openai_gateway_request_body.go",
+        "backend/internal/service/openai_gateway_scan_dedup_test.go",
+        "backend/internal/service/openai_opencode_session.go",
+        "backend/internal/service/openai_responses_ingress_compat.go",
+        "backend/internal/service/openai_responses_instructions_echo.go",
+        "backend/internal/service/openai_responses_item_id.go",
+        "backend/internal/service/openai_responses_rejected_field_retry.go",
+        "backend/internal/service/openai_routing_hint.go"
+      ],
+      "decision": "deferred",
+      "reason": "Independent perf(openai) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "4b43302f59aa5d6ae8e554469cbd7ebb4b4d0d65",
+      "subject": "fix(ratelimit): keep pool-mode model-not-found failover and proxy-auth cooldown",
+      "paths": [
+        "backend/internal/service/openai_upstream_transport_error.go",
+        "backend/internal/service/openai_upstream_transport_error_handle_test.go",
+        "backend/internal/service/ratelimit_service.go",
+        "backend/internal/service/ratelimit_service_model_not_found_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Independent fix(ratelimit) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "5746b50e8b1473a6eb3f6116e3f41a56dd8924f0",
+      "subject": "fix(openai-ws): re-evaluate continuation affinity per selection and forward API-key continuations",
+      "paths": [
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/handler/openai_ws_previous_response_fail_loud_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "WS continuation/concurrency/window changes need the local tenant-scoped state, request limits and no-replay invariants validated together."
+    },
+    {
+      "commit": "cff176dfd7a37183e86bade3089acb315fdd23c2",
+      "subject": "fix(openai): keep the local Codex models fallback inside the group allowlist",
+      "paths": [
+        "backend/internal/handler/openai_codex_models_handler.go",
+        "backend/internal/service/openai_codex_models_fallback.go",
+        "backend/internal/service/openai_codex_models_fallback_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Catalog/model fallback must preserve local explicit group allowlists and static provider metadata."
+    },
+    {
+      "commit": "db62b187dcde42e0f63f54aeed0d07a38aa00f05",
+      "subject": "Merge pull request #9221 from debug-zhang/fix/7867-user-last-used-query",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "8cbd513c2774c01c59301e6c628e152a04c67d28",
+      "subject": "Merge pull request #9232 from yakwu/feat/proxy-search-by-ip",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "38f0461163f3f714c99c6ab70b91d788f895679c",
+      "subject": "Merge pull request #9233 from Ming-Sir-69/fix/antigravity-quota-auth-status",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "8c3de07b8e29af79722453eb6abfec5de2e50f14",
+      "subject": "Merge pull request #9222 from debug-zhang/fix/5165-stream-failed-diagnostics",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "0a30b2e5b264218e763fa19d0a1d3d5fc0ea38f1",
+      "subject": "Merge pull request #9219 from debug-zhang/fix/8370-compat-account-error-policy",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "e4a0116fd2909a3cb6c40457fca5c4227d0886e7",
+      "subject": "Merge pull request #9231 from debug-zhang/fix/6182-selection-failure-diagnostics",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "ad6c1ba138ddb721bc9d3bac949bcdf4ccc84996",
+      "subject": "Merge pull request #9213 from magisk-k/feat/codex-ws-max-message-bytes",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "f4b6acf2f9866a4ca1e7811100e86dea71d3281d",
+      "subject": "Merge pull request #9239 from magisk-k/fix/openai-ws-concurrency-queue",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "da03c58cf2320afd864fe8c3f99efd1e79ff7159",
+      "subject": "fix(securityaudit): only strip verified inline images and never truncate audit text",
+      "paths": [
+        "backend/internal/securityaudit/prompt_inline_data.go",
+        "backend/internal/securityaudit/prompt_inline_data_test.go",
+        "backend/internal/securityaudit/prompt_snapshot.go"
+      ],
+      "decision": "deferred",
+      "reason": "Audit image stripping needs verified media signatures and complete visible text preserved; do not replace local moderation bounds without end-to-end checks."
+    },
+    {
+      "commit": "b55a546fa54adec76ae82fecc3d39788bb0e35c9",
+      "subject": "fix(openai): expand wildcard-only fallback allowlists against servable models",
+      "paths": [
+        "backend/internal/handler/openai_codex_models_handler.go",
+        "backend/internal/service/openai_codex_models_fallback.go",
+        "backend/internal/service/openai_codex_models_fallback_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Catalog/model fallback must preserve local explicit group allowlists and static provider metadata."
+    },
+    {
+      "commit": "800ebceb0f37ebd2d475064a74efff9d03d3dea1",
+      "subject": "fix(securityaudit): keep data URI headers visible and require complete image files",
+      "paths": [
+        "backend/internal/securityaudit/prompt_inline_data.go",
+        "backend/internal/securityaudit/prompt_inline_data_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Audit image stripping needs verified media signatures and complete visible text preserved; do not replace local moderation bounds without end-to-end checks."
+    },
+    {
+      "commit": "2ecf932f878f116db50bf525afb12892311a4616",
+      "subject": "fix(ratelimit): honor explicit temp-unschedulable rules on pool-mode model-not-found",
+      "paths": [
+        "backend/internal/service/ratelimit_service.go",
+        "backend/internal/service/ratelimit_service_model_not_found_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Independent fix(ratelimit) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "e7bf4232cf04c69dba6e338ceaae636053ab3329",
+      "subject": "fix(openai-ws): keep fail-loud for unbound API-key continuations; add replay regression test",
+      "paths": [
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/handler/openai_ws_current_turn_replay_failover_test.go",
+        "backend/internal/handler/openai_ws_previous_response_fail_loud_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "WS continuation/concurrency/window changes need the local tenant-scoped state, request limits and no-replay invariants validated together."
+    },
+    {
+      "commit": "6db1e10ef0a0091ef4d44058a7afc734d47be0f7",
+      "subject": "fix(securityaudit): pin the header offset regression, document the residual, precheck signatures",
+      "paths": [
+        "backend/internal/securityaudit/prompt_inline_data.go",
+        "backend/internal/securityaudit/prompt_inline_data_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Audit image stripping needs verified media signatures and complete visible text preserved; do not replace local moderation bounds without end-to-end checks."
+    },
+    {
+      "commit": "39b0022a6fe403cb4fb26249bd5ad19a79b438e0",
+      "subject": "style(securityaudit): discard strings.Builder write results for errcheck",
+      "paths": [
+        "backend/internal/securityaudit/prompt_inline_data.go"
+      ],
+      "decision": "deferred",
+      "reason": "Audit image stripping needs verified media signatures and complete visible text preserved; do not replace local moderation bounds without end-to-end checks."
+    },
+    {
+      "commit": "acec49eaaf30bc4d6ac5a67056b3983030cbb432",
+      "subject": "Merge pull request #9237 from pood1e/fix/pool-mode-local-state",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "4644600eb1b74d61993b6f05cae95e04013225f7",
+      "subject": "Merge pull request #9230 from debug-zhang/fix/5252-codex-models-fallback",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "9c72aca60c67bfc4c5d74674d5de9b5d7e3b4f8c",
+      "subject": "Merge pull request #9208 from cyhhao/fix/ws-previous-response-fail-loud",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "806534e5ca9b234d69b8e79a20173ae07c01e10e",
+      "subject": "Merge pull request #9218 from debug-zhang/fix/7435-audit-inline-base64",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "708d833d6b2e10ae3386ff1e24c6551e7737edbb",
+      "subject": "Merge pull request #9241 from feeeei/perf/openai-responses-large-body-zero-copy",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "9172ba8b95156f78b205e4537c9a1d8ae34b75be",
+      "subject": "Merge pull request #9033 from feeeei/fix/codex-heartbeat-and-external-message-namespace",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "874e1b337a0d3b2c9c476454909cec1df119e8a7",
+      "subject": "Merge pull request #9158 from feeeei/feat/chat-completions-anthropic-auto-cache",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "470dba8363c906bdf2708ab9a1619d3a1fb084ff",
+      "subject": "fix(openai): treat reasoning-only responses.completed as empty",
+      "paths": [
+        "backend/internal/service/openai_gateway_response_handling.go",
+        "backend/internal/service/openai_gateway_responses_empty_completed_test.go",
+        "backend/internal/service/openai_silent_refusal.go"
+      ],
+      "decision": "deferred",
+      "reason": "Independent fix(openai) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "c2acc48d5dabb43be92ad7386ef2da6e34d8a86a",
+      "subject": "fix: sort admin user usage before pagination",
+      "paths": [
+        "backend/internal/repository/user_repo.go",
+        "backend/internal/repository/user_repo_sort_integration_test.go",
+        "frontend/src/i18n/locales/en/admin/overview.ts",
+        "frontend/src/i18n/locales/zh/admin/overview.ts",
+        "frontend/src/views/admin/UsersView.vue",
+        "frontend/src/views/admin/__tests__/UsersView.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Independent fix change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "c7af427fb823cf6af67f9b214f764208a2bd83aa",
+      "subject": "fix(deps): bump dompurify to 3.5.0 for GHSA-hrxw-jjj6-2g2j",
+      "paths": [
+        "frontend/package.json",
+        "frontend/pnpm-lock.yaml"
+      ],
+      "decision": "already_covered",
+      "reason": "Local package and lock already resolve DOMPurify 3.5.1 and vue-i18n 11.4.25; preserve current dependency tree."
+    },
+    {
+      "commit": "08fdfa61d8155c13356c7e859a2b7b738d83a144",
+      "subject": "fix(gemini): forward pageSize and pageToken on /v1beta/models",
+      "paths": [
+        "backend/internal/handler/gemini_mixed_models_test.go",
+        "backend/internal/handler/gemini_v1beta_handler.go",
+        "backend/internal/service/gemini_models_endpoints.go",
+        "backend/internal/service/gemini_models_endpoints_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Local /models merges multiple group/provider catalogs. One upstream pageToken cannot represent the aggregate; requires a compatible multi-catalog pagination contract."
+    },
+    {
+      "commit": "6be2403d7a9ee22e3c8c424f2e3de6e28e24e4ab",
+      "subject": "fix: prevent overflow in mobile user management",
+      "paths": [
+        "frontend/src/components/common/DataTable.vue",
+        "frontend/src/components/user/PlatformUsageBreakdown.vue",
+        "frontend/src/components/user/UserAttributesConfigModal.vue",
+        "frontend/src/components/user/__tests__/PlatformUsageBreakdown.spec.ts",
+        "frontend/src/views/admin/UsersView.vue"
+      ],
+      "decision": "deferred",
+      "reason": "Independent fix change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "d35839def7886ffe77f457908c081726122583b3",
+      "subject": "fix: upgrade DOMPurify to patched 3.5.0",
+      "paths": [
+        "frontend/package.json",
+        "frontend/pnpm-lock.yaml"
+      ],
+      "decision": "already_covered",
+      "reason": "Local package and lock already resolve DOMPurify 3.5.1 and vue-i18n 11.4.25; preserve current dependency tree."
+    },
+    {
+      "commit": "f8c9792d7b9d385ccec60fd3f8651753104d4722",
+      "subject": "Merge pull request #9250 from HuntercodeT/fix/deps-dompurify-3.5.0",
+      "paths": [],
+      "decision": "already_covered",
+      "reason": "Local package and lock already resolve DOMPurify 3.5.1 and vue-i18n 11.4.25; preserve current dependency tree."
+    },
+    {
+      "commit": "725b235f97c8f704e03c293f4ea897eebe2790c5",
+      "subject": "Merge pull request #9225 from debug-zhang/fix/3210-api-key-existence-oracle",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Merge record for selected leaf behavior c678e772af; no wholesale merge."
+    },
+    {
+      "commit": "5720d10c3813e248303217ca8f440da4bc196cb4",
+      "subject": "Merge pull request #9146 from erywim/fix/balance-low-notify-dedup",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "ec68ce4f87cb73387a3745c13e34fe57f18e505b",
+      "subject": "Merge pull request #9247 from Sjeary/fix/users-global-usage-sort",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "7a09fbf16770d07cae1e98dd4805fb0a6908d9cc",
+      "subject": "Merge pull request #9223 from r266-tech/codex/ccswitch-codex-transport",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "49ef0328a5d8146cc18c458bfcf122327add562b",
+      "subject": "Merge pull request #9078 from xidongyuandong/fix/codex-catalog-auto-refresh-v0.2.25",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "d63c48cf624d7407b3072e9847d44bce8860e309",
+      "subject": "Merge pull request #9224 from debug-zhang/fix/8966-reasoning-only-completed",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "57ddb49706a3038ce1b36e21b749e89d0e2fbddc",
+      "subject": "Merge pull request #9217 from debug-zhang/fix/5010-proxy-circuit-diagnosis",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "484625a239c348a4014cd1a8b6b95ef9f8f996b8",
+      "subject": "Merge pull request #9236 from r266-tech/codex/antigravity-retry-after",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "f7ec8b3ceef2076f2d8ee8e5ec702cbf099149d9",
+      "subject": "Merge pull request #8302 from xz-dev/fix/http-bridge-unresolved-previous-response-id",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "d07f63ddf8dd57216151d227e21b350ff09bd746",
+      "subject": "fix(openai): skip same-account overload retries when Retry-After exceeds budget",
+      "paths": [
+        "backend/internal/handler/failover_loop.go",
+        "backend/internal/handler/openai_capacity_shed_retry_after_test.go",
+        "backend/internal/handler/openai_chat_completions.go",
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/handler/openai_images.go",
+        "backend/internal/service/gateway_service.go",
+        "backend/internal/service/openai_capacity_shed_test.go",
+        "backend/internal/service/openai_gateway_passthrough.go",
+        "backend/internal/service/openai_gateway_upstream_errors.go"
+      ],
+      "decision": "deferred",
+      "reason": "Independent fix(openai) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "547c35acf54a992f5c385a73720f609c5051e424",
+      "subject": "fix(openai): support image/mask/markup inputs on unified /v1/images/generations",
+      "paths": [
+        "backend/internal/service/billing_service.go",
+        "backend/internal/service/openai_images.go",
+        "backend/internal/service/openai_images26_test.go",
+        "backend/internal/service/openai_images_direct.go",
+        "backend/internal/service/openai_images_responses.go",
+        "backend/internal/service/pricing_service.go"
+      ],
+      "decision": "deferred",
+      "reason": "Independent fix(openai) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "44ac31a8911434457e62d599c64f27717ad510c9",
+      "subject": "fix(grok): keep xAI context-window refusals as context_length_exceeded",
+      "paths": [
+        "backend/internal/service/grok_context_length_exceeded_test.go",
+        "backend/internal/service/grok_upstream_errors.go",
+        "backend/internal/service/openai_gateway_upstream_errors.go",
+        "backend/internal/service/openai_upstream_client_error.go"
+      ],
+      "decision": "deferred",
+      "reason": "Independent fix(grok) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "8baebfee07e915ccfd2b6de94f7478296b6f3647",
+      "subject": "merge: sync upstream and retain DOMPurify 3.5.1",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "332f45f858694c28f80314ea53ed7a67b3a3430c",
+      "subject": "fix(openai): guard 429-wrapped capacity shed against long Retry-After window",
+      "paths": [
+        "backend/internal/handler/openai_alpha_search.go",
+        "backend/internal/handler/openai_embeddings.go",
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/service/openai_capacity_shed_test.go",
+        "backend/internal/service/openai_gateway_upstream_errors.go"
+      ],
+      "decision": "deferred",
+      "reason": "Independent fix(openai) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "c3f1b4bc75bd1e87cafe501989436dace6e72f95",
+      "subject": "fix(openai): tighten null/empty image field checks and model_not_found 404 guard",
+      "paths": [
+        "backend/internal/service/openai_images.go",
+        "backend/internal/service/openai_images26_test.go",
+        "backend/internal/service/openai_images_responses.go"
+      ],
+      "decision": "deferred",
+      "reason": "Independent fix(openai) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "4e694a37457da2bd9bffdf54191b16dc33c90d3e",
+      "subject": "fix(openai-ws): reconcile HTTP bridge parent check with history limit and sticky continuations",
+      "paths": [
+        "backend/internal/service/openai_ws_forwarder_ingress.go",
+        "backend/internal/service/openai_ws_http_bridge_p2_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "WS continuation/concurrency/window changes need the local tenant-scoped state, request limits and no-replay invariants validated together."
+    },
+    {
+      "commit": "c13b088059a5d347cc258de721326f396576d848",
+      "subject": "Merge branch 'main' into feature/composite-ollama-unified",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "a2cd083dcec1a9dcc8a337c34ea05c5deda7fc40",
+      "subject": "Merge pull request #9256 from Wei-Shaw/fix/ws-bridge-reconcile-8302",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "c7ae3a36e40a094508368b4375e51eb939f2d133",
+      "subject": "Merge remote-tracking branch 'origin/main' into fix/9183-capacity-shed-long-retry-after",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "a562e77638de2f18de9a09855d1ebfcee078d1f3",
+      "subject": "Merge remote-tracking branch 'origin/main' into fix/9156-gpt-image-26-unified-generations",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "cd412f6c099603edcbc7cdce3cd9ab58b801c287",
+      "subject": "Merge pull request #9252 from Wei-Shaw/fix/9183-capacity-shed-long-retry-after",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "af6a5c3d0c7cc1bd4531cfedf2ce43670d2d1e88",
+      "subject": "Merge pull request #9253 from Wei-Shaw/fix/9156-gpt-image-26-unified-generations",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "82302dbfcaeb22d814617568eada18789d0a3aae",
+      "subject": "fix(payment): 过期订单收到支付成功回调后照常入账；过期前查单失败不再直接置为过期",
+      "paths": [
+        "backend/internal/service/payment_fulfillment.go",
+        "backend/internal/service/payment_fulfillment_test.go",
+        "backend/internal/service/payment_order_lifecycle.go",
+        "backend/internal/service/payment_order_lifecycle_test.go",
+        "backend/internal/service/payment_service.go"
+      ],
+      "decision": "excluded",
+      "reason": "Payment/order subsystem changes are excluded."
+    },
+    {
+      "commit": "bfceebe0294cfbef3859720ad51ca2f3073eb8aa",
+      "subject": "Merge remote-tracking branch 'origin/main' into pr-9255-fix",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "6ba762f3bf5478d77fd4ecb557ec4708094d9cde",
+      "subject": "fix(grok): restore strconv import after merging main",
+      "paths": [
+        "backend/internal/service/openai_gateway_upstream_errors.go"
+      ],
+      "decision": "deferred",
+      "reason": "Independent fix(grok) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "9ac8925fe9930ddf9f395eca843750a27a89362d",
+      "subject": "Merge pull request #8560 from weicheng59/fix/openai-capacity-shed-strip-retry-after",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "2f39007e8641daab51310f84a29d8037bb17741b",
+      "subject": "Merge pull request #9214 from dzolv/fix/ws-http-bridge-window-and-delegation",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "4f621a5a10c1e99882d5af4adc96de64f5f2ad2b",
+      "subject": "Merge pull request #9251 from dzolv/fix/gemini-list-models-pagination",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "3f99496496323d2af30ad0ec044451ef2e58a3ea",
+      "subject": "Merge pull request #9254 from Sjeary/fix/users-mobile-layout",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "c589c121ec918e82055efca348a69a11f23f2aa2",
+      "subject": "Merge pull request #9255 from zanyatta/fix/xai-input-too-large",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "eb413d9b3922be9fd7374abe18741b8b86189561",
+      "subject": "Merge pull request #9258 from zriyox/fix/payment-expired-order-recovery",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "d6e18dc29f23ca43c6d5c4a7cb774fd4c3f75048",
+      "subject": "feat(gateway): add opt-in gzip compression for upstream JSON request bodies",
+      "paths": [
+        "backend/internal/config/config.go",
+        "backend/internal/repository/http_upstream.go",
+        "backend/internal/repository/http_upstream_gzip_request.go",
+        "backend/internal/repository/http_upstream_gzip_request_test.go",
+        "deploy/config.example.yaml"
+      ],
+      "decision": "deferred",
+      "reason": "New outbound compression/pooling lifecycle requires local memory/body reservation and retry compatibility checks."
+    },
+    {
+      "commit": "df6e20ce6017178a2eea0087f4b727ca97df4668",
+      "subject": "test: check Close errors in gzip request tests",
+      "paths": [
+        "backend/internal/repository/http_upstream_gzip_request_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "New outbound compression/pooling lifecycle requires local memory/body reservation and retry compatibility checks."
+    },
+    {
+      "commit": "df9b9b21011f020038050b7758f3486a58d450fc",
+      "subject": "log: report successful upstream gzip compression at info level",
+      "paths": [
+        "backend/internal/repository/http_upstream_gzip_request.go"
+      ],
+      "decision": "deferred",
+      "reason": "New outbound compression/pooling lifecycle requires local memory/body reservation and retry compatibility checks."
+    },
+    {
+      "commit": "b13f7fa3ce843cd2639ce1d0673ad7dbe7ba9ee9",
+      "subject": "fix(config): register default for upstream_gzip_request_hosts",
+      "paths": [
+        "backend/internal/config/config.go"
+      ],
+      "decision": "deferred",
+      "reason": "New outbound compression/pooling lifecycle requires local memory/body reservation and retry compatibility checks."
+    },
+    {
+      "commit": "c3a59f545ef69810c60c5b82ae87223dba723095",
+      "subject": "Merge remote-tracking branch 'origin/main' into resolve-7114",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "04b0ac54d0b4d78a3a7667b6f597948275ba5813",
+      "subject": "fix(scheduler): 补齐 ollama_cloud 快照投影字段与用量更新后的调度缓存同步",
+      "paths": [
+        "backend/internal/repository/account_repo_ollama_cloud_usage.go",
+        "backend/internal/repository/account_repo_ollama_cloud_usage_integration_test.go",
+        "backend/internal/repository/scheduler_cache.go",
+        "backend/internal/repository/scheduler_cache_ollama_cloud_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "18f11c391a0092a975f7ea0b39a9b593d74e9bb7",
+      "subject": "fix(composite): 收敛账号池模型门禁、透传残留映射兼容与负载感知自动暂停注入顺序",
+      "paths": [
+        "backend/internal/service/composite_account_claims.go",
+        "backend/internal/service/composite_generic_pool_scheduling_test.go",
+        "backend/internal/service/gateway_scheduling.go",
+        "backend/internal/service/openai_composite_pool_scheduling_test.go",
+        "backend/internal/service/openai_gateway_scheduling.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "e7fcf51343bcd6e2b51a0ea98c3d04c1276ece32",
+      "subject": "fix(ollama, billing): 拦截未配价 claude 出站模型并对齐计费配额平台、连接测试与监控余额解析",
+      "paths": [
+        "backend/internal/service/account_ollama_cloud_pricing_gate.go",
+        "backend/internal/service/account_ollama_cloud_pricing_gate_test.go",
+        "backend/internal/service/account_test_service_cn_adaptive.go",
+        "backend/internal/service/account_test_service_ollama_cloud_test.go",
+        "backend/internal/service/channel_monitor_ollama_cloud_test.go",
+        "backend/internal/service/channel_monitor_quota_fetcher.go",
+        "backend/internal/service/gateway_usage_billing.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_pricing_preflight.go",
+        "backend/internal/service/openai_gateway_usage.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "b89c2c98c78e059d3cc1ee255036c0957096c75e",
+      "subject": "fix(gateway): 补齐跨族账号池 compact 路由、生图门禁、推理强度策略与流式错误输出",
+      "paths": [
+        "backend/internal/handler/composite_platform.go",
+        "backend/internal/handler/composite_pool_reasoning_policy_generic_test.go",
+        "backend/internal/handler/gateway_handler.go",
+        "backend/internal/handler/gateway_handler_chat_completions.go",
+        "backend/internal/handler/gateway_handler_responses.go",
+        "backend/internal/handler/openai_chat_completions.go",
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/server/routes/gateway.go",
+        "backend/internal/server/routes/gateway_composite_pool_continuation_test.go",
+        "backend/internal/server/routes/gateway_composite_pool_policy_test.go"
+      ],
+      "decision": "deferred",
+      "reason": "Independent fix(gateway) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "b54f4f155ae4d34de2d0cbfe48b22be19679846b",
+      "subject": "fix(frontend): 新建 ollama_cloud 账号默认预填白名单并收敛 credits 模式表单细节",
+      "paths": [
+        "frontend/src/components/account/CreateAccountModal.vue",
+        "frontend/src/components/account/EditAccountModal.vue",
+        "frontend/src/components/account/OllamaCloudUsageCell.vue",
+        "frontend/src/components/account/__tests__/CreateAccountModal.spec.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "bbe23f757846a5503e51a2e358719a569b4f1701",
+      "subject": "fix(gateway): preserve low reasoning effort for GLM-5.4 and GLM-5.3-Flash models",
+      "paths": [
+        "backend/internal/service/gateway_request.go",
+        "backend/internal/service/gateway_request_test.go"
+      ],
+      "decision": "selected_slice",
+      "reason": "Preserve low effort for GLM-5.3 Flash/FlashX and GLM-5.4 variants, including existing local z-ai/zhipuai aliases and explicit limits.",
+      "selected_group": "glm-three-tier"
+    },
+    {
+      "commit": "06ea8a21dcb6fb9fdd0a924208a57dcda0f2e071",
+      "subject": "fix(composite, billing): 修复账号池在途预留查桶、降级分组上下文残留与渠道模型限制作用域",
+      "paths": [
+        "backend/internal/handler/composite_pool_attempt_policy.go",
+        "backend/internal/handler/gateway_handler.go",
+        "backend/internal/handler/gateway_handler_chat_completions.go",
+        "backend/internal/handler/gateway_handler_responses.go",
+        "backend/internal/handler/openai_chat_completions.go",
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/server/routes/gateway_composite_pool_attempt_policy_test.go",
+        "backend/internal/service/billing_inflight_reservation.go",
+        "backend/internal/service/composite_platform.go",
+        "backend/internal/service/composite_pool_policy.go",
+        "backend/internal/service/gateway_forward.go",
+        "backend/internal/service/gateway_scheduling.go",
+        "backend/internal/service/openai_gateway_scheduling.go",
+        "backend/internal/service/openai_gateway_service.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "e3c23b25e0a595e364de7ab91d2de5c74f1fb095",
+      "subject": "fix(ollama, monitor): 补齐默认上游白名单、多协议空基址守卫、credits 监控去窗与流式预检错误帧",
+      "paths": [
+        "backend/internal/config/config.go",
+        "backend/internal/config/config_test.go",
+        "backend/internal/repository/account_repo_ollama_cloud_usage.go",
+        "backend/internal/service/channel_monitor_ollama_cloud_test.go",
+        "backend/internal/service/channel_monitor_quota_fetcher.go",
+        "backend/internal/service/channel_monitor_validate.go",
+        "backend/internal/service/composite_pool_audit_r5_test.go",
+        "backend/internal/service/openai_embeddings.go",
+        "backend/internal/service/openai_gateway_messages_anthropic_native.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_max_tokens.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_pricing_preflight.go",
+        "backend/internal/service/openai_gateway_request_body.go",
+        "backend/internal/service/upstream_models.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "ad1ead4541a85f3d21e5cc484e3d467dd5e4a855",
+      "subject": "fix(frontend, catalog): 导出多协议默认协议并修复 ollama_cloud 编辑弹窗协议/基址/白名单回填",
+      "paths": [
+        "backend/internal/service/platform_catalog.go",
+        "backend/internal/service/platform_catalog_test.go",
+        "frontend/src/components/account/EditAccountModal.vue",
+        "frontend/src/components/account/__tests__/EditAccountModal.spec.ts",
+        "frontend/src/components/account/credentialsBuilder.ts",
+        "frontend/src/constants/platformCatalog.builtin.json",
+        "frontend/src/constants/platformCatalog.ts"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "e9481fb0cb9a6997b520f2812192ddfcbe8b934a",
+      "subject": "fix(billing, ollama): 修复组合池公开别名计费回退、通配倍率卡预检绕过与带 tag 模型基名碰撞",
+      "paths": [
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/service/billing_inflight_reservation.go",
+        "backend/internal/service/billing_service.go",
+        "backend/internal/service/channel_service.go",
+        "backend/internal/service/gateway_request_pricing.go",
+        "backend/internal/service/gateway_usage_billing.go",
+        "backend/internal/service/model_pricing_resolver.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_pricing_preflight.go",
+        "backend/internal/service/openai_gateway_usage.go",
+        "backend/internal/service/pricing_service.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "319ee85330be954b7137fb08f5ffcaee7efe8c94",
+      "subject": "fix(gateway, composite): 修复跨组降级凭据隔离、input_tokens/compact 池收窄与连接测试中转基址",
+      "paths": [
+        "backend/internal/handler/admin/account_handler.go",
+        "backend/internal/handler/composite_pool_attempt_policy.go",
+        "backend/internal/handler/composite_pool_audit_r6_test.go",
+        "backend/internal/handler/gateway_handler.go",
+        "backend/internal/handler/gateway_handler_chat_completions.go",
+        "backend/internal/handler/gateway_handler_responses.go",
+        "backend/internal/handler/grok_media.go",
+        "backend/internal/handler/openai_gateway_count_tokens.go",
+        "backend/internal/repository/account_repo_ollama_cloud_usage.go",
+        "backend/internal/repository/scheduler_cache.go",
+        "backend/internal/repository/scheduler_cache_ollama_cloud_test.go",
+        "backend/internal/server/routes/gateway.go",
+        "backend/internal/server/routes/gateway_composite_pool_policy_test.go",
+        "backend/internal/service/account.go",
+        "backend/internal/service/account_ollama_cloud_pricing_gate.go",
+        "backend/internal/service/account_service.go",
+        "backend/internal/service/account_test_service.go",
+        "backend/internal/service/account_test_service_cn_adaptive.go",
+        "backend/internal/service/admin_account.go",
+        "backend/internal/service/channel_monitor_quota_fetcher.go",
+        "backend/internal/service/composite_pool_audit_r6_test.go",
+        "backend/internal/service/gateway_anthropic_passthrough.go",
+        "backend/internal/service/gateway_scheduling.go",
+        "backend/internal/service/gateway_service.go",
+        "backend/internal/service/gateway_upstream_request.go",
+        "backend/internal/service/openai_gateway_cc_pipeline.go",
+        "backend/internal/service/openai_gateway_count_tokens.go",
+        "backend/internal/service/openai_gateway_messages.go",
+        "backend/internal/service/openai_model_mapping.go",
+        "backend/internal/service/openai_ws_forwarder_support.go",
+        "backend/internal/service/opencode_go.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "e15d1b50829f9e535e71a9801dde0a23a78b3b5b",
+      "subject": "fix(frontend): 清理 ollama_cloud 编辑残留 allowed_models 并补齐账号池路由预览与余额解析",
+      "paths": [
+        "frontend/src/components/account/BulkEditAccountModal.vue",
+        "frontend/src/components/account/EditAccountModal.vue",
+        "frontend/src/components/account/OllamaCloudUsageCell.vue",
+        "frontend/src/components/account/OllamaCloudUsageSettings.vue",
+        "frontend/src/components/account/__tests__/EditAccountModal.spec.ts",
+        "frontend/src/components/account/__tests__/OllamaCloudUsageCell.spec.ts",
+        "frontend/src/components/keys/UseKeyModal.vue",
+        "frontend/src/i18n/locales/en/admin/overview.ts",
+        "frontend/src/i18n/locales/zh/admin/overview.ts",
+        "frontend/src/types/index.ts",
+        "frontend/src/views/admin/GroupsView.vue"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "517f3222e446898c6202b44a7eac2364fc608770",
+      "subject": "fix(composite, ollama): 收口跨组降级校验、池策略错误保留、OAuth 透传门禁与事务 outbox",
+      "paths": [
+        "backend/internal/handler/composite_pool_attempt_policy.go",
+        "backend/internal/handler/composite_pool_audit_r7_test.go",
+        "backend/internal/handler/gateway_handler.go",
+        "backend/internal/handler/gateway_handler_chat_completions.go",
+        "backend/internal/handler/gateway_handler_responses.go",
+        "backend/internal/handler/openai_chat_completions.go",
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/repository/account_repo_ollama_cloud_usage.go",
+        "backend/internal/repository/account_repo_ollama_cloud_usage_test.go",
+        "backend/internal/service/composite_pool_audit_r7_test.go",
+        "backend/internal/service/gateway_scheduling.go",
+        "backend/internal/service/gateway_usage_billing.go",
+        "backend/internal/service/openai_codex_models_service.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_pricing_preflight.go",
+        "backend/internal/service/openai_gateway_usage.go",
+        "backend/internal/service/openai_ws_forwarder_support.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "76981e526b5b013f2bbd367506442428aee91309",
+      "subject": "fix(repository): 对齐 ErrTxStarted 分支调度快照同步（兼容 testEntTx 夹具）",
+      "paths": [
+        "backend/internal/repository/account_repo_ollama_cloud_usage.go"
+      ],
+      "decision": "deferred",
+      "reason": "Independent fix(repository) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "b8de02a482449412a4cc56827464da896d47952f",
+      "subject": "Merge pull request #7114 from alfadb/feature/composite-ollama-unified",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "6f13ef21cf75fa5b007c92716ef54d70ecc19b13",
+      "subject": "fix(deps): bump vue-i18n to 11.4.25 for GHSA-9qc3-h48f-7h96",
+      "paths": [
+        "frontend/package.json",
+        "frontend/pnpm-lock.yaml"
+      ],
+      "decision": "already_covered",
+      "reason": "Local package and lock already resolve DOMPurify 3.5.1 and vue-i18n 11.4.25; preserve current dependency tree."
+    },
+    {
+      "commit": "8cd45b9990521fbf343bc9eb0dfbd40b76b0ad81",
+      "subject": "Merge pull request #9269 from Wei-Shaw/fix/vue-i18n-ghsa-9qc3-h48f-7h96",
+      "paths": [],
+      "decision": "already_covered",
+      "reason": "Local package and lock already resolve DOMPurify 3.5.1 and vue-i18n 11.4.25; preserve current dependency tree."
+    },
+    {
+      "commit": "02b4054f57bcc3923fe037a4fb05bb292e45c1d4",
+      "subject": "fix(openai): keep JSON usage when a non-streaming response declares SSE",
+      "paths": [
+        "backend/internal/service/openai_gateway_passthrough.go",
+        "backend/internal/service/openai_gateway_response_handling.go",
+        "backend/internal/service/openai_non_streaming_sse_header_test.go"
+      ],
+      "decision": "selected_slice",
+      "reason": "Normal path already prefers JSON body shape; adapt the missing passthrough path and add both-path regression. Preserve the normal path missing-usage validation/failover and passthrough missing-usage acceptance.",
+      "selected_group": "json-sse-header"
+    },
+    {
+      "commit": "29965f06503b965e0c48f4398d75192f59c16a87",
+      "subject": "fix(openai): return JSON content type for JSON bodies that declared SSE",
+      "paths": [
+        "backend/internal/service/openai_gateway_passthrough.go",
+        "backend/internal/service/openai_gateway_response_handling.go",
+        "backend/internal/service/openai_non_streaming_sse_header_test.go"
+      ],
+      "decision": "selected_slice",
+      "reason": "Return JSON media type for valid JSON mislabeled as SSE on passthrough; preserve genuine SSE conversion and actual usage.",
+      "selected_group": "json-sse-header"
+    },
+    {
+      "commit": "7586a4ecfbc4cd334d4e3156f68206d650bb9ec1",
+      "subject": "fix(openai): match the SSE bridge header style and cover both fallbacks",
+      "paths": [
+        "backend/internal/service/openai_gateway_passthrough.go",
+        "backend/internal/service/openai_gateway_response_handling.go",
+        "backend/internal/service/openai_non_streaming_sse_header_test.go"
+      ],
+      "decision": "selected_slice",
+      "reason": "Retain local response-header/compact bridge contracts; cover the equivalent JSON media-type behavior in the adapted test matrix.",
+      "selected_group": "json-sse-header"
+    },
+    {
+      "commit": "d0d143afada93d228483e4df8ab019fcd5ade984",
+      "subject": "fix(composite, billing): 修复跨平台账号池与 Ollama Cloud 合入后的计费、降级及路由回归",
+      "paths": [
+        "backend/internal/handler/composite_pool_attempt_policy.go",
+        "backend/internal/handler/composite_pr7114_regression_test.go",
+        "backend/internal/handler/gateway_handler.go",
+        "backend/internal/handler/gateway_handler_chat_completions.go",
+        "backend/internal/handler/gateway_handler_responses.go",
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/repository/account_repo.go",
+        "backend/internal/repository/account_repo_ollama_cloud_usage_test.go",
+        "backend/internal/server/routes/composite_platform_test.go",
+        "backend/internal/server/routes/gateway.go",
+        "backend/internal/service/billing_service.go",
+        "backend/internal/service/composite_account_claims.go",
+        "backend/internal/service/composite_pr7114_regression_test.go",
+        "backend/internal/service/gateway_model_availability.go",
+        "backend/internal/service/gateway_scheduling.go",
+        "backend/internal/service/gateway_usage_billing.go",
+        "backend/internal/service/model_availability_diagnosis_cache.go",
+        "backend/internal/service/openai_account_scheduler.go",
+        "backend/internal/service/openai_gateway_model_availability.go",
+        "backend/internal/service/openai_gateway_ollama_cloud_pricing_preflight.go",
+        "backend/internal/service/openai_gateway_scheduling.go",
+        "backend/internal/service/openai_gateway_usage.go",
+        "backend/internal/service/pricing_service.go"
+      ],
+      "decision": "deferred",
+      "reason": "Unified Composite/Ollama/platform redesign is not imported wholesale; preserve existing local native protocols, credential destinations, pricing and scheduler contracts. This entry is scope-classified, not asserted already covered."
+    },
+    {
+      "commit": "05dac58962920638fb74609b2ec384cdb19efde9",
+      "subject": "test(openai): pin the SSE bridge content type and cover both handlers",
+      "paths": [
+        "backend/internal/service/openai_non_streaming_sse_header_test.go"
+      ],
+      "decision": "selected_slice",
+      "reason": "Adapt both-handler tests to local JSON body-shape semantics, including missing usage, explicit zero and SSE-looking text.",
+      "selected_group": "json-sse-header-regression"
+    },
+    {
+      "commit": "1e69e6b8e062246b3002ebefb1d1fcef339943bc",
+      "subject": "Merge pull request #9274 from Wei-Shaw/fix/pr7114-p0-p1-regressions",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "5431848d958deff69965ce585e9f971852609449",
+      "subject": "fix(gemini): 修复 PDF tool_result、Responses previous_response_id 及搜索结构化事件映射",
+      "paths": [
+        "backend/internal/handler/gateway_handler_gemini_responses_test.go",
+        "backend/internal/handler/gateway_handler_responses.go",
+        "backend/internal/pkg/apicompat/anthropic_to_responses_response.go",
+        "backend/internal/pkg/apicompat/chatcompletions_to_responses.go",
+        "backend/internal/pkg/apicompat/responses_stream_event_wire.go",
+        "backend/internal/pkg/apicompat/responses_to_anthropic_request.go",
+        "backend/internal/pkg/apicompat/responses_to_chatcompletions.go",
+        "backend/internal/pkg/apicompat/types.go",
+        "backend/internal/repository/gateway_cache.go",
+        "backend/internal/repository/gateway_cache_gemini_responses_test.go",
+        "backend/internal/service/gemini_5md_fixes_test.go",
+        "backend/internal/service/gemini_chat_completions_compat_service.go",
+        "backend/internal/service/gemini_compat_response_format.go",
+        "backend/internal/service/gemini_grounding.go",
+        "backend/internal/service/gemini_messages_compat_service.go",
+        "backend/internal/service/gemini_messages_history_test.go",
+        "backend/internal/service/gemini_responses_compat_service.go",
+        "backend/internal/service/gemini_responses_state.go"
+      ],
+      "decision": "deferred",
+      "reason": "Provider history/signature/quota/Responses state chain requires reconciliation with local native routing, tool history and observed usage contracts."
+    },
+    {
+      "commit": "79e158c48d938b6f044f18ba013d7140accd136c",
+      "subject": "style(gemini): fix golangci-lint errcheck and QF1003",
+      "paths": [
+        "backend/internal/service/gemini_messages_compat_service.go",
+        "backend/internal/service/gemini_responses_compat_service.go"
+      ],
+      "decision": "deferred",
+      "reason": "Provider history/signature/quota/Responses state chain requires reconciliation with local native routing, tool history and observed usage contracts."
+    },
+    {
+      "commit": "a92eb29684bba1e2d063f3b2e969b5d9d09325ca",
+      "subject": "fix(gemini): harden Responses state persistence, tool replay, and annotation state",
+      "paths": [
+        "backend/internal/pkg/apicompat/anthropic_to_responses_response.go",
+        "backend/internal/pkg/apicompat/anthropic_to_responses_stream_test.go",
+        "backend/internal/service/gemini_5md_fixes_test.go",
+        "backend/internal/service/gemini_chat_completions_compat_service.go",
+        "backend/internal/service/gemini_responses_state.go"
+      ],
+      "decision": "deferred",
+      "reason": "Provider history/signature/quota/Responses state chain requires reconciliation with local native routing, tool history and observed usage contracts."
+    },
+    {
+      "commit": "e0685ff08ea64e1fb5add8c72d4486f058efc4a2",
+      "subject": "Merge pull request #9278 from Wei-Shaw/fix/gemini-compat-pdf-responses-grounding",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "a53c95d40200ee107eafb8ac415cbe9cc7a6b903",
+      "subject": "docs(deploy): document the request-body timeout ordering",
+      "paths": [
+        "deploy/EDGE_SECURITY.md",
+        "deploy/config.example.yaml"
+      ],
+      "decision": "deferred",
+      "reason": "Independent docs(deploy) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "cad3805f16d970dfc52b1b20d2747ca603650c7e",
+      "subject": "fix(openai): recover panics in the SSE reader goroutine",
+      "paths": [
+        "backend/internal/service/openai_gateway_response_handling.go",
+        "backend/internal/service/openai_stream_reader_panic_test.go"
+      ],
+      "decision": "selected_slice",
+      "reason": "Recover the async Responses scanner panic without logging the panic payload, account failover or loss of observed usage.",
+      "selected_group": "sse-reader-panic"
+    },
+    {
+      "commit": "a70cfcdc22861a4b4d46e5bfe70286ef95e553f7",
+      "subject": "fix(openai): preserve terminal streams after a reader panic",
+      "paths": [
+        "backend/internal/service/openai_gateway_response_handling.go",
+        "backend/internal/service/openai_stream_reader_panic_test.go"
+      ],
+      "decision": "selected_slice",
+      "reason": "Keep successful terminal usage authoritative when a later reader panic occurs.",
+      "selected_group": "sse-terminal-after-panic"
+    },
+    {
+      "commit": "9f8b77a34e7b6ac4dab96476e219973f1efc6153",
+      "subject": "fix(observability): report the effective same-account retry budget",
+      "paths": [
+        "backend/internal/handler/failover_loop.go",
+        "backend/internal/handler/failover_loop_test.go",
+        "backend/internal/handler/grok_media.go",
+        "backend/internal/handler/openai_alpha_search.go",
+        "backend/internal/handler/openai_chat_completions.go",
+        "backend/internal/handler/openai_gateway_handler.go",
+        "backend/internal/handler/openai_images.go"
+      ],
+      "decision": "deferred",
+      "reason": "Independent fix(observability) change; not required for selected fixes. Reconcile its local caller/cache/diagnostic or UI contract separately before import; no coverage claim."
+    },
+    {
+      "commit": "ec333013a8e9f34e1917221a655e261bdd58764b",
+      "subject": "fix(minimax): restore M4 token billing and max effort logging",
+      "paths": [
+        "backend/internal/service/billing_service.go",
+        "backend/internal/service/openai_gateway_minimax_m4_test.go",
+        "backend/internal/service/openai_gateway_request_body.go"
+      ],
+      "decision": "deferred",
+      "reason": "M4 fallback pricing/max-effort change deferred with model-price/catalog integration; retain protected prices and explicit zeros."
+    },
+    {
+      "commit": "22ae534d65d2f75355e7c24a5a39f70616ab0efe",
+      "subject": "Merge pull request #9286 from debug-zhang/docs/nginx-client-body-timeout",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "aedd0e325a176d0627b641343a3913e528d7022f",
+      "subject": "Merge pull request #9287 from debug-zhang/fix/9245-retry-limit-log-semantics",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "1314a9ef7d13091286720d9982b85cc2d958d108",
+      "subject": "Merge pull request #9284 from debug-zhang/fix/sse-reader-panic-recovery",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Merge record for selected leaf behavior cad3805f16/a70cfcdc22; no wholesale merge."
+    },
+    {
+      "commit": "cb7d83cd00a22a0c6019bd21c61b25d3ce513c2b",
+      "subject": "Merge pull request #9275 from erywim/fix/non-streaming-responses-usage",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Merge record for selected leaf behavior 02b4054f57/29965f0650/7586a4ecfb/05dac58962; no wholesale merge."
+    },
+    {
+      "commit": "4d3d893e3b28c5156285db4ac1fd926298f75ac2",
+      "subject": "Merge pull request #9212 from magisk-k/feat/codex-request-zstd",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "ef245b0b5931ebff52ce8ffeef856866b2cc3b83",
+      "subject": "Merge pull request #9261 from adamcjm/feat/upstream-gzip-request",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "365fdc37f9c734988e4d95a12c746626365e0422",
+      "subject": "Merge pull request #9295 from QWEA0/fix/minimax-m4-billing-effort",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Source integration/history only; individual selected and deferred leaf behavior is recorded separately. Do not merge this commit wholesale."
+    },
+    {
+      "commit": "50481942071ea7b0a68e407d324b00730eb719e2",
+      "subject": "Merge pull request #9264 from wc4440222/fix/glm54-low-reasoning-effort",
+      "paths": [],
+      "decision": "integration_record",
+      "reason": "Merge record for selected leaf behavior bbe23f7578; no wholesale merge."
+    },
+    {
+      "commit": "9e7d776df80744a2b246c119f88c6b26f1cd442e",
+      "subject": "ci: filter cla-check issue comments at job level",
+      "paths": [
+        ".github/workflows/cla.yml"
+      ],
+      "decision": "excluded",
+      "reason": "Source release/CI bookkeeping; preserve personal VERSION 2.1.81 and local workflows."
+    },
+    {
+      "commit": "aa5d53fe81509314f371d53e3b3aa6495ac88b00",
+      "subject": "chore: release v0.2.28",
+      "paths": [
+        "backend/cmd/server/VERSION"
+      ],
+      "decision": "excluded",
+      "reason": "Source release/CI bookkeeping; preserve personal VERSION 2.1.81 and local workflows."
+    }
+  ],
+  "changed_paths": [
+    ".github/workflows/cla.yml",
+    "backend/cmd/server/VERSION",
+    "backend/cmd/server/wire_gen.go",
+    "backend/ent/channelmonitor/channelmonitor.go",
+    "backend/ent/channelmonitorrequesttemplate/channelmonitorrequesttemplate.go",
+    "backend/ent/migrate/schema.go",
+    "backend/ent/schema/channel_monitor.go",
+    "backend/ent/schema/channel_monitor_request_template.go",
+    "backend/internal/config/config.go",
+    "backend/internal/config/config_test.go",
+    "backend/internal/domain/constants.go",
+    "backend/internal/domain/platforms.go",
+    "backend/internal/domain/platforms_test.go",
+    "backend/internal/handler/admin/account_handler.go",
+    "backend/internal/handler/admin/admin_service_stub_test.go",
+    "backend/internal/handler/admin/channel_handler_test.go",
+    "backend/internal/handler/admin/channel_monitor_handler.go",
+    "backend/internal/handler/admin/channel_monitor_template_handler.go",
+    "backend/internal/handler/admin/group_handler_platform_test.go",
+    "backend/internal/handler/composite_generic_pool_messages_test.go",
+    "backend/internal/handler/composite_generic_pool_text_endpoints_test.go",
+    "backend/internal/handler/composite_platform.go",
+    "backend/internal/handler/composite_platform_pool_test.go",
+    "backend/internal/handler/composite_platform_test.go",
+    "backend/internal/handler/composite_pool_attempt_policy.go",
+    "backend/internal/handler/composite_pool_attempt_policy_test.go",
+    "backend/internal/handler/composite_pool_audit_r6_test.go",
+    "backend/internal/handler/composite_pool_audit_r7_test.go",
+    "backend/internal/handler/composite_pool_delegated_cyber_test.go",
+    "backend/internal/handler/composite_pool_gemini_credentials_test.go",
+    "backend/internal/handler/composite_pool_reasoning_policy_generic_test.go",
+    "backend/internal/handler/composite_pr7114_regression_test.go",
+    "backend/internal/handler/dto/account_mapper_ollama_cloud_usage_test.go",
+    "backend/internal/handler/dto/mappers.go",
+    "backend/internal/handler/endpoint.go",
+    "backend/internal/handler/endpoint_upstream_record_test.go",
+    "backend/internal/handler/failover_loop.go",
+    "backend/internal/handler/failover_loop_test.go",
+    "backend/internal/handler/gateway_handler.go",
+    "backend/internal/handler/gateway_handler_chat_completions.go",
+    "backend/internal/handler/gateway_handler_gemini_responses_test.go",
+    "backend/internal/handler/gateway_handler_ollama_cloud_models_test.go",
+    "backend/internal/handler/gateway_handler_responses.go",
+    "backend/internal/handler/gateway_helper.go",
+    "backend/internal/handler/gateway_helper_hotpath_test.go",
+    "backend/internal/handler/gateway_helper_user_slot_wait_test.go",
+    "backend/internal/handler/gateway_inflight_reservation.go",
+    "backend/internal/handler/gemini_mixed_models_test.go",
+    "backend/internal/handler/gemini_v1beta_handler.go",
+    "backend/internal/handler/grok_media.go",
+    "backend/internal/handler/no_account_error_test.go",
+    "backend/internal/handler/openai_alpha_search.go",
+    "backend/internal/handler/openai_automation_bootstrap_test.go",
+    "backend/internal/handler/openai_capacity_shed_retry_after_test.go",
+    "backend/internal/handler/openai_chat_completions.go",
+    "backend/internal/handler/openai_codex_call_output_gate_test.go",
+    "backend/internal/handler/openai_codex_models_fallback_test.go",
+    "backend/internal/handler/openai_codex_models_handler.go",
+    "backend/internal/handler/openai_codex_models_handler_test.go",
+    "backend/internal/handler/openai_embeddings.go",
+    "backend/internal/handler/openai_gateway_count_tokens.go",
+    "backend/internal/handler/openai_gateway_handler.go",
+    "backend/internal/handler/openai_gateway_handler_test.go",
+    "backend/internal/handler/openai_gateway_ws_user_slot_wait_test.go",
+    "backend/internal/handler/openai_images.go",
+    "backend/internal/handler/openai_responses_ingress_fields_test.go",
+    "backend/internal/handler/openai_ws_current_turn_replay_failover_test.go",
+    "backend/internal/handler/openai_ws_previous_response_fail_loud_test.go",
+    "backend/internal/handler/openai_ws_previous_response_sticky_weighted_test.go",
+    "backend/internal/handler/ops_error_logger.go",
+    "backend/internal/handler/wire.go",
+    "backend/internal/model/error_passthrough_rule.go",
+    "backend/internal/model/error_passthrough_rule_test.go",
+    "backend/internal/pkg/antigravity/finish_reason_test.go",
+    "backend/internal/pkg/antigravity/gemini_types.go",
+    "backend/internal/pkg/antigravity/response_transformer.go",
+    "backend/internal/pkg/antigravity/signature_part_test.go",
+    "backend/internal/pkg/antigravity/stream_transformer.go",
+    "backend/internal/pkg/antigravity/text_signature_drop_test.go",
+    "backend/internal/pkg/antigravity/thinking_signature_prefix_test.go",
+    "backend/internal/pkg/apicompat/anthropic_cache_control_test.go",
+    "backend/internal/pkg/apicompat/anthropic_to_responses_response.go",
+    "backend/internal/pkg/apicompat/anthropic_to_responses_stream_test.go",
+    "backend/internal/pkg/apicompat/chatcompletions_to_responses.go",
+    "backend/internal/pkg/apicompat/responses_stream_event_wire.go",
+    "backend/internal/pkg/apicompat/responses_to_anthropic_request.go",
+    "backend/internal/pkg/apicompat/responses_to_chatcompletions.go",
+    "backend/internal/pkg/apicompat/types.go",
+    "backend/internal/pkg/ctxkey/ctxkey.go",
+    "backend/internal/repository/account_repo.go",
+    "backend/internal/repository/account_repo_ollama_cloud_usage.go",
+    "backend/internal/repository/account_repo_ollama_cloud_usage_integration_test.go",
+    "backend/internal/repository/account_repo_ollama_cloud_usage_test.go",
+    "backend/internal/repository/custom_admin_key_review_test.go",
+    "backend/internal/repository/gateway_cache.go",
+    "backend/internal/repository/gateway_cache_gemini_responses_test.go",
+    "backend/internal/repository/http_upstream.go",
+    "backend/internal/repository/http_upstream_gzip_request.go",
+    "backend/internal/repository/http_upstream_gzip_request_test.go",
+    "backend/internal/repository/proxy_repo.go",
+    "backend/internal/repository/proxy_repo_integration_test.go",
+    "backend/internal/repository/proxy_repo_search_test.go",
+    "backend/internal/repository/proxy_repo_upstream_billing_probe_test.go",
+    "backend/internal/repository/scheduler_cache.go",
+    "backend/internal/repository/scheduler_cache_ollama_cloud_test.go",
+    "backend/internal/repository/scheduler_snapshot_membership_integration_test.go",
+    "backend/internal/repository/user_repo.go",
+    "backend/internal/repository/user_repo_last_used_unit_test.go",
+    "backend/internal/repository/user_repo_sort_integration_test.go",
+    "backend/internal/securityaudit/prompt_inline_data.go",
+    "backend/internal/securityaudit/prompt_inline_data_test.go",
+    "backend/internal/securityaudit/prompt_snapshot.go",
+    "backend/internal/server/api_contract_test.go",
+    "backend/internal/server/routes/composite_platform_test.go",
+    "backend/internal/server/routes/custom_admin_key_group_models_test.go",
+    "backend/internal/server/routes/gateway.go",
+    "backend/internal/server/routes/gateway_composite_cross_platform_dispatch_test.go",
+    "backend/internal/server/routes/gateway_composite_pool_attempt_policy_test.go",
+    "backend/internal/server/routes/gateway_composite_pool_continuation_test.go",
+    "backend/internal/server/routes/gateway_composite_pool_policy_test.go",
+    "backend/internal/server/routes/gateway_composite_pool_test.go",
+    "backend/internal/server/routes/gateway_models_pinned_test.go",
+    "backend/internal/server/routes/gateway_ollama_cloud_family_routing_test.go",
+    "backend/internal/server/routes/prompt_audit_route_coverage_test.go",
+    "backend/internal/service/account.go",
+    "backend/internal/service/account_codex_fingerprint_seed_lifecycle_test.go",
+    "backend/internal/service/account_ollama_cloud_mode_test.go",
+    "backend/internal/service/account_ollama_cloud_pricing_gate.go",
+    "backend/internal/service/account_ollama_cloud_pricing_gate_test.go",
+    "backend/internal/service/account_ollama_cloud_whitelist_test.go",
+    "backend/internal/service/account_scheduling_threshold_eval.go",
+    "backend/internal/service/account_scheduling_threshold_eval_test.go",
+    "backend/internal/service/account_service.go",
+    "backend/internal/service/account_test_service.go",
+    "backend/internal/service/account_test_service_cn_adaptive.go",
+    "backend/internal/service/account_test_service_ollama_cloud_test.go",
+    "backend/internal/service/account_usage_antigravity_auth_test.go",
+    "backend/internal/service/account_usage_antigravity_force_test.go",
+    "backend/internal/service/account_usage_service.go",
+    "backend/internal/service/adaptive_api_protocol_test.go",
+    "backend/internal/service/admin_account.go",
+    "backend/internal/service/admin_group.go",
+    "backend/internal/service/admin_service.go",
+    "backend/internal/service/admin_service_create_user_test.go",
+    "backend/internal/service/anthropic_apikey_auth.go",
+    "backend/internal/service/anthropic_apikey_auth_ollama_test.go",
+    "backend/internal/service/anthropic_models_list.go",
+    "backend/internal/service/antigravity_bare429_scope.go",
+    "backend/internal/service/antigravity_gateway_claude.go",
+    "backend/internal/service/antigravity_gateway_compat.go",
+    "backend/internal/service/antigravity_gateway_gemini.go",
+    "backend/internal/service/antigravity_gateway_retry.go",
+    "backend/internal/service/antigravity_gateway_service.go",
+    "backend/internal/service/antigravity_gateway_streaming.go",
+    "backend/internal/service/antigravity_oauth_service.go",
+    "backend/internal/service/antigravity_quota_fetcher.go",
+    "backend/internal/service/antigravity_retry_reset_test.go",
+    "backend/internal/service/api_key_service.go",
+    "backend/internal/service/api_key_service_custom_key_test.go",
+    "backend/internal/service/balance_notify_dedup_test.go",
+    "backend/internal/service/balance_notify_service.go",
+    "backend/internal/service/batch_image_public.go",
+    "backend/internal/service/batch_image_public_test.go",
+    "backend/internal/service/billing_cache_service.go",
+    "backend/internal/service/billing_inflight_reservation.go",
+    "backend/internal/service/billing_service.go",
+    "backend/internal/service/channel_monitor_checker.go",
+    "backend/internal/service/channel_monitor_checker_body_test.go",
+    "backend/internal/service/channel_monitor_const.go",
+    "backend/internal/service/channel_monitor_ollama_cloud_test.go",
+    "backend/internal/service/channel_monitor_quota_fetcher.go",
+    "backend/internal/service/channel_monitor_template_types.go",
+    "backend/internal/service/channel_monitor_validate.go",
+    "backend/internal/service/channel_service.go",
+    "backend/internal/service/channel_service_test.go",
+    "backend/internal/service/chat_completions_cache_control.go",
+    "backend/internal/service/chat_completions_cache_control_test.go",
+    "backend/internal/service/cn_providers_test.go",
+    "backend/internal/service/composite_account_claims.go",
+    "backend/internal/service/composite_account_claims_test.go",
+    "backend/internal/service/composite_antigravity_mixed_claim_test.go",
+    "backend/internal/service/composite_claim_tier_test.go",
+    "backend/internal/service/composite_generic_pool.go",
+    "backend/internal/service/composite_generic_pool_scheduling_test.go",
+    "backend/internal/service/composite_model_route.go",
+    "backend/internal/service/composite_ollama_ownership_test.go",
+    "backend/internal/service/composite_ownership_cache_test.go",
+    "backend/internal/service/composite_platform.go",
+    "backend/internal/service/composite_platform_test.go",
+    "backend/internal/service/composite_pool_attempt_policy_test.go",
+    "backend/internal/service/composite_pool_audit_r5_test.go",
+    "backend/internal/service/composite_pool_audit_r6_test.go",
+    "backend/internal/service/composite_pool_audit_r7_test.go",
+    "backend/internal/service/composite_pool_contract_test.go",
+    "backend/internal/service/composite_pool_openai_chain_test.go",
+    "backend/internal/service/composite_pool_policy.go",
+    "backend/internal/service/composite_pr7114_regression_test.go",
+    "backend/internal/service/composite_route_resolver.go",
+    "backend/internal/service/domain_constants.go",
+    "backend/internal/service/gateway_anthropic_base_url_test.go",
+    "backend/internal/service/gateway_anthropic_passthrough.go",
+    "backend/internal/service/gateway_anthropic_upstream_target_url_test.go",
+    "backend/internal/service/gateway_cache_compatibility_boundary_test.go",
+    "backend/internal/service/gateway_cache_ttl_order_test.go",
+    "backend/internal/service/gateway_claude_oauth_body.go",
+    "backend/internal/service/gateway_compat_error_policy_test.go",
+    "backend/internal/service/gateway_count_tokens.go",
+    "backend/internal/service/gateway_forward.go",
+    "backend/internal/service/gateway_forward_as_chat_completions.go",
+    "backend/internal/service/gateway_forward_as_responses.go",
+    "backend/internal/service/gateway_gemini_anthropic_chain_guard_test.go",
+    "backend/internal/service/gateway_hotpath_optimization_test.go",
+    "backend/internal/service/gateway_model_availability.go",
+    "backend/internal/service/gateway_ollama_cloud_pricing_preflight_test.go",
+    "backend/internal/service/gateway_profit_control_v2_test.go",
+    "backend/internal/service/gateway_record_usage_test.go",
+    "backend/internal/service/gateway_request.go",
+    "backend/internal/service/gateway_request_json_equivalence_test.go",
+    "backend/internal/service/gateway_request_pricing.go",
+    "backend/internal/service/gateway_request_test.go",
+    "backend/internal/service/gateway_scheduling.go",
+    "backend/internal/service/gateway_scheduling_slot_release_test.go",
+    "backend/internal/service/gateway_service.go",
+    "backend/internal/service/gateway_service_selection_failure_stats_test.go",
+    "backend/internal/service/gateway_systemone_test.go",
+    "backend/internal/service/gateway_upstream_record_test.go",
+    "backend/internal/service/gateway_upstream_request.go",
+    "backend/internal/service/gateway_usage_billing.go",
+    "backend/internal/service/gateway_usage_billing_simple_mode_test.go",
+    "backend/internal/service/gemini_5md_fixes_test.go",
+    "backend/internal/service/gemini_chat_completions_compat_service.go",
+    "backend/internal/service/gemini_compat_response_format.go",
+    "backend/internal/service/gemini_grounding.go",
+    "backend/internal/service/gemini_messages_compat_service.go",
+    "backend/internal/service/gemini_messages_history_test.go",
+    "backend/internal/service/gemini_messages_vertex_finish_test.go",
+    "backend/internal/service/gemini_messages_vertex_render_test.go",
+    "backend/internal/service/gemini_messages_vertex_signature_test.go",
+    "backend/internal/service/gemini_messages_vertex_text_signature_test.go",
+    "backend/internal/service/gemini_models_endpoints.go",
+    "backend/internal/service/gemini_models_endpoints_test.go",
+    "backend/internal/service/gemini_responses_compat_service.go",
+    "backend/internal/service/gemini_responses_state.go",
+    "backend/internal/service/grok_context_length_exceeded_test.go",
+    "backend/internal/service/grok_upstream_errors.go",
+    "backend/internal/service/image_generation_intent.go",
+    "backend/internal/service/model_availability_diagnosis_cache.go",
+    "backend/internal/service/model_availability_diagnosis_cache_test.go",
+    "backend/internal/service/model_pricing_resolver.go",
+    "backend/internal/service/model_rate_limit.go",
+    "backend/internal/service/ollama_cloud_dynamic_catalog_pricing_test.go",
+    "backend/internal/service/ollama_cloud_messages_max_tokens.go",
+    "backend/internal/service/ollama_cloud_messages_max_tokens_test.go",
+    "backend/internal/service/ollama_cloud_models.go",
+    "backend/internal/service/ollama_cloud_models_test.go",
+    "backend/internal/service/ollama_cloud_platform_routing_test.go",
+    "backend/internal/service/ollama_cloud_pricing_test.go",
+    "backend/internal/service/ollama_cloud_scheduling_test.go",
+    "backend/internal/service/ollama_cloud_usage.go",
+    "backend/internal/service/ollama_cloud_usage_test.go",
+    "backend/internal/service/openai_account_scheduler.go",
+    "backend/internal/service/openai_account_scheduler_test.go",
+    "backend/internal/service/openai_account_scheduler_unit.go",
+    "backend/internal/service/openai_apikey_responses_probe.go",
+    "backend/internal/service/openai_apikey_responses_probe_test.go",
+    "backend/internal/service/openai_canonical_seed_json.go",
+    "backend/internal/service/openai_canonical_seed_json_test.go",
+    "backend/internal/service/openai_capacity_shed_test.go",
+    "backend/internal/service/openai_codex_models_fallback.go",
+    "backend/internal/service/openai_codex_models_fallback_test.go",
+    "backend/internal/service/openai_codex_models_service.go",
+    "backend/internal/service/openai_codex_models_service_test.go",
+    "backend/internal/service/openai_codex_request_compression.go",
+    "backend/internal/service/openai_codex_request_compression_test.go",
+    "backend/internal/service/openai_codex_transform.go",
+    "backend/internal/service/openai_compact_body_signal.go",
+    "backend/internal/service/openai_composite_pool_prev_binding_test.go",
+    "backend/internal/service/openai_composite_pool_scheduling_test.go",
+    "backend/internal/service/openai_composite_pool_sticky_nil_test.go",
+    "backend/internal/service/openai_content_session_seed.go",
+    "backend/internal/service/openai_embeddings.go",
+    "backend/internal/service/openai_gateway_cc_pipeline.go",
+    "backend/internal/service/openai_gateway_chat_completions.go",
+    "backend/internal/service/openai_gateway_chat_completions_anthropic_native.go",
+    "backend/internal/service/openai_gateway_chat_completions_raw.go",
+    "backend/internal/service/openai_gateway_conversation_guard_test.go",
+    "backend/internal/service/openai_gateway_count_tokens.go",
+    "backend/internal/service/openai_gateway_deepseek_input_image_test.go",
+    "backend/internal/service/openai_gateway_forward.go",
+    "backend/internal/service/openai_gateway_messages.go",
+    "backend/internal/service/openai_gateway_messages_anthropic_native.go",
+    "backend/internal/service/openai_gateway_messages_chat_fallback.go",
+    "backend/internal/service/openai_gateway_messages_chat_fallback_ollama_test.go",
+    "backend/internal/service/openai_gateway_minimax_m4_test.go",
+    "backend/internal/service/openai_gateway_model_availability.go",
+    "backend/internal/service/openai_gateway_ollama_cloud_billing_gate_test.go",
+    "backend/internal/service/openai_gateway_ollama_cloud_cc_reasoning.go",
+    "backend/internal/service/openai_gateway_ollama_cloud_cc_reasoning_test.go",
+    "backend/internal/service/openai_gateway_ollama_cloud_max_tokens.go",
+    "backend/internal/service/openai_gateway_ollama_cloud_max_tokens_test.go",
+    "backend/internal/service/openai_gateway_ollama_cloud_pricing_preflight.go",
+    "backend/internal/service/openai_gateway_ollama_cloud_pricing_preflight_test.go",
+    "backend/internal/service/openai_gateway_passthrough.go",
+    "backend/internal/service/openai_gateway_request_body.go",
+    "backend/internal/service/openai_gateway_response_handling.go",
+    "backend/internal/service/openai_gateway_responses_chat_fallback.go",
+    "backend/internal/service/openai_gateway_responses_chat_fallback_ollama_test.go",
+    "backend/internal/service/openai_gateway_responses_empty_completed_test.go",
+    "backend/internal/service/openai_gateway_scan_dedup_test.go",
+    "backend/internal/service/openai_gateway_scheduling.go",
+    "backend/internal/service/openai_gateway_service.go",
+    "backend/internal/service/openai_gateway_service_test.go",
+    "backend/internal/service/openai_gateway_stateless_field_error_test.go",
+    "backend/internal/service/openai_gateway_upstream_errors.go",
+    "backend/internal/service/openai_gateway_usage.go",
+    "backend/internal/service/openai_image_size_routing.go",
+    "backend/internal/service/openai_image_size_routing_test.go",
+    "backend/internal/service/openai_images.go",
+    "backend/internal/service/openai_images26_test.go",
+    "backend/internal/service/openai_images_direct.go",
+    "backend/internal/service/openai_images_responses.go",
+    "backend/internal/service/openai_legacy_scheduler_decision_test.go",
+    "backend/internal/service/openai_model_mapping.go",
+    "backend/internal/service/openai_non_streaming_sse_header_test.go",
+    "backend/internal/service/openai_opencode_session.go",
+    "backend/internal/service/openai_plugin_transport.go",
+    "backend/internal/service/openai_proxy_stream_circuit.go",
+    "backend/internal/service/openai_proxy_stream_circuit_test.go",
+    "backend/internal/service/openai_responses_ingress_compat.go",
+    "backend/internal/service/openai_responses_input_compat.go",
+    "backend/internal/service/openai_responses_instructions_echo.go",
+    "backend/internal/service/openai_responses_item_id.go",
+    "backend/internal/service/openai_responses_namespace.go",
+    "backend/internal/service/openai_responses_namespace_benchmark_test.go",
+    "backend/internal/service/openai_responses_namespace_forward_test.go",
+    "backend/internal/service/openai_responses_namespace_test.go",
+    "backend/internal/service/openai_responses_rejected_field_retry.go",
+    "backend/internal/service/openai_responses_rejected_field_retry_test.go",
+    "backend/internal/service/openai_routing_hint.go",
+    "backend/internal/service/openai_silent_refusal.go",
+    "backend/internal/service/openai_stream_reader_panic_test.go",
+    "backend/internal/service/openai_tool_continuation.go",
+    "backend/internal/service/openai_tool_continuation_test.go",
+    "backend/internal/service/openai_upstream_client_error.go",
+    "backend/internal/service/openai_upstream_transport_error.go",
+    "backend/internal/service/openai_upstream_transport_error_handle_test.go",
+    "backend/internal/service/openai_ws_forwarder_ingress.go",
+    "backend/internal/service/openai_ws_forwarder_ingress_session_test.go",
+    "backend/internal/service/openai_ws_forwarder_ingress_test.go",
+    "backend/internal/service/openai_ws_forwarder_payload.go",
+    "backend/internal/service/openai_ws_forwarder_support.go",
+    "backend/internal/service/openai_ws_http_bridge.go",
+    "backend/internal/service/openai_ws_http_bridge_p2_test.go",
+    "backend/internal/service/openai_ws_http_bridge_resume_test.go",
+    "backend/internal/service/openai_ws_message_limit.go",
+    "backend/internal/service/openai_ws_message_limit_test.go",
+    "backend/internal/service/openai_ws_pool.go",
+    "backend/internal/service/openai_ws_previous_response_fail_loud_test.go",
+    "backend/internal/service/openai_ws_v2_passthrough_adapter.go",
+    "backend/internal/service/openai_ws_v2_passthrough_lifecycle_test.go",
+    "backend/internal/service/opencode_go.go",
+    "backend/internal/service/ops_upstream_context.go",
+    "backend/internal/service/payment_fulfillment.go",
+    "backend/internal/service/payment_fulfillment_test.go",
+    "backend/internal/service/payment_order_lifecycle.go",
+    "backend/internal/service/payment_order_lifecycle_test.go",
+    "backend/internal/service/payment_service.go",
+    "backend/internal/service/platform_catalog.go",
+    "backend/internal/service/platform_catalog_test.go",
+    "backend/internal/service/platform_list_test.go",
+    "backend/internal/service/pricing_service.go",
+    "backend/internal/service/provider_profile.go",
+    "backend/internal/service/ratelimit_service.go",
+    "backend/internal/service/ratelimit_service_403_html_test.go",
+    "backend/internal/service/ratelimit_service_model_not_found_test.go",
+    "backend/internal/service/ratelimit_service_scheduling_threshold_test.go",
+    "backend/internal/service/scheduler_snapshot_bulk_event_test.go",
+    "backend/internal/service/scheduler_snapshot_hydration_test.go",
+    "backend/internal/service/scheduler_snapshot_service.go",
+    "backend/internal/service/setting_service_platform_threshold_test.go",
+    "backend/internal/service/simple_mode_group_isolation_test.go",
+    "backend/internal/service/upstream_billing_probe.go",
+    "backend/internal/service/upstream_billing_probe_test.go",
+    "backend/internal/service/upstream_models.go",
+    "backend/internal/service/upstream_models_test.go",
+    "backend/internal/service/usage_pricing_context_test.go",
+    "backend/migrations/243_ollama_cloud_channel_monitor_provider.sql",
+    "backend/migrations/ollama_cloud_platform_migration_test.go",
+    "deploy/.env.example",
+    "deploy/EDGE_SECURITY.md",
+    "deploy/config.example.yaml",
+    "deploy/docker-compose.dev.yml",
+    "deploy/docker-compose.local.yml",
+    "deploy/docker-compose.standalone.yml",
+    "deploy/docker-compose.yml",
+    "frontend/package.json",
+    "frontend/pnpm-lock.yaml",
+    "frontend/src/api/__tests__/codex.spec.ts",
+    "frontend/src/api/__tests__/settings.authSourceDefaults.spec.ts",
+    "frontend/src/api/admin/channelMonitor.ts",
+    "frontend/src/api/admin/settings.ts",
+    "frontend/src/api/codex.ts",
+    "frontend/src/components/account/AccountUsageCell.vue",
+    "frontend/src/components/account/BulkEditAccountModal.vue",
+    "frontend/src/components/account/CreateAccountModal.vue",
+    "frontend/src/components/account/EditAccountModal.vue",
+    "frontend/src/components/account/OllamaCloudUsageCell.vue",
+    "frontend/src/components/account/OllamaCloudUsageSettings.vue",
+    "frontend/src/components/account/__tests__/AccountUsageCell.spec.ts",
+    "frontend/src/components/account/__tests__/CreateAccountModal.spec.ts",
+    "frontend/src/components/account/__tests__/EditAccountModal.spec.ts",
+    "frontend/src/components/account/__tests__/OllamaCloudUsageCell.spec.ts",
+    "frontend/src/components/account/__tests__/credentialsBuilder.cnAdaptive.spec.ts",
+    "frontend/src/components/account/__tests__/credentialsBuilder.platformCatalog.spec.ts",
+    "frontend/src/components/account/credentialsBuilder.ts",
+    "frontend/src/components/admin/monitor/MonitorFiltersBar.vue",
+    "frontend/src/components/admin/monitor/MonitorFormDialog.vue",
+    "frontend/src/components/admin/monitor/MonitorTemplateManagerDialog.vue",
+    "frontend/src/components/admin/user/UserPlatformQuotaModal.vue",
+    "frontend/src/components/admin/user/__tests__/UserPlatformQuotaModal.spec.ts",
+    "frontend/src/components/common/DataTable.vue",
+    "frontend/src/components/common/PlatformIcon.vue",
+    "frontend/src/components/common/ProxySelector.vue",
+    "frontend/src/components/common/__tests__/ProxySelector.testing.spec.ts",
+    "frontend/src/components/keys/UseKeyModal.vue",
+    "frontend/src/components/keys/__tests__/UseKeyModal.spec.ts",
+    "frontend/src/components/user/PlatformUsageBreakdown.vue",
+    "frontend/src/components/user/UserAttributesConfigModal.vue",
+    "frontend/src/components/user/__tests__/PlatformUsageBreakdown.spec.ts",
+    "frontend/src/components/user/monitor/MonitorCard.vue",
+    "frontend/src/components/user/monitor/ProviderIcon.vue",
+    "frontend/src/composables/__tests__/useModelWhitelist.spec.ts",
+    "frontend/src/composables/useChannelMonitorFormat.ts",
+    "frontend/src/composables/useModelWhitelist.ts",
+    "frontend/src/constants/__tests__/platforms.spec.ts",
+    "frontend/src/constants/channelMonitor.ts",
+    "frontend/src/constants/platformCatalog.builtin.json",
+    "frontend/src/constants/platformCatalog.ts",
+    "frontend/src/i18n/locales/en/admin/accounts.ts",
+    "frontend/src/i18n/locales/en/admin/overview.ts",
+    "frontend/src/i18n/locales/en/admin/resources.ts",
+    "frontend/src/i18n/locales/en/dashboard.ts",
+    "frontend/src/i18n/locales/zh/admin/accounts.ts",
+    "frontend/src/i18n/locales/zh/admin/overview.ts",
+    "frontend/src/i18n/locales/zh/admin/resources.ts",
+    "frontend/src/i18n/locales/zh/dashboard.ts",
+    "frontend/src/types/index.ts",
+    "frontend/src/utils/__tests__/ccswitchImport.spec.ts",
+    "frontend/src/utils/ccswitchImport.ts",
+    "frontend/src/utils/keyGroupProviders.ts",
+    "frontend/src/utils/platformColors.ts",
+    "frontend/src/views/admin/GroupsView.vue",
+    "frontend/src/views/admin/ProxiesView.vue",
+    "frontend/src/views/admin/UsersView.vue",
+    "frontend/src/views/admin/__tests__/ChannelMonitorView.grok.spec.ts",
+    "frontend/src/views/admin/__tests__/ProxiesView.filters.spec.ts",
+    "frontend/src/views/admin/__tests__/SettingsView.spec.ts",
+    "frontend/src/views/admin/__tests__/UsersView.spec.ts",
+    "frontend/src/views/admin/__tests__/channelPlatformOptions.spec.ts",
+    "frontend/src/views/user/KeysView.vue",
+    "frontend/src/views/user/__tests__/KeysView.spec.ts"
+  ]
+}

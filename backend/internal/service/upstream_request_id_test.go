@@ -76,3 +76,24 @@ func TestValidateUpstreamRequestIDHeaderExtra(t *testing.T) {
 	require.Error(t, ValidateUpstreamRequestIDHeaderExtra(map[string]any{AccountExtraUpstreamRequestIDHeader: "X-Request-Id:"}))
 	require.Error(t, ValidateUpstreamRequestIDHeaderExtra(map[string]any{AccountExtraUpstreamRequestIDHeader: strings.Repeat("x", 65)}))
 }
+
+func TestConfiguredUpstreamRequestIDRawHeaderCasing(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		header http.Header
+		want   string
+	}{
+		{"X-Request-ID", http.Header{"x-request-id": {" lower "}}, "lower"},
+		{"x-request-id", http.Header{"X-REQUEST-ID": {"upper"}}, "upper"},
+		{"X-Request-Id", http.Header{"X-Request-Id": {" ", " second "}}, "second"},
+		{"x-request-id", http.Header{"x-request-id": {"exact"}, "X-Request-Id": {"canonical"}}, "exact"},
+		{"X-Request-ID", http.Header{"x-request-id": {"lower"}, "X-REQUEST-ID": {"upper"}}, "upper"},
+		{"X-Request-ID", http.Header{"X-Request-Id": {" "}, "x-request-id": {"fallback"}}, "fallback"},
+	} {
+		account := &Account{Extra: map[string]any{AccountExtraUpstreamRequestIDHeader: tc.name}}
+		for i := 0; i < 20; i++ {
+			require.Equal(t, tc.want, UpstreamRequestIDFromHeaders(account, tc.header))
+		}
+		require.Empty(t, UpstreamRequestIDFromHeaders(&Account{}, tc.header))
+	}
+}

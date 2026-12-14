@@ -13,12 +13,16 @@ import (
 
 func TestValidateCreateAPIKeyRequestNumericLimits(t *testing.T) {
 	positiveExpiry := 1
+	maxExpiry := MaxAPIKeyExpiresInDays
 	require.NoError(t, validateCreateAPIKeyRequest(CreateAPIKeyRequest{
 		Quota: 1e100, RateLimit5h: 1e100, ExpiresInDays: &positiveExpiry,
 	}))
 	require.NoError(t, validateCreateAPIKeyRequest(CreateAPIKeyRequest{}))
+	require.NoError(t, validateCreateAPIKeyRequest(CreateAPIKeyRequest{ExpiresInDays: &maxExpiry}))
 
 	invalidExpiry := 0
+	tooLargeExpiry := MaxAPIKeyExpiresInDays + 1
+	overflowExpiry := 200000000
 	tests := []CreateAPIKeyRequest{
 		{Quota: -1},
 		{Quota: math.NaN()},
@@ -27,6 +31,8 @@ func TestValidateCreateAPIKeyRequestNumericLimits(t *testing.T) {
 		{RateLimit1d: math.NaN()},
 		{RateLimit7d: math.Inf(-1)},
 		{ExpiresInDays: &invalidExpiry},
+		{ExpiresInDays: &tooLargeExpiry},
+		{ExpiresInDays: &overflowExpiry},
 	}
 	for _, req := range tests {
 		require.Error(t, validateCreateAPIKeyRequest(req))

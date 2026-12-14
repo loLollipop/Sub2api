@@ -4,9 +4,9 @@ package service
 // this project's release version. A reviewed checkpoint does not imply every
 // feature was merged. Update only after the corresponding review/sync completes.
 const (
-	forkImportedVersion    = "2.4.43"
-	forkImportedCommit     = "613c0ee25e9e364406358afb2a842561cafb37ac"
-	originalReviewedCommit = "aa5d53fe81509314f371d53e3b3aa6495ac88b00"
+	forkImportedVersion    = "2.5.1"
+	forkImportedCommit     = "b625d7926ca4827d39d9728a70cbfc6287822497"
+	originalReviewedCommit = "b0d97176144fddc6e860a011bb43e10397650165"
 )
 
 type updateSourceBaseline struct {
@@ -21,6 +21,6 @@ type updateSourceBaseline struct {
 func defaultUpdateSourceBaselines() []updateSourceBaseline {
 	return []updateSourceBaseline{
 		{repository: "kiss-kedaya/sub2api", branch: "main", commit: forkImportedCommit, releaseTag: "v" + forkImportedVersion, releaseCommit: forkImportedCommit},
-		{repository: "Wei-Shaw/sub2api", branch: "main", commit: originalReviewedCommit, releaseTag: "v0.2.28", releaseCommit: "aa5d53fe81509314f371d53e3b3aa6495ac88b00"},
+		{repository: "Wei-Shaw/sub2api", branch: "main", commit: originalReviewedCommit, releaseTag: "v0.2.29", releaseCommit: "b0d97176144fddc6e860a011bb43e10397650165"},
 	}
 }

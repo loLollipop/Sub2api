@@ -16,19 +16,21 @@
     "v0.2.25": "348997267d756eab5729bb6b78a275a15d18796a",
     "v0.2.26": "9494105c7e350937a61bd78b3f913a5a10867f58",
     "v0.2.27": "4f41f253f4422753ce7ba16f7ad7ab5d0bdf05e5",
-    "v0.2.28": "aa5d53fe81509314f371d53e3b3aa6495ac88b00"
+    "v0.2.28": "aa5d53fe81509314f371d53e3b3aa6495ac88b00",
+    "v0.2.29": "b0d97176144fddc6e860a011bb43e10397650165"
   },
-  "latest_reviewed_main_commit": "aa5d53fe81509314f371d53e3b3aa6495ac88b00",
+  "latest_reviewed_main_commit": "b0d97176144fddc6e860a011bb43e10397650165",
   "monitoring_policy": "official-releases-only; ignore draft, prerelease and unreleased branch commits",
-  "reviewed_release_tag": "v0.2.28",
-  "reviewed_release_commit": "aa5d53fe81509314f371d53e3b3aa6495ac88b00",
+  "reviewed_release_tag": "v0.2.29",
+  "reviewed_release_commit": "b0d97176144fddc6e860a011bb43e10397650165",
   "checkpoint_meaning": "Selectively reviewed/backported source history, not a complete merge of the upstream release.",
   "base_commit": "60afb8d325785f37f0a09df02b5b21ad9ddf2960",
   "selection_policy": "selective-behavior-backport-with-regression-tests",
   "cumulative_sync": {
     "status": "selective_sync_recorded_with_resolved_historical_deferrals_and_explicit_remaining_scope",
-    "source_head": "aa5d53fe81509314f371d53e3b3aa6495ac88b00",
+    "source_head": "b0d97176144fddc6e860a011bb43e10397650165",
     "implemented_with_local_regression": [
+      "v0.2.29 selective sync: Go 1.27.5/x-net security update and actual-forwarded-model cooldown lookup; retain legacy cooldown keys. See maintenance/notes/upstream-sync-20261214-dual.md and complete per-commit ledger; explicit deferrals remain.",
       "v0.2.28 selective sync: Custom-key error/budget privacy, SSE panic/terminal usage, GLM three-tier effort and JSON-with-SSE-header passthrough correction. See maintenance/notes/upstream-sync-20261209-dual.md and complete per-commit ledger; deferrals remain.",
       "Formal v0.2.27 selected privacy/protocol/configuration/usage slices; system-role conflict resolved per protocol. See maintenance/notes/upstream-sync-20261202-v2423.md and complete selection ledger; explicit deferrals remain.",
       "Formal v0.2.26 selected slices: URL images/moderation, Responses length/tool-call/object-arguments fixes, Gemini metadata/wire accounting and AI Studio signatures, quota refresh/labels, OAuth verification, final retry reset and both Claude bridge usage header sampling. See maintenance/notes/upstream-sync-20261129-dual.md and complete per-commit selection ledger; explicit deferrals remain.",
@@ -184,7 +186,9 @@
     { "commit": "7586a4ecfbc4cd334d4e3156f68206d650bb9ec1", "scope": "json-sse-header", "note": "maintenance/notes/upstream-sync-20261209-dual.md" },
     { "commit": "05dac58962920638fb74609b2ec384cdb19efde9", "scope": "json-sse-header-regression", "note": "maintenance/notes/upstream-sync-20261209-dual.md" },
     { "commit": "cad3805f16d970dfc52b1b20d2747ca603650c7e", "scope": "sse-reader-panic", "note": "maintenance/notes/upstream-sync-20261209-dual.md" },
-    { "commit": "a70cfcdc22861a4b4d46e5bfe70286ef95e553f7", "scope": "sse-terminal-after-panic", "note": "maintenance/notes/upstream-sync-20261209-dual.md" }
+    { "commit": "a70cfcdc22861a4b4d46e5bfe70286ef95e553f7", "scope": "sse-terminal-after-panic", "note": "maintenance/notes/upstream-sync-20261209-dual.md" },
+    {"commit": "3406fe721e5407d86ac94ebe28b4dfe70e8a0b6d", "scope": "dual-sync-20261214", "note": "Forwarded-model cooldown lookup only, retaining legacy mapped keys. Local passthrough already records each actual request model."},
+    {"commit": "a47c0f6450dce2ede5b28295024aebc5d05a9b98", "scope": "dual-sync-20261214", "note": "Go 1.27.5 and x/net v0.64.0 security update, with minimum dependency upgrades and matching build/CI instructions. No upstream module-file replacement."}
   ],
   "preserve_during_future_sync": [
     "Existing 0.15 billing and fixed-price shop-link recharge customizations",
@@ -200,13 +204,13 @@
     "2026-11-07: retain real terminal usage rather than disconnect truncation/estimation or 95% cache charging. HTTP request memory budgets are now fully adapted in this sync. Unrelated transport timeout/session-cache/background-worker redesign from457602c8f remains excluded."
   ],
   "observed_delta_review": {
-    "from_commit": "4f41f253f4422753ce7ba16f7ad7ab5d0bdf05e5",
-    "to_commit": "aa5d53fe81509314f371d53e3b3aa6495ac88b00",
+    "from_commit": "aa5d53fe81509314f371d53e3b3aa6495ac88b00",
+    "to_commit": "b0d97176144fddc6e860a011bb43e10397650165",
     "status": "selective_backport",
-    "scope": "Custom-key error/budget privacy, SSE panic/terminal usage, GLM three-tier effort and JSON-with-SSE-header passthrough correction.",
+    "scope": "Go 1.27.5/x-net security update and actual-forwarded-model cooldown lookup; retain legacy cooldown keys.",
     "review_depth": "All commits and changed paths inventoried. Selected slices, local callers and regressions reviewed. Other changes classified by subject and module; deferred groups are not line-by-line audited. A checkpoint is neither a complete merge nor a comprehensive security audit.",
-    "evidence": "maintenance/notes/upstream-sync-20261209-dual.md",
-    "selection_ledger": "maintenance/notes/original-selection-ledger-20261209-v0228.json"
+    "evidence": "maintenance/notes/upstream-sync-20261214-dual.md",
+    "selection_ledger": "maintenance/notes/original-selection-ledger-20261214-v0229.json"
   },
   "sync_20261022": {
     "evidence": "maintenance/notes/upstream-sync-20261022.md",
@@ -368,7 +372,7 @@
     },
     "source_inventory": ".artifacts/dual-sync-20261118/original-selection-ledger.json"
   },
-  "latest_observed_main_commit": "fa5fcab5f0e3f347aaed94ae038a2f7896b4932b",
+  "latest_observed_main_commit": "b0d97176144fddc6e860a011bb43e10397650165",
   "sync_20261118_v0223": {
     "evidence": "maintenance/notes/upstream-sync-20261118-v0223.md",
     "source_inventory": "maintenance/notes/original-selection-ledger-20261118-v0223.json",
@@ -643,7 +647,7 @@
       "real_redis_integration": false
     }
   },
-  "latest_observed_release_commit": "aa5d53fe81509314f371d53e3b3aa6495ac88b00",
+  "latest_observed_release_commit": "b0d97176144fddc6e860a011bb43e10397650165",
   "dual_sync_20261202_v2423": {
     "baseline_head": "f4d94fae43089833c9f9617fc6b5ae763afa6468",
     "from_release": "v0.2.26",
@@ -670,5 +674,18 @@
     "personal_version": "2.1.81",
     "release_status": "Local synchronization only; no VERSION bump, commit, push or deployment.",
     "scope": "Custom-key error/budget privacy, SSE panic/terminal usage, GLM three-tier effort and JSON-with-SSE-header passthrough correction."
+  },
+  "dual_sync_20261214": {
+    "baseline_head": "0a31140967e10c740e365dfad5d762c26b0b025a",
+    "from_release": "v0.2.28",
+    "to_release": "v0.2.29",
+    "source_commit": "b0d97176144fddc6e860a011bb43e10397650165",
+    "source_commits": 23,
+    "source_paths": 88,
+    "note": "maintenance/notes/upstream-sync-20261214-dual.md",
+    "ledger": "maintenance/notes/original-selection-ledger-20261214-v0229.json",
+    "personal_version": "2.1.82",
+    "release_status": "Local synchronization only; no VERSION bump, commit, push or deployment.",
+    "scope": "Go 1.27.5/x-net security update and actual-forwarded-model cooldown lookup; retain legacy cooldown keys."
   }
 }

@@ -10,6 +10,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
+	"net/url"
 	"os"
 	"sort"
 	"strings"
@@ -50,12 +52,16 @@ const (
 )
 
 var (
-	ErrBackupS3NotConfigured = infraerrors.BadRequest("BACKUP_S3_NOT_CONFIGURED", "backup S3 storage is not configured")
-	ErrBackupNotFound        = infraerrors.NotFound("BACKUP_NOT_FOUND", "backup record not found")
-	ErrBackupInProgress      = infraerrors.Conflict("BACKUP_IN_PROGRESS", "a backup is already in progress")
-	ErrRestoreInProgress     = infraerrors.Conflict("RESTORE_IN_PROGRESS", "a restore is already in progress")
-	ErrBackupRecordsCorrupt  = infraerrors.InternalServer("BACKUP_RECORDS_CORRUPT", "backup records data is corrupted")
-	ErrBackupS3ConfigCorrupt = infraerrors.InternalServer("BACKUP_S3_CONFIG_CORRUPT", "backup S3 config data is corrupted")
+	ErrBackupS3NotConfigured            = infraerrors.BadRequest("BACKUP_S3_NOT_CONFIGURED", "backup S3 storage is not configured")
+	ErrBackupNotFound                   = infraerrors.NotFound("BACKUP_NOT_FOUND", "backup record not found")
+	ErrBackupInProgress                 = infraerrors.Conflict("BACKUP_IN_PROGRESS", "a backup is already in progress")
+	ErrRestoreInProgress                = infraerrors.Conflict("RESTORE_IN_PROGRESS", "a restore is already in progress")
+	ErrBackupRecordsCorrupt             = infraerrors.InternalServer("BACKUP_RECORDS_CORRUPT", "backup records data is corrupted")
+	ErrBackupS3ConfigCorrupt            = infraerrors.InternalServer("BACKUP_S3_CONFIG_CORRUPT", "backup S3 config data is corrupted")
+	ErrS3SecretRequiredOnEndpointChange = infraerrors.BadRequest(
+		"S3_SECRET_REQUIRED_ON_ENDPOINT_CHANGE",
+		"changing S3 endpoint requires explicitly providing secret_access_key",
+	)
 
 	// ErrSecretEncryptionKeyNotConfigured is returned when an S3 SecretAccessKey
 	// would be encrypted with an auto-generated (ephemeral) key. That key is
@@ -355,11 +361,42 @@ func (s *BackupService) GetS3Config(ctx context.Context) (*BackupS3Config, error
 	return cfg, nil
 }
 
+// s3EndpointOrigin compares destinations without treating paths, case, or an
+// explicit default port as a new credential destination. Empty means AWS S3.
+func s3EndpointOrigin(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
+		return strings.ToLower(raw)
+	}
+	scheme := strings.ToLower(parsed.Scheme)
+	port := parsed.Port()
+	if port == "" {
+		switch scheme {
+		case "https":
+			port = "443"
+		case "http":
+			port = "80"
+		}
+	}
+	return scheme + "://" + net.JoinHostPort(strings.ToLower(parsed.Hostname()), port)
+}
+
 func (s *BackupService) UpdateS3Config(ctx context.Context, cfg BackupS3Config) (*BackupS3Config, error) {
-	// 如果没提供 secret，保留原有值
+	cfg.SecretAccessKey = strings.TrimSpace(cfg.SecretAccessKey)
+	// Only inherit a stored secret for its original destination.
 	if cfg.SecretAccessKey == "" {
-		old, _ := s.loadS3Config(ctx)
-		if old != nil {
+		old, err := s.loadS3Config(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if old != nil && strings.TrimSpace(old.SecretAccessKey) != "" {
+			if s3EndpointOrigin(old.Endpoint) != s3EndpointOrigin(cfg.Endpoint) {
+				return nil, ErrS3SecretRequiredOnEndpointChange
+			}
 			cfg.SecretAccessKey = old.SecretAccessKey
 		}
 	}
@@ -398,10 +435,16 @@ func (s *BackupService) UpdateS3Config(ctx context.Context, cfg BackupS3Config) 
 }
 
 func (s *BackupService) TestS3Connection(ctx context.Context, cfg BackupS3Config) error {
-	// 如果没提供 secret，用已保存的
+	cfg.SecretAccessKey = strings.TrimSpace(cfg.SecretAccessKey)
 	if cfg.SecretAccessKey == "" {
-		old, _ := s.loadS3Config(ctx)
-		if old != nil {
+		old, err := s.loadS3Config(ctx)
+		if err != nil {
+			return err
+		}
+		if old != nil && strings.TrimSpace(old.SecretAccessKey) != "" {
+			if s3EndpointOrigin(old.Endpoint) != s3EndpointOrigin(cfg.Endpoint) {
+				return ErrS3SecretRequiredOnEndpointChange
+			}
 			cfg.SecretAccessKey = old.SecretAccessKey
 		}
 	}

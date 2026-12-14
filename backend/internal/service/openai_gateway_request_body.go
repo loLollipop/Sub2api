@@ -75,7 +75,28 @@ func normalizeOpenAIResponsesRejectedFieldRetryBodyForAccount(account *Account, 
 	return normalizeOpenAIResponsesRejectedFieldRetryBody(status, body, response)
 }
 
-func shouldPreserveOpenAIResponsesNoneReasoningEffort(account *Account) bool {
+func isOpenAIResponsesReasoningModelPreservingNone(model string) bool {
+	raw := strings.ToLower(strings.TrimSpace(codexProviderQualifiedModelID(model)))
+	if raw == "" || strings.HasPrefix(raw, "gpt-image") || strings.Contains(raw, "-chat") {
+		return false
+	}
+	if strings.HasPrefix(raw, "codex-") {
+		return true
+	}
+	for _, prefix := range []string{"o1", "o3", "o4"} {
+		if raw == prefix || strings.HasPrefix(raw, prefix+"-") {
+			return true
+		}
+	}
+	normalized := canonicalizeOpenAIModelAliasSpelling(raw)
+	if normalized == "" || strings.HasPrefix(normalized, "gpt-image") || strings.Contains(normalized, "-chat") {
+		return false
+	}
+	return isOpenAICodexReasoningGPTModel(normalized) || normalized == "gpt-6" ||
+		strings.HasPrefix(normalized, "gpt-6.") || strings.HasPrefix(normalized, "gpt-6-")
+}
+
+func shouldPreserveOpenAIResponsesNoneReasoningEffort(account *Account, upstreamModel string) bool {
 	if account == nil {
 		return false
 	}
@@ -94,14 +115,22 @@ func shouldPreserveOpenAIResponsesNoneReasoningEffort(account *Account) bool {
 		return false
 	}
 	baseURL := strings.TrimSpace(account.GetCredential("base_url"))
-	return baseURL == "" || isOfficialOpenAIModelsBaseURL(baseURL)
+	if baseURL == "" || isOfficialOpenAIModelsBaseURL(baseURL) {
+		return true
+	}
+	if account.Platform == PlatformOpenAI {
+		// Callers supply the resolved model; do not apply account mappings twice.
+		return isOpenAIResponsesReasoningModelPreservingNone(upstreamModel)
+	}
+	return false
 }
 
 // Codex 0.149.0 needs a single advertised effort to directly select a visible
 // non-reasoning model. Treat that catalog-only "none" value as omission for
-// compatible upstreams, while preserving official OpenAI request semantics.
-func filterOpenAIResponsesNoneReasoningEffortForAccount(account *Account, body []byte) ([]byte, error) {
-	if len(body) == 0 || shouldPreserveOpenAIResponsesNoneReasoningEffort(account) {
+// compatible non-reasoning models. Reasoning models on custom relays retain
+// explicit "none" so omission cannot enable an upstream reasoning default.
+func filterOpenAIResponsesNoneReasoningEffortForAccount(account *Account, body []byte, upstreamModel string) ([]byte, error) {
+	if len(body) == 0 || shouldPreserveOpenAIResponsesNoneReasoningEffort(account, upstreamModel) {
 		return body, nil
 	}
 
@@ -128,10 +157,11 @@ func filterOpenAIResponsesNoneReasoningEffortForAccount(account *Account, body [
 }
 
 func deleteOpenAIResponsesNoneReasoningEffortFromObject(account *Account, body map[string]any) {
-	if body == nil || shouldPreserveOpenAIResponsesNoneReasoningEffort(account) {
+	if body == nil {
 		return
 	}
-	if model, _ := body["model"].(string); openai.IsGPT61TerraModelSpelling(model) {
+	model, _ := body["model"].(string)
+	if shouldPreserveOpenAIResponsesNoneReasoningEffort(account, model) || openai.IsGPT61TerraModelSpelling(model) {
 		return
 	}
 	if effort, ok := body["reasoning_effort"].(string); ok && strings.EqualFold(strings.TrimSpace(effort), "none") {

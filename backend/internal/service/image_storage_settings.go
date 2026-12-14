@@ -172,8 +172,18 @@ func (s *ImageStorageSettingService) Update(ctx context.Context, in ImageStorage
 		in.Endpoint, in.Region, in.AccessKeyID, in.SecretAccessKey = "", "", "", ""
 		in.ForcePathStyle = false
 	} else if in.SecretAccessKey == "" {
-		if old, err := s.load(ctx); err == nil && old != nil {
-			in.SecretAccessKey = old.SecretAccessKey
+		old, err := s.load(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if old != nil && strings.TrimSpace(old.SecretAccessKey) != "" {
+			clearingDisabled := !in.Enabled && in.Endpoint == "" && in.AccessKeyID == "" && in.Bucket == ""
+			if !clearingDisabled {
+				if s3EndpointOrigin(old.Endpoint) != s3EndpointOrigin(in.Endpoint) {
+					return nil, ErrS3SecretRequiredOnEndpointChange
+				}
+				in.SecretAccessKey = old.SecretAccessKey
+			}
 		}
 	} else {
 		// 拒绝用自动生成的临时密钥加密：重启后密文无法解密（#4524）。
@@ -207,7 +217,13 @@ func (s *ImageStorageSettingService) TestConnection(ctx context.Context, in Imag
 	normalizeImageStorageSettings(&in)
 	if !in.ReuseBackupS3 && in.SecretAccessKey == "" {
 		old, err := s.load(ctx)
-		if err == nil && old != nil {
+		if err != nil {
+			return err
+		}
+		if old != nil && strings.TrimSpace(old.SecretAccessKey) != "" {
+			if s3EndpointOrigin(old.Endpoint) != s3EndpointOrigin(in.Endpoint) {
+				return ErrS3SecretRequiredOnEndpointChange
+			}
 			in.SecretAccessKey = old.SecretAccessKey
 		}
 	}

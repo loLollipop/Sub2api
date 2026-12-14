@@ -44,7 +44,7 @@ func (s *OpenAIGatewayService) Forward(ctx context.Context, c *gin.Context, acco
 	// Terra accepts none as a real thinking switch, including compatible API
 	// endpoints where catalog-only none placeholders are otherwise omitted.
 	if !openai.IsGPT61TerraModelSpelling(mappedModel) {
-		filteredBody, filterErr := filterOpenAIResponsesNoneReasoningEffortForAccount(account, body)
+		filteredBody, filterErr := filterOpenAIResponsesNoneReasoningEffortForAccount(account, body, mappedModel)
 		if filterErr != nil {
 			return nil, filterErr
 		}

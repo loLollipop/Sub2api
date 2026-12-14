@@ -281,14 +281,17 @@ func validateAPIKeyLimit(v float64) error {
 	return nil
 }
 
+// MaxAPIKeyExpiresInDays bounds relative expiry before AddDate and persistence.
+const MaxAPIKeyExpiresInDays = 36500
+
 func validateCreateAPIKeyRequest(req CreateAPIKeyRequest) error {
 	for _, v := range []float64{req.Quota, req.RateLimit5h, req.RateLimit1d, req.RateLimit7d} {
 		if err := validateAPIKeyLimit(v); err != nil {
 			return err
 		}
 	}
-	if req.ExpiresInDays != nil && *req.ExpiresInDays <= 0 {
-		return infraerrors.BadRequest("API_KEY_EXPIRY_INVALID", "expires_in_days must be greater than zero")
+	if req.ExpiresInDays != nil && (*req.ExpiresInDays <= 0 || *req.ExpiresInDays > MaxAPIKeyExpiresInDays) {
+		return infraerrors.BadRequest("API_KEY_EXPIRY_INVALID", "expires_in_days must be between 1 and 36500")
 	}
 	if req.ExpiresAt != nil {
 		if req.ExpiresInDays != nil {

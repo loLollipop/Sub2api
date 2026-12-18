@@ -49,3 +49,5 @@ GitHub release API 已确认两者均为非 draft、非 prerelease 的最新正�
 ## 后续发布授权
 
 用户随后授权提交 GitHub 并部署服务器，个人发布版本推进至 v2.1.84。上述同步阶段的测试和保护证据保留；发布阶段另行核验精确提交的 branch/PR/main CI、自有 Release/GHCR 与制品 SHA-256。数据库及配置备份、实际隔离恢复、新旧程序只读迁移检查通过后，受控切换现有 systemd 服务。四份用户原有测试保留在本地并排除提交。发布说明见 [v2.1.84](../../docs/release-notes/v2.1.84.md)，最终制品和服务器验收证据保存在工作区 `development/diagnostics/sub2api-release-v2184-20261218`。
+
+发布 CI 发现运行时上游提醒检查点仍停留在前轮正式版本，与已更新的来源锁不一致。已将 `update_source_baselines.go` 的二改及原版正式版本、提交同步至上表，更新对应断言并运行来源一致性、更新提醒及缓存回归；不改变来源选择、下载或安装策略。新增 refusal 测试的 JSON 解码类型断言也已修正，并通过相关测试及增量 lint。初次失败日志保留在发布诊断目录。

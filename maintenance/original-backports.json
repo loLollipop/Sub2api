@@ -17,19 +17,21 @@
     "v0.2.26": "9494105c7e350937a61bd78b3f913a5a10867f58",
     "v0.2.27": "4f41f253f4422753ce7ba16f7ad7ab5d0bdf05e5",
     "v0.2.28": "aa5d53fe81509314f371d53e3b3aa6495ac88b00",
-    "v0.2.29": "b0d97176144fddc6e860a011bb43e10397650165"
+    "v0.2.29": "b0d97176144fddc6e860a011bb43e10397650165",
+    "v0.2.30": "bbdd6de93857a7c3c1a678488f9a963ba4406896"
   },
-  "latest_reviewed_main_commit": "b0d97176144fddc6e860a011bb43e10397650165",
+  "latest_reviewed_main_commit": "bbdd6de93857a7c3c1a678488f9a963ba4406896",
   "monitoring_policy": "official-releases-only; ignore draft, prerelease and unreleased branch commits",
-  "reviewed_release_tag": "v0.2.29",
-  "reviewed_release_commit": "b0d97176144fddc6e860a011bb43e10397650165",
+  "reviewed_release_tag": "v0.2.30",
+  "reviewed_release_commit": "bbdd6de93857a7c3c1a678488f9a963ba4406896",
   "checkpoint_meaning": "Selectively reviewed/backported source history, not a complete merge of the upstream release.",
   "base_commit": "60afb8d325785f37f0a09df02b5b21ad9ddf2960",
   "selection_policy": "selective-behavior-backport-with-regression-tests",
   "cumulative_sync": {
     "status": "selective_sync_recorded_with_resolved_historical_deferrals_and_explicit_remaining_scope",
-    "source_head": "b0d97176144fddc6e860a011bb43e10397650165",
+    "source_head": "bbdd6de93857a7c3c1a678488f9a963ba4406896",
     "implemented_with_local_regression": [
+      "v0.2.30 selective sync: Eight backend groups: compact platform isolation, Vertex count_tokens, stable allOf order, server tool filtering, compact TTL, Gemini retry hints, CN-provider reset/overload and Chat refusal/filter terminals. See maintenance/notes/upstream-sync-20261218-dual.md and complete per-commit ledger; explicit deferrals remain.",
       "v0.2.29 selective sync: Go 1.27.5/x-net security update and actual-forwarded-model cooldown lookup; retain legacy cooldown keys. See maintenance/notes/upstream-sync-20261214-dual.md and complete per-commit ledger; explicit deferrals remain.",
       "v0.2.28 selective sync: Custom-key error/budget privacy, SSE panic/terminal usage, GLM three-tier effort and JSON-with-SSE-header passthrough correction. See maintenance/notes/upstream-sync-20261209-dual.md and complete per-commit ledger; deferrals remain.",
       "Formal v0.2.27 selected privacy/protocol/configuration/usage slices; system-role conflict resolved per protocol. See maintenance/notes/upstream-sync-20261202-v2423.md and complete selection ledger; explicit deferrals remain.",
@@ -188,7 +190,17 @@
     { "commit": "cad3805f16d970dfc52b1b20d2747ca603650c7e", "scope": "sse-reader-panic", "note": "maintenance/notes/upstream-sync-20261209-dual.md" },
     { "commit": "a70cfcdc22861a4b4d46e5bfe70286ef95e553f7", "scope": "sse-terminal-after-panic", "note": "maintenance/notes/upstream-sync-20261209-dual.md" },
     {"commit": "3406fe721e5407d86ac94ebe28b4dfe70e8a0b6d", "scope": "dual-sync-20261214", "note": "Forwarded-model cooldown lookup only, retaining legacy mapped keys. Local passthrough already records each actual request model."},
-    {"commit": "a47c0f6450dce2ede5b28295024aebc5d05a9b98", "scope": "dual-sync-20261214", "note": "Go 1.27.5 and x/net v0.64.0 security update, with minimum dependency upgrades and matching build/CI instructions. No upstream module-file replacement."}
+    {"commit": "a47c0f6450dce2ede5b28295024aebc5d05a9b98", "scope": "dual-sync-20261214", "note": "Go 1.27.5 and x/net v0.64.0 security update, with minimum dependency upgrades and matching build/CI instructions. No upstream module-file replacement."},
+    {"commit": "baabe595d0a90d58c017ff5462132b6b3b63ad7e", "scope": "dual-sync-20261218", "note": "Guard global compact models on non-OpenAI accounts unless the account explicitly supports the alias; retain account compact rules and retired-model checks."},
+    {"commit": "f4b550f2e56253f839b51b1699ce2ff6cbe1061c", "scope": "dual-sync-20261218", "note": "Preserve existing required-field order and sort newly merged allOf fields to stabilize request/cache prefixes."},
+    {"commit": "f80c2771232b78cc1d67e9a8f5f9b5d8b79e3086", "scope": "dual-sync-20261218", "note": "Adapt nonstream Chat refusal content and content_filter terminal status; prevent reasoning-only fallback after a filter/refusal. Retain the stronger local shared message/part streaming lifecycle and actual usage."},
+    {"commit": "47f4f412d9eb674f69bbb6b82bfc182f0123c201", "scope": "dual-sync-20261218", "note": "Retain existing refusal event sequencing, content indexes and wire fields, with local buffered/filter/usage regressions. No replacement by the source separate-refusal-item stream state."},
+    {"commit": "c4032085a85fe1550c45473c0761ea88ce549591", "scope": "dual-sync-20261218", "note": "Honor message-only subsecond retry hints for official Gemini API keys, round the capped absolute deadline upward, and retain daily/structured reset precedence and provider-specific quota policies."},
+    {"commit": "8545aa116438e294bae347470eda460e3927bcdd", "scope": "dual-sync-20261218", "note": "Prefer a valid stated Zhipu Coding Plan quota reset over the earlier snapshot window; require a future UTC+8 time within 35 days and retain snapshot fallback on persistence failure."},
+    {"commit": "f1394d5201957d7a0444e4fdcfbe9f8f785f0404", "scope": "dual-sync-20261218", "note": "Recognize Kimi engine-overloaded and Zhipu traffic-overload wording as frequency limits, retaining quota-wording, near-exhaustion, pool and custom-code guards."},
+    {"commit": "3c7625de071ece2c83993883afb7e37f947b2af4", "scope": "dual-sync-20261218", "note": "Use 5m cache TTL for a compact prompt in the last user or subsequent system messages; preserve earlier-turn and nested tool-result boundaries. Connect detection to the shared production TTL resolver for native, passthrough and converted entries. Only inherited global injection yields to compaction; explicit per-key 1h/5m/off stays authoritative."},
+    {"commit": "826ff2a70b99dec2f59954d6e49eeb45ab96e0bd", "scope": "dual-sync-20261218", "note": "Exclude known Anthropic server tool types from Chat client functions; retain schemaless client tools and existing tool-choice validation."},
+    {"commit": "b3cdc293f60f47ab3b1c658146c521ec72068c51", "scope": "dual-sync-20261218", "note": "Reject Anthropic Vertex service-account count_tokens before obtaining credentials or sending a request. Retain prior Sonnet 5.5 parameter validation and Gemini rejection."}
   ],
   "preserve_during_future_sync": [
     "Existing 0.15 billing and fixed-price shop-link recharge customizations",
@@ -204,13 +216,13 @@
     "2026-11-07: retain real terminal usage rather than disconnect truncation/estimation or 95% cache charging. HTTP request memory budgets are now fully adapted in this sync. Unrelated transport timeout/session-cache/background-worker redesign from457602c8f remains excluded."
   ],
   "observed_delta_review": {
-    "from_commit": "aa5d53fe81509314f371d53e3b3aa6495ac88b00",
-    "to_commit": "b0d97176144fddc6e860a011bb43e10397650165",
+    "from_commit": "b0d97176144fddc6e860a011bb43e10397650165",
+    "to_commit": "bbdd6de93857a7c3c1a678488f9a963ba4406896",
     "status": "selective_backport",
-    "scope": "Go 1.27.5/x-net security update and actual-forwarded-model cooldown lookup; retain legacy cooldown keys.",
-    "review_depth": "All commits and changed paths inventoried. Selected slices, local callers and regressions reviewed. Other changes classified by subject and module; deferred groups are not line-by-line audited. A checkpoint is neither a complete merge nor a comprehensive security audit.",
-    "evidence": "maintenance/notes/upstream-sync-20261214-dual.md",
-    "selection_ledger": "maintenance/notes/original-selection-ledger-20261214-v0229.json"
+    "scope": "Eight backend groups: compact platform isolation, Vertex count_tokens, stable allOf order, server tool filtering, compact TTL, Gemini retry hints, CN-provider reset/overload and Chat refusal/filter terminals.",
+    "review_depth": "All source commits and changed paths inventoried. Selected production slices, local callers and relevant regressions reviewed. Other changes classified by subject and affected modules; deferred groups are not line-by-line audited. A reviewed checkpoint means selective source coverage, not a complete merge or comprehensive security audit.",
+    "evidence": "maintenance/notes/upstream-sync-20261218-dual.md",
+    "selection_ledger": "maintenance/notes/original-selection-ledger-20261218-v0230.json"
   },
   "sync_20261022": {
     "evidence": "maintenance/notes/upstream-sync-20261022.md",
@@ -372,7 +384,7 @@
     },
     "source_inventory": ".artifacts/dual-sync-20261118/original-selection-ledger.json"
   },
-  "latest_observed_main_commit": "b0d97176144fddc6e860a011bb43e10397650165",
+  "latest_observed_main_commit": "772147f5283b57fa611abc807b2b4ffa72ffd0df",
   "sync_20261118_v0223": {
     "evidence": "maintenance/notes/upstream-sync-20261118-v0223.md",
     "source_inventory": "maintenance/notes/original-selection-ledger-20261118-v0223.json",
@@ -647,7 +659,7 @@
       "real_redis_integration": false
     }
   },
-  "latest_observed_release_commit": "b0d97176144fddc6e860a011bb43e10397650165",
+  "latest_observed_release_commit": "bbdd6de93857a7c3c1a678488f9a963ba4406896",
   "dual_sync_20261202_v2423": {
     "baseline_head": "f4d94fae43089833c9f9617fc6b5ae763afa6468",
     "from_release": "v0.2.26",
@@ -687,5 +699,31 @@
     "personal_version": "2.1.82",
     "release_status": "Local synchronization only; no VERSION bump, commit, push or deployment.",
     "scope": "Go 1.27.5/x-net security update and actual-forwarded-model cooldown lookup; retain legacy cooldown keys."
+  },
+  "dual_sync_20261218": {
+    "baseline_head": "c3482e772a3603b66e93ea64488df1c5b3b0bde9",
+    "from_release": "v0.2.29",
+    "to_release": "v0.2.30",
+    "source_commit": "bbdd6de93857a7c3c1a678488f9a963ba4406896",
+    "source_commits": 99,
+    "source_paths": 163,
+    "source_new_sql_files_excluded": 0,
+    "note": "maintenance/notes/upstream-sync-20261218-dual.md",
+    "ledger": "maintenance/notes/original-selection-ledger-20261218-v0230.json",
+    "personal_version": "2.1.83",
+    "release_status": "Local worktree synchronization only; no commit, push, version bump or deployment.",
+    "selected_source_commits": [
+      "baabe595d0a90d58c017ff5462132b6b3b63ad7e",
+      "f4b550f2e56253f839b51b1699ce2ff6cbe1061c",
+      "f80c2771232b78cc1d67e9a8f5f9b5d8b79e3086",
+      "47f4f412d9eb674f69bbb6b82bfc182f0123c201",
+      "c4032085a85fe1550c45473c0761ea88ce549591",
+      "8545aa116438e294bae347470eda460e3927bcdd",
+      "f1394d5201957d7a0444e4fdcfbe9f8f785f0404",
+      "3c7625de071ece2c83993883afb7e37f947b2af4",
+      "826ff2a70b99dec2f59954d6e49eeb45ab96e0bd",
+      "b3cdc293f60f47ab3b1c658146c521ec72068c51"
+    ],
+    "scope": "Eight backend groups: compact platform isolation, Vertex count_tokens, stable allOf order, server tool filtering, compact TTL, Gemini retry hints, CN-provider reset/overload and Chat refusal/filter terminals."
   }
 }

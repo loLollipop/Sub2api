@@ -1405,10 +1405,10 @@ func ChatCompletionsResponseToResponsesWithLocalShell(resp *ChatCompletionsRespo
 
 	if len(resp.Choices) > 0 {
 		choice := resp.Choices[0]
-		out.Output = chatMessageToResponsesOutput(choice.Message, customTools, functionTools, toolSearch, namespaceTools, localShellTools)
-		if choice.FinishReason == "length" {
+		out.Output = chatMessageToResponsesOutput(choice.Message, choice.FinishReason, customTools, functionTools, toolSearch, namespaceTools, localShellTools)
+		if reason := chatResponsesIncompleteReason(choice.FinishReason); reason != "" {
 			out.Status = "incomplete"
-			out.IncompleteDetails = &ResponsesIncompleteDetails{Reason: "max_output_tokens"}
+			out.IncompleteDetails = &ResponsesIncompleteDetails{Reason: reason}
 		}
 	}
 	if len(out.Output) == 0 {
@@ -1427,7 +1427,17 @@ func chatServiceTier(resp *ChatCompletionsResponse) string {
 	return resp.ServiceTier
 }
 
-func chatMessageToResponsesOutput(message ChatMessage, customTools, functionTools map[string]bool, toolSearch bool, namespaceTools map[string]NamespacedToolName, localShellTools map[string]bool) []ResponsesOutput {
+func chatResponsesIncompleteReason(finishReason string) string {
+	switch finishReason {
+	case "length":
+		return "max_output_tokens"
+	case "content_filter":
+		return "content_filter"
+	}
+	return ""
+}
+
+func chatMessageToResponsesOutput(message ChatMessage, finishReason string, customTools, functionTools map[string]bool, toolSearch bool, namespaceTools map[string]NamespacedToolName, localShellTools map[string]bool) []ResponsesOutput {
 	var outputs []ResponsesOutput
 	text := chatMessageContentText(message.Content)
 	reasoning, text := splitChatReasoningAndText(message.reasoningText(), text)
@@ -1445,19 +1455,23 @@ func chatMessageToResponsesOutput(message ChatMessage, customTools, functionTool
 			}},
 		})
 	}
-	if text == "" && strings.TrimSpace(reasoning) != "" && len(message.ToolCalls) == 0 {
+	if text == "" && message.Refusal == "" && finishReason != "content_filter" && strings.TrimSpace(reasoning) != "" && len(message.ToolCalls) == 0 {
 		text = reasoning
 	}
-	if text != "" || len(message.ToolCalls) == 0 {
+	var content []ResponsesContentPart
+	if text != "" || (message.Refusal == "" && len(message.ToolCalls) == 0) {
+		content = append(content, ResponsesContentPart{Type: "output_text", Text: text})
+	}
+	if message.Refusal != "" {
+		content = append(content, ResponsesContentPart{Type: "refusal", Refusal: message.Refusal})
+	}
+	if len(content) > 0 {
 		outputs = append(outputs, ResponsesOutput{
-			Type: "message",
-			ID:   generateItemID(),
-			Role: "assistant",
-			Content: []ResponsesContentPart{{
-				Type: "output_text",
-				Text: text,
-			}},
-			Status: "completed",
+			Type:    "message",
+			ID:      generateItemID(),
+			Role:    "assistant",
+			Content: content,
+			Status:  "completed",
 		})
 	}
 
@@ -1989,10 +2003,10 @@ func FinalizeChatCompletionsResponsesStream(state *ChatCompletionsToResponsesStr
 	eventType := "response.completed"
 	status := "completed"
 	var incompleteDetails *ResponsesIncompleteDetails
-	if state.FinishReason == "length" {
+	if reason := chatResponsesIncompleteReason(state.FinishReason); reason != "" {
 		eventType = "response.incomplete"
 		status = "incomplete"
-		incompleteDetails = &ResponsesIncompleteDetails{Reason: "max_output_tokens"}
+		incompleteDetails = &ResponsesIncompleteDetails{Reason: reason}
 	}
 
 	state.CompletedSent = true
@@ -2131,6 +2145,7 @@ func closeChatReasoningItem(state *ChatCompletionsToResponsesStreamState) []Resp
 func synthesizeChatReasoningFallbackMessage(state *ChatCompletionsToResponsesStreamState) []ResponsesStreamEvent {
 	if state == nil ||
 		state.MessageItemID != "" ||
+		state.FinishReason == "content_filter" ||
 		state.Text.Len() > 0 ||
 		state.Reasoning.Len() == 0 ||
 		len(state.ToolCalls) > 0 {

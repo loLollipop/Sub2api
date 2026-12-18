@@ -20,7 +20,7 @@ func TestChatBridgePreservesLiteralProtocolExamples(t *testing.T) {
 		t.Run(text, func(t *testing.T) {
 			content, err := json.Marshal(text)
 			require.NoError(t, err)
-			outputs := chatMessageToResponsesOutput(ChatMessage{Role: "assistant", Content: content}, nil, nil, false, nil, map[string]bool{"local_shell": true})
+			outputs := chatMessageToResponsesOutput(ChatMessage{Role: "assistant", Content: content}, "stop", nil, nil, false, nil, map[string]bool{"local_shell": true})
 			require.Len(t, outputs, 1)
 			require.Equal(t, "message", outputs[0].Type)
 			require.Equal(t, text, outputs[0].Content[0].Text)

@@ -17,7 +17,7 @@ import (
 //
 // 优先级（避免与全局开关冲突的关键）：
 //
-//	密钥 = inherit  -> 完全走既有全局逻辑（含 account 类型限制），行为一字不变
+//	密钥 = inherit  -> 走全局逻辑（含 account 类型限制），压缩请求降为 5m
 //	密钥 = off      -> 本请求不做任何 TTL 注入与改写
 //	密钥 = 1h / 5m  -> 强制改写本请求所有 ephemeral 断点的 ttl
 //
@@ -56,7 +56,7 @@ func anthropicTargetForRequest(c *gin.Context, account *Account) bool {
 // 返回 (mode, apply)：
 //   - apply=false 表示不改写（off，或全局关且密钥 inherit，或请求目标不是 Anthropic）
 //   - apply=true  时 mode 一定是 1h 或 5m（inherit 不会出现在 apply=true 的情况里）
-func (s *GatewayService) resolveAnthropicCacheTTLMode(ctx context.Context, c *gin.Context, account *Account) (string, bool) {
+func (s *GatewayService) resolveAnthropicCacheTTLMode(ctx context.Context, c *gin.Context, account *Account, body []byte) (string, bool) {
 	apiKey := getAPIKeyFromContext(c)
 	mode := AnthropicCacheTTLModeInherit
 	if apiKey != nil {
@@ -67,6 +67,11 @@ func (s *GatewayService) resolveAnthropicCacheTTLMode(ctx context.Context, c *gi
 		// 存量行为：只有 Anthropic OAuth/SetupToken + 全局开关打开才注入 1h。
 		if !s.shouldInjectAnthropicCacheTTL1h(ctx, account) {
 			return AnthropicCacheTTLModeInherit, false
+		}
+		// Only automatic global injection yields to compaction. Explicit key-level
+		// 1h/5m/off remains authoritative.
+		if isClaudeCodeCompactionRequest(body) {
+			return AnthropicCacheTTLMode5m, true
 		}
 		return AnthropicCacheTTLMode1h, true
 	}

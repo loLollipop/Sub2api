@@ -348,8 +348,8 @@ func (s *GatewayService) Forward(ctx context.Context, c *gin.Context, account *A
 	}
 
 	// Anthropic cache_control TTL：密钥级覆盖优先于管理员全局开关（见
-	// anthropic_cache_ttl_override.go）。inherit 时行为与改动前一字不变。
-	if ttlMode, applyTTL := s.resolveAnthropicCacheTTLMode(ctx, c, account); applyTTL {
+	// anthropic_cache_ttl_override.go）。全局注入对压缩请求使用 5m。
+	if ttlMode, applyTTL := s.resolveAnthropicCacheTTLMode(ctx, c, account, body); applyTTL {
 		if err := replaceBody(forceEphemeralCacheControlTTL(body, ttlMode)); err != nil {
 			return nil, err
 		}

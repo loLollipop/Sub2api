@@ -30,6 +30,14 @@
 
 原生支付模块已退役，充值使用链动小铺及兑换码。服务器部署继续使用备份和校验后的受控发布流程。
 
+## 双源 v0.2.30 / v2.5.18 选择性同步
+
+两源共盘点 228 个新提交，选入 compact 模型平台隔离、Vertex count_tokens 凭据保护、allOf required 稳定顺序、Anthropic 服务端工具过滤、尾随压缩提示 5m TTL、Gemini 亚秒重试提示、智谱/Kimi 限流及 Chat refusal/content_filter 八组后端修复。保留原生协议、真实终态/已观察部分用量计费、价格/0.15 倍率、Ent、主题和四份用户测试。
+
+大规模架构、账务、JSON/缓存/SSRF 安全合集及 UI/分站迁移继续延期，来源 23 份新 SQL 不导入；检查点不代表整包合并。个人 VERSION 保持 2.1.83，本轮仅本地同步，未 commit/push/deploy。范围、验证和逐提交取舍见[同步记录](maintenance/notes/upstream-sync-20261218-dual.md)、[原版清单](maintenance/notes/original-selection-ledger-20261218-v0230.json)和[二改清单](maintenance/notes/fork-selection-ledger-20261218-v2518.json)。
+
+用户随后授权提交 GitHub 并部署服务器，个人版本推进至 v2.1.84，沿用 PR/CI、自有 Release/GHCR、备份实际恢复验证和受控切换流程。无新增迁移，四份用户测试排除提交。发布内容见[发布说明](docs/release-notes/v2.1.84.md)，最终制品及服务器验收证据另存。
+
 ## 双源 v0.2.29 / v2.5.1 选择性同步（2026-12-14）
 
 原版 23 个、二改 139 个新提交完成盘点，选择性适配 Go 1.27.5/x-net 安全更新、实际出站模型冷却键、Key 相对有效期上限、自定义中转显式关闭推理，以及备份/图片 S3 旧密钥的端点来源绑定。推理能力按 HTTP/WS 已映射模型判断，保留本地原生路由、真实用量计费、价格/倍率、主题和四份用户测试。

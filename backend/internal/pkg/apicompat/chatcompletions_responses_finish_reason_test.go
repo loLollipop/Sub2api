@@ -32,12 +32,16 @@ func TestChatResponsesNonStreamingRefusal(t *testing.T) {
 			require.Equal(t, tt.want, messages[0].Content)
 			wire, err := json.Marshal(out)
 			require.NoError(t, err)
-			var decoded map[string]any
+			var decoded struct {
+				Output []struct {
+					Content []map[string]any `json:"content"`
+				} `json:"output"`
+			}
 			require.NoError(t, json.Unmarshal(wire, &decoded))
 			var refusals []any
-			for _, item := range decoded["output"].([]any) {
-				for _, part := range item.(map[string]any)["content"].([]any) {
-					if part.(map[string]any)["type"] == "refusal" {
+			for _, item := range decoded.Output {
+				for _, part := range item.Content {
+					if part["type"] == "refusal" {
 						refusals = append(refusals, part)
 					}
 				}

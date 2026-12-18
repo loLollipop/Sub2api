@@ -92,6 +92,8 @@ var cnFrequencyLimitMarkers = []string{
 	"访问频率",
 	"请求过于频繁",
 	"请求太频繁",
+	"访问量过大",
+	"overloaded",
 	"too many requests",
 	"rate limit exceeded",
 	"rate_limit_exceeded",
@@ -271,6 +273,10 @@ func (s *RateLimitService) applyCNProviderReactive429(
 	// 1) 余额不足文案：可恢复临时停调（含智谱 payg 这类无余额端点的场景）。
 	if cnProviderResponseIndicatesInsufficientBalance(responseBody) {
 		s.handleCNProviderInsufficientBalance(ctx, account, extractUpstreamErrorMessage(responseBody))
+		return true
+	}
+	// 智谱周/月额度耗尽时优先使用上游声明的重置时刻。
+	if s.cooldownZhipuQuotaToStatedReset(ctx, account, responseBody) {
 		return true
 	}
 	// 2) 频率型 429（"速率限制"/"请求频率"）：与滚动窗口额度无关，交给默认 429

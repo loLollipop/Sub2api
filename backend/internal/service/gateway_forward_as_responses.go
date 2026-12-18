@@ -128,7 +128,7 @@ func (s *GatewayService) ForwardAsResponses(
 	}
 
 	// Apply the same key/global TTL policy as native Messages requests.
-	if ttlMode, applyTTL := s.resolveAnthropicCacheTTLMode(ctx, c, account); applyTTL {
+	if ttlMode, applyTTL := s.resolveAnthropicCacheTTLMode(ctx, c, account, anthropicBody); applyTTL {
 		anthropicBody = forceEphemeralCacheControlTTL(anthropicBody, ttlMode)
 	}
 

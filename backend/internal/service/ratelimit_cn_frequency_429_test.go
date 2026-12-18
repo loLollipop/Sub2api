@@ -5,6 +5,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"math"
 	"net/http"
 	"testing"
@@ -126,6 +127,9 @@ func TestCNProviderResponseIndicatesFrequencyLimit(t *testing.T) {
 	}{
 		{"zhipu frequency wording", zhipuFrequencyLimitedBody, true},
 		{"generic too many requests", `{"error":{"message":"Too many requests, please slow down"}}`, true},
+		{"Zhipu overload", `{"error":{"code":"1305","message":"当前API访问量过大，请稍后再试"}}`, true},
+		{"Kimi overloaded", `{"error":{"type":"overloaded","message":"The engine is currently overloaded"}}`, true},
+		{"overloaded with quota", `{"error":{"message":"overloaded: quota exceeded"}}`, false},
 		{"openai style rate limit", `{"error":{"code":"rate_limit_exceeded","message":"Rate limit exceeded"}}`, true},
 		{"quota wording wins", `{"error":{"message":"已达到速率限制，但本月额度已用尽"}}`, false},
 		{"usage limit wording wins", `{"error":{"message":"You've reached your weekly usage limit"}}`, false},
@@ -179,5 +183,40 @@ func TestCNProviderFrequency429ForNativeCodingPlatforms(t *testing.T) {
 			require.Equal(t, 1, repo.rateLimitedCalls)
 			require.WithinDuration(t, time.Now().Add(defaultRateLimit429CooldownSeconds*time.Second), repo.lastRateLimitedAt, 5*time.Second)
 		})
+	}
+}
+
+func TestCNProviderOverloaded429UsesShortCooldownWithSpareQuota(t *testing.T) {
+	for _, tt := range []struct {
+		platform string
+		body     string
+	}{
+		{PlatformZhipu, `{"error":{"code":"1305","message":"当前API访问量过大，请稍后再试"}}`},
+		{PlatformKimi, `{"error":{"type":"overloaded","message":"The engine is currently overloaded"}}`},
+	} {
+		for _, exhausted := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/exhausted=%t", tt.platform, exhausted), func(t *testing.T) {
+				repo := &cnFrequencyAccountRepoStub{}
+				svc := NewRateLimitService(repo, nil, &config.Config{}, nil, nil)
+				used := 12.0
+				if exhausted {
+					used = 100
+				}
+				account := &Account{ID: 705, Platform: tt.platform, Type: AccountTypeAPIKey,
+					Credentials: map[string]any{"account_mode": AccountModeCoding},
+					Extra: map[string]any{
+						cnExtraKey(tt.platform, cnExtraSuffix5hUsed):  used,
+						cnExtraKey(tt.platform, cnExtraSuffix5hReset): time.Now().Add(2 * time.Hour).Format(time.RFC3339),
+					},
+				}
+				runZhipu429(svc, account, tt.body)
+				require.Equal(t, 1, repo.rateLimitedCalls)
+				want := time.Now().Add(defaultRateLimit429CooldownSeconds * time.Second)
+				if exhausted {
+					want = time.Now().Add(2 * time.Hour)
+				}
+				require.WithinDuration(t, want, repo.lastRateLimitedAt, 2*time.Second)
+			})
+		}
 	}
 }

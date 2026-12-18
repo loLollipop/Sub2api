@@ -2,29 +2,29 @@
   "schema_version": 1,
   "upstream_repository": "kiss-kedaya/sub2api",
   "upstream_branch": "main",
-  "imported_version": "2.5.1",
-  "imported_commit": "b625d7926ca4827d39d9728a70cbfc6287822497",
+  "imported_version": "2.5.18",
+  "imported_commit": "93e7462ae2e17fbc5d74951011aa857d6a2dca9a",
   "personal_baseline_commit": "020b77873e0662a34f0169c4a40f883cd3f1b521",
-  "latest_observed_version": "2.5.1",
-  "latest_observed_release_commit": "b625d7926ca4827d39d9728a70cbfc6287822497",
-  "latest_observed_main_commit": "208ca593e60c086d48b8ea795925931c2e8bc71b",
+  "latest_observed_version": "2.5.18",
+  "latest_observed_release_commit": "93e7462ae2e17fbc5d74951011aa857d6a2dca9a",
+  "latest_observed_main_commit": "2e47303bc6b3aaa793ccaf48e09d726ae810a5fa",
   "monitoring_policy": "official-releases-only; ignore draft, prerelease and unreleased branch commits",
-  "reviewed_release_tag": "v2.5.1",
-  "reviewed_release_commit": "b625d7926ca4827d39d9728a70cbfc6287822497",
+  "reviewed_release_tag": "v2.5.18",
+  "reviewed_release_commit": "93e7462ae2e17fbc5d74951011aa857d6a2dca9a",
   "observed_delta_review": {
-    "from_commit": "613c0ee25e9e364406358afb2a842561cafb37ac",
-    "to_commit": "b625d7926ca4827d39d9728a70cbfc6287822497",
+    "from_commit": "b625d7926ca4827d39d9728a70cbfc6287822497",
+    "to_commit": "93e7462ae2e17fbc5d74951011aa857d6a2dca9a",
     "status": "selective_backport",
-    "scope": "Relative API-key expiry bound, custom-relay reasoning-none preservation using the final mapped model, and inherited backup/image S3 secret origin binding. Other aggregate slices are deferred.",
-    "review_depth": "All commits and changed paths inventoried. Selected slices, local callers and regressions reviewed. Other changes classified by subject and module; deferred groups are not line-by-line audited. A checkpoint is neither a complete merge nor a comprehensive security audit.",
-    "evidence": "maintenance/notes/upstream-sync-20261214-dual.md",
-    "selection_ledger": "maintenance/notes/fork-selection-ledger-20261214-v251.json"
+    "scope": "Only the explicit compact and gateway companion slices from aggregates #1278/#1277, adapted from original leaf commits. Other aggregate changes remain deferred.",
+    "review_depth": "All source commits and changed paths inventoried. Selected production slices, local callers and relevant regressions reviewed. Other changes classified by subject and affected modules; deferred groups are not line-by-line audited. A reviewed checkpoint means selective source coverage, not a complete merge or comprehensive security audit.",
+    "evidence": "maintenance/notes/upstream-sync-20261218-dual.md",
+    "selection_ledger": "maintenance/notes/fork-selection-ledger-20261218-v2518.json"
   },
   "sync_policy": "review-diff-then-selective-behavior-backport",
   "checkpoint_meaning": "Reviewed source history, not a complete merge. Selected source changes, excluded subfeatures and explicit deferrals are recorded in dated notes; release/deployment gates remain separate.",
   "cumulative_sync": {
     "status": "selective_sync_recorded_with_explicit_deferrals",
-    "source_head": "b625d7926ca4827d39d9728a70cbfc6287822497",
+    "source_head": "93e7462ae2e17fbc5d74951011aa857d6a2dca9a",
     "reviewed_without_runtime_changes": [
       "Formal v2.3.19: catalogue file loader and mutable six-hour upstream-main refresh remain with the deferred provider-blind metadata chain; no independent runtime fix imported. See maintenance/notes/upstream-sync-20261107-v2319.md.",
       "Formal v2.3.15 publishes the GIF numeric-string fix already adapted from leaf 9c518bf7f during the v2.3.14 review. Advance the formal source checkpoint; retain local bounded-integer validation and all existing feature exclusions. See maintenance/notes/upstream-sync-20261106-v2315.md.",
@@ -32,6 +32,7 @@
       "Formal v2.3.5: schedulable-timer confirmation and requestcapture diagnostic test fixes have no local module/caller. Review and monitoring checkpoints updated without importing deferred modules; see maintenance/notes/upstream-sync-20261103-v2305.md."
     ],
     "implemented_with_local_regression": [
+      "v2.5.18 selective sync: Only the explicit compact and gateway companion slices from aggregates #1278/#1277, adapted from original leaf commits. Other aggregate changes remain deferred. See maintenance/notes/upstream-sync-20261218-dual.md and complete per-commit ledger; explicit deferrals remain.",
       "v2.5.1 selective sync: Relative API-key expiry bound, custom-relay reasoning-none preservation using the final mapped model, and inherited backup/image S3 secret origin binding. Other aggregate slices are deferred. See maintenance/notes/upstream-sync-20261214-dual.md and complete per-commit ledger; explicit deferrals remain.",
       "v2.4.43 selective sync: Origin-aware cancellation at three HTTP transport handlers and Responses body reads; configured request-ID casing; original companion fixes. Preserve actual usage and no replay after accepted plugin work. Other protocol body-reader paths explicitly deferred. See maintenance/notes/upstream-sync-20261209-dual.md and complete per-commit ledger; deferrals remain.",
       "Formal v2.4.35 selected monitor/DOMPurify/Markdown/CSP nonce, 45s idle defaults, Gemini SDK-safe SSE and mapped Kimi/MiniMax default-token slices. Preserve explicit thinking limits, actual terminal/partial usage, pricing and local UI. No automatic retry, output estimation or new SQL. See maintenance/notes/upstream-sync-20261206-v2435.md and the complete per-commit ledger; explicit deferrals remain.",
@@ -1913,5 +1914,23 @@
     "personal_version": "2.1.82",
     "release_status": "Local synchronization only; no VERSION bump, commit, push or deployment.",
     "scope": "Relative API-key expiry bound, custom-relay reasoning-none preservation using the final mapped model, and inherited backup/image S3 secret origin binding. Other aggregate slices are deferred."
+  },
+  "dual_sync_20261218": {
+    "baseline_head": "c3482e772a3603b66e93ea64488df1c5b3b0bde9",
+    "from_release": "v2.5.1",
+    "to_release": "v2.5.18",
+    "source_commit": "93e7462ae2e17fbc5d74951011aa857d6a2dca9a",
+    "source_commits": 129,
+    "source_paths": 1397,
+    "source_new_sql_files_excluded": 23,
+    "note": "maintenance/notes/upstream-sync-20261218-dual.md",
+    "ledger": "maintenance/notes/fork-selection-ledger-20261218-v2518.json",
+    "personal_version": "2.1.83",
+    "release_status": "Local worktree synchronization only; no commit, push, version bump or deployment.",
+    "selected_source_commits": [
+      "e89c05b77ba545398d4ecc43c9775e51f31f40a7",
+      "8bd427ae8d2bba029b5fe43d09a4e73397a69fd3"
+    ],
+    "scope": "Only the explicit compact and gateway companion slices from aggregates #1278/#1277, adapted from original leaf commits. Other aggregate changes remain deferred."
   }
 }

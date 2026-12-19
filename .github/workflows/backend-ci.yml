@@ -126,6 +126,10 @@ jobs:
       - name: Anthropic thinking outbound regression
         working-directory: backend
         run: go test -race -p 1 -tags=unit ./internal/service -run 'Test(Anthropic.*Thinking|SanitizeAnthropicThinking|Claude55|Haiku55|MappedOpus|SelectedOpus|ForwardAnthropicAPIKey)' -count=1
+      - name: GPT63 catalog and Anthropic compact regression
+        working-directory: backend
+        run: go test -race -p 1 -parallel 1 -tags=unit ./internal/service ./internal/handler -run 'Test(GatewayModels_GPT63|ForwardAnthropicAPIKeyPreserves|ForwardOAuthAnthropicPreserves|ShouldPreFilterThinkingBlocksForAccount|ShouldRectifySignatureError_PreservesAnthropic|BedrockCompactBetaPreservesContextManagement|ApplyBedrockCCCompat_ContextManagementFollowsBetaAuthorization|VertexBetaFilter_PreservesCompactBetaAndContextManagement|UpdateSource)' -count=1
+
       - name: Responses legacy web search outbound regression
         working-directory: backend
         run: go test -race -p 1 -tags=unit ./internal/service -run 'Test(OpenAIResponsesWebSearchAlias|CalculateWebSearchCost|CalculateOpenAIRecordUsageCostWebSearchPerCall)' -count=1

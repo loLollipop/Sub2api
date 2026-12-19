@@ -30,6 +30,14 @@
 
 原生支付模块已退役，充值使用链动小铺及兑换码。服务器部署继续使用备份和校验后的受控发布流程。
 
+## 服务端模型目录与二改 v2.5.21 选择性同步
+
+服务端 OpenAI 默认目录加入 `gpt-6.3-astra`，修复已能调用但普通 `/v1/models` 不可发现的问题；保留账号映射、分组白名单和自定义 Codex manifest 的可见性规则。此次只同步目录条目，不导入未经本地验证的价格、上下文或整组 GPT-6.3 能力。
+
+二改正式检查点推进至 v2.5.21，选入 Anthropic thinking 签名错误保留及 Bedrock/Vertex compact 参数授权修复；原版保持 v0.2.30。新支付/账本、分站、PG18/Nuxt 和其余渠道目录/路由/粘性状态链延期。个人 VERSION 保持 2.1.84，本轮仅本地同步，未 commit/push/deploy。取舍与验证见[同步说明](maintenance/notes/upstream-sync-models63-v2521.md)和[逐提交清单](maintenance/notes/fork-selection-ledger-models63-v2521.json)。
+
+用户随后授权提交 GitHub 并部署服务器，本轮发布版本推进至 v2.1.85。发布沿用 PR/CI、自有 Release/GHCR、实际备份恢复验证和受控切换流程；无新增迁移，四份用户原有测试保留在本地并排除提交。内容见[发布说明](docs/release-notes/v2.1.85.md)，最终制品和线上验收证据另存发布诊断目录。
+
 ## 双源 v0.2.30 / v2.5.18 选择性同步
 
 两源共盘点 228 个新提交，选入 compact 模型平台隔离、Vertex count_tokens 凭据保护、allOf required 稳定顺序、Anthropic 服务端工具过滤、尾随压缩提示 5m TTL、Gemini 亚秒重试提示、智谱/Kimi 限流及 Chat refusal/content_filter 八组后端修复。保留原生协议、真实终态/已观察部分用量计费、价格/0.15 倍率、Ent、主题和四份用户测试。

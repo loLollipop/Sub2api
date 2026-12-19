@@ -2,29 +2,29 @@
   "schema_version": 1,
   "upstream_repository": "kiss-kedaya/sub2api",
   "upstream_branch": "main",
-  "imported_version": "2.5.18",
-  "imported_commit": "93e7462ae2e17fbc5d74951011aa857d6a2dca9a",
+  "imported_version": "2.5.21",
+  "imported_commit": "39d28d92c0ff62fb8bd95eeb9998a0ccb0c230fc",
   "personal_baseline_commit": "020b77873e0662a34f0169c4a40f883cd3f1b521",
-  "latest_observed_version": "2.5.18",
-  "latest_observed_release_commit": "93e7462ae2e17fbc5d74951011aa857d6a2dca9a",
-  "latest_observed_main_commit": "2e47303bc6b3aaa793ccaf48e09d726ae810a5fa",
+  "latest_observed_version": "2.5.21",
+  "latest_observed_release_commit": "39d28d92c0ff62fb8bd95eeb9998a0ccb0c230fc",
+  "latest_observed_main_commit": "16ff02280711cd27d8bc2927ecadf729e5e98ee6",
   "monitoring_policy": "official-releases-only; ignore draft, prerelease and unreleased branch commits",
-  "reviewed_release_tag": "v2.5.18",
-  "reviewed_release_commit": "93e7462ae2e17fbc5d74951011aa857d6a2dca9a",
+  "reviewed_release_tag": "v2.5.21",
+  "reviewed_release_commit": "39d28d92c0ff62fb8bd95eeb9998a0ccb0c230fc",
   "observed_delta_review": {
-    "from_commit": "b625d7926ca4827d39d9728a70cbfc6287822497",
-    "to_commit": "93e7462ae2e17fbc5d74951011aa857d6a2dca9a",
+    "from_commit": "93e7462ae2e17fbc5d74951011aa857d6a2dca9a",
+    "to_commit": "39d28d92c0ff62fb8bd95eeb9998a0ccb0c230fc",
     "status": "selective_backport",
-    "scope": "Only the explicit compact and gateway companion slices from aggregates #1278/#1277, adapted from original leaf commits. Other aggregate changes remain deferred.",
-    "review_depth": "All source commits and changed paths inventoried. Selected production slices, local callers and relevant regressions reviewed. Other changes classified by subject and affected modules; deferred groups are not line-by-line audited. A reviewed checkpoint means selective source coverage, not a complete merge or comprehensive security audit.",
-    "evidence": "maintenance/notes/upstream-sync-20261218-dual.md",
-    "selection_ledger": "maintenance/notes/fork-selection-ledger-20261218-v2518.json"
+    "scope": "GPT-6.3 Astra catalog entry from older source history plus Anthropic signature-validation and Bedrock/Vertex compact fixes from #1300. Other v2.5.18-v2.5.21 changes excluded or deferred.",
+    "review_depth": "All 18 source commits and 329 changed paths inventoried. Selected production changes, local callers and relevant tests inspected. Remaining changes classified by subject and modules; deferred groups are not line-by-line audited. Checkpoint is selective coverage, not full merge or comprehensive security review.",
+    "evidence": "maintenance/notes/upstream-sync-models63-v2521.md",
+    "selection_ledger": "maintenance/notes/fork-selection-ledger-models63-v2521.json"
   },
   "sync_policy": "review-diff-then-selective-behavior-backport",
   "checkpoint_meaning": "Reviewed source history, not a complete merge. Selected source changes, excluded subfeatures and explicit deferrals are recorded in dated notes; release/deployment gates remain separate.",
   "cumulative_sync": {
     "status": "selective_sync_recorded_with_explicit_deferrals",
-    "source_head": "93e7462ae2e17fbc5d74951011aa857d6a2dca9a",
+    "source_head": "39d28d92c0ff62fb8bd95eeb9998a0ccb0c230fc",
     "reviewed_without_runtime_changes": [
       "Formal v2.3.19: catalogue file loader and mutable six-hour upstream-main refresh remain with the deferred provider-blind metadata chain; no independent runtime fix imported. See maintenance/notes/upstream-sync-20261107-v2319.md.",
       "Formal v2.3.15 publishes the GIF numeric-string fix already adapted from leaf 9c518bf7f during the v2.3.14 review. Advance the formal source checkpoint; retain local bounded-integer validation and all existing feature exclusions. See maintenance/notes/upstream-sync-20261106-v2315.md.",
@@ -32,6 +32,7 @@
       "Formal v2.3.5: schedulable-timer confirmation and requestcapture diagnostic test fixes have no local module/caller. Review and monitoring checkpoints updated without importing deferred modules; see maintenance/notes/upstream-sync-20261103-v2305.md."
     ],
     "implemented_with_local_regression": [
+      "Formal v2.5.21 selected #1300 Anthropic signature validation and Bedrock/Vertex compact authorization; catalog-only GPT-6.3 Astra discovery fix. Preserve local DeepSeek replay, explicit account/group restrictions and financial contracts. See maintenance/notes/upstream-sync-models63-v2521.md.",
       "v2.5.18 selective sync: Only the explicit compact and gateway companion slices from aggregates #1278/#1277, adapted from original leaf commits. Other aggregate changes remain deferred. See maintenance/notes/upstream-sync-20261218-dual.md and complete per-commit ledger; explicit deferrals remain.",
       "v2.5.1 selective sync: Relative API-key expiry bound, custom-relay reasoning-none preservation using the final mapped model, and inherited backup/image S3 secret origin binding. Other aggregate slices are deferred. See maintenance/notes/upstream-sync-20261214-dual.md and complete per-commit ledger; explicit deferrals remain.",
       "v2.4.43 selective sync: Origin-aware cancellation at three HTTP transport handlers and Responses body reads; configured request-ID casing; original companion fixes. Preserve actual usage and no replay after accepted plugin work. Other protocol body-reader paths explicitly deferred. See maintenance/notes/upstream-sync-20261209-dual.md and complete per-commit ledger; deferrals remain.",
@@ -142,6 +143,17 @@
   ],
   "selected_deepseek_fix": "Formal v2304 native DeepSeek bypasses legacy call-ID/request-state rewriting and rejected-field retries; genuine reasoning and thinking-switch options are provider-gated. Existing legacy conversion empty-shell repair remains scoped. Preserve local key/conversation/requested-model replay isolation, native protocols and distinct IDs; no cache-key weakening, Hosted execution, DSML parser or live SSE ID rewrite.",
   "deferred_changes": [
+    {
+      "feature": "v2521-unselected-catalog-routes-affinity-and-ops-chains",
+      "upstream_commits": [
+        "b911f2951ee19f3f3ee125bdec50a30643836497",
+        "7a3b8a26d8438260a95e227ca4e3dc52715b4ad3",
+        "a18e96cefa4bd7a9b151d9cfbbea272ca3925314",
+        "39d28d92c0ff62fb8bd95eeb9998a0ccb0c230fc"
+      ],
+      "reason": "See selection ledger: channel/plaza model restrictions, API-key route validation/atomicity, read-time ops retry attribution and request-level affinity isolation need dedicated local contract adaptation.",
+      "evidence": "maintenance/notes/upstream-sync-models63-v2521.md"
+    },
     {
       "feature": "v2443-unselected-security-and-protocol-chains",
       "upstream_commits": [
@@ -1932,5 +1944,45 @@
       "8bd427ae8d2bba029b5fe43d09a4e73397a69fd3"
     ],
     "scope": "Only the explicit compact and gateway companion slices from aggregates #1278/#1277, adapted from original leaf commits. Other aggregate changes remain deferred."
+  },
+  "models63_sync_v2521": {
+    "baseline_head": "f2be3596c3b1e662778671827cc73a43243238fb",
+    "from_release": "v2.5.18",
+    "to_release": "v2.5.21",
+    "source_commit": "39d28d92c0ff62fb8bd95eeb9998a0ccb0c230fc",
+    "source_commits": 18,
+    "source_paths": 329,
+    "source_new_sql_files_excluded": 12,
+    "note": "maintenance/notes/upstream-sync-models63-v2521.md",
+    "ledger": "maintenance/notes/fork-selection-ledger-models63-v2521.json",
+    "personal_version": "2.1.84",
+    "release_status": "Local worktree synchronization only; no commit, push, version bump or deployment.",
+    "selected_source_commits": [
+      "5490a3cc9f19298a75ce9e7420a3d0be6cc9b193"
+    ],
+    "catalog_only_previous_history": {
+      "source_commits": [
+        "5b4b67da68ea4fd92fe8f9a4a81395b9a32d4d16",
+        "d959b8b57c4e9214addf770f3f00e28412644c89"
+      ],
+      "selected_scope": "Only the gpt-6.3-astra DefaultModels entry. No pricing, context/token limits, prompt descriptors, media, persistent mode or general GPT-6.3 feature bundle."
+    },
+    "scope": "GPT-6.3 Astra catalog entry from older source history plus Anthropic signature-validation and Bedrock/Vertex compact fixes from #1300. Other v2.5.18-v2.5.21 changes excluded or deferred.",
+    "verification": {
+      "tests": "305 top-level tests and 1154 unique tests/subtests passed; 3 existing explicit Gemini catalog skips, 0 final failures. Two billing_audit_deferred user tests not enabled.",
+      "backend_build": "go build ./... passed; no release embed artifact",
+      "modules": "go mod verify passed; dependencies unchanged",
+      "lint": "golangci-lint v2.14.0 incremental production analysis passed (tests=false, 0 issues)",
+      "preservation": "5460 baseline files checked: 16 intentionally modified, 5444 preserved; 5 new files. Four user tests, HEAD and Git index preserved.",
+      "evidence_directory": "development/diagnostics/sub2api-models63-sync-v2521",
+      "limits": [
+        "No full repository suite",
+        "No live providers or PostgreSQL/Redis integration",
+        "No Linux/race, frontend build or release artifacts",
+        "No commit, push or deployment"
+      ]
+    },
+    "release_version": "2.1.85",
+    "release_authorization": "User authorized GitHub submission and controlled server deployment after the recorded local sync; release acceptance evidence: development/diagnostics/sub2api-release-v2185-models63."
   }
 }

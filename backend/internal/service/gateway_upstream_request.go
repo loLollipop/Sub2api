@@ -304,6 +304,7 @@ func getAnthropicGatewayBaseURL(account *Account) string {
 var vertexSupportedBetaTokens = map[string]bool{
 	"context-1m-2025-08-07":                  true,
 	"context-management-2025-06-27":          true,
+	anthropicBetaCompactToken:                true,
 	"fine-grained-tool-streaming-2025-05-14": true,
 	"interleaved-thinking-2025-05-14":        true,
 }

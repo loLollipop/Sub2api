@@ -70,6 +70,7 @@ type createGroupCodexPlansRequest struct {
 	ModelID        string            `json:"model_id" binding:"required"`
 	CronExpression string            `json:"cron_expression" binding:"required"`
 	CodexConfig    codexcandy.Config `json:"codex_config"`
+	UpdateExisting bool              `json:"update_existing"`
 	Preview        *bool             `json:"preview"`
 	Confirmation   string            `json:"confirmation"`
 }
@@ -95,9 +96,13 @@ func (h *ScheduledTestHandler) CreateGroupCodexPlans(c *gin.Context) {
 	if req.Preview != nil && !*req.Preview {
 		confirmation = strings.TrimSpace(req.Confirmation)
 		if len(confirmation) != 64 {
-			response.BadRequest(c, "preview the group plan scope before creating plans")
+			response.BadRequest(c, "preview the group plan scope before applying changes")
 			return
 		}
+	}
+	if req.UpdateExisting && !strings.HasPrefix(strings.TrimSpace(req.CronExpression), "@every ") {
+		response.BadRequest(c, "a fixed test interval is required")
+		return
 	}
 	plan, err := service.NewGroupCodexPlan(req.ModelID, req.CronExpression, req.CodexConfig)
 	if err != nil {
@@ -122,7 +127,7 @@ func (h *ScheduledTestHandler) CreateGroupCodexPlans(c *gin.Context) {
 			break
 		}
 	}
-	counts, err := h.scheduledTestSvc.CreateGroupCodexPlans(ctx, groupID, accounts, plan, confirmation)
+	counts, err := h.scheduledTestSvc.CreateGroupCodexPlans(ctx, groupID, accounts, plan, req.UpdateExisting, confirmation)
 	if err != nil {
 		response.ErrorFrom(c, err)
 		return

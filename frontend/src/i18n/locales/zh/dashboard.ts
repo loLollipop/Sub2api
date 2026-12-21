@@ -635,7 +635,7 @@ export default {
     qualityTooltip: '{time} · 检测 {checked} 个账号 · 降智 {degraded} 个',
     qualityTooltipNoData: '{time} · 无检测数据',
     qualityNoData: '暂无降智检测数据',
-    qualityHistoryTitle: '历次检测 · {n} 条',
+    qualityHistoryTitle: '智商检测 · {n} 条',
     qualityHistoryDegradedCount: '{n} 次降智',
     qualityHistoryPass: '通过',
     qualityHistoryDegraded: '降智',

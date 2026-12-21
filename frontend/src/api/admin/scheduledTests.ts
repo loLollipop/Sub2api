@@ -15,7 +15,8 @@ import type {
 export interface GroupCodexPlansRequest {
   model_id: string
   cron_expression: string
-  codex_config: CodexQualityConfig
+  codex_config?: CodexQualityConfig
+  update_existing?: boolean
   preview: boolean
   confirmation?: string
 }
@@ -24,6 +25,8 @@ export interface GroupCodexPlanCounts {
   eligible: number
   existing: number
   created: number
+  updatable?: number
+  updated?: number
   unsupported: number
   confirmation?: string
 }

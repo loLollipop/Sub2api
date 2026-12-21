@@ -30,7 +30,12 @@
         @blur="clearHover"
         @keydown.esc.stop="clearHover"
       >
-        <span class="quality-history-dot" aria-hidden="true" />
+        <Icon
+          :name="event.status === 'degraded' ? 'xCircle' : 'checkCircleSimple'"
+          size="md"
+          :stroke-width="2"
+          aria-hidden="true"
+        />
       </button>
       <span v-for="slot in emptySlots" :key="`empty-${slot}`" class="quality-history-slot" aria-hidden="true">
         <span class="quality-history-dot" />
@@ -102,6 +107,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useElementSize } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
+import Icon from '@/components/icons/Icon.vue'
 import { getQualityArtwork, getQualityEvents, type MonitorQualityEvent } from '@/api/channelMonitorV2'
 
 const props = withDefaults(defineProps<{
@@ -304,12 +310,20 @@ const popoverStyle = computed(() => ({
   background: rgb(148 163 184 / 0.3);
 }
 
-.quality-history-chip.is-pass .quality-history-dot {
-  background: rgb(5 150 105);
+.quality-history-chip.is-pass {
+  color: rgb(5 150 105);
 }
 
-.quality-history-chip.is-degraded .quality-history-dot {
-  background: rgb(220 68 68);
+.quality-history-chip.is-degraded {
+  color: rgb(220 68 68);
+}
+
+.dark .quality-history-chip.is-pass {
+  color: rgb(52 211 153);
+}
+
+.dark .quality-history-chip.is-degraded {
+  color: rgb(248 113 113);
 }
 
 .quality-history-chip:focus-visible {
@@ -317,8 +331,8 @@ const popoverStyle = computed(() => ({
   outline-offset: -2px;
 }
 
-.quality-history-chip.is-active .quality-history-dot {
-  box-shadow: 0 0 0 3px rgb(148 163 184 / 0.3);
+.quality-history-chip.is-active {
+  background: rgb(148 163 184 / 0.15);
 }
 
 .quality-history-popover {

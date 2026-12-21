@@ -17,7 +17,7 @@ const groupCodexPlanExists = `EXISTS (
 	WHERE p.account_id = candidate.account_id AND p.model_id = $2::varchar AND p.quality_check_enabled
 )`
 
-func (r *scheduledTestPlanRepository) CreateGroupCodexPlans(ctx context.Context, groupID int64, accountIDs []int64, plan *service.ScheduledTestPlan, confirmation string) (service.GroupCodexPlanCounts, error) {
+func (r *scheduledTestPlanRepository) CreateGroupCodexPlans(ctx context.Context, groupID int64, accountIDs []int64, plan *service.ScheduledTestPlan, updateExisting bool, confirmation string) (service.GroupCodexPlanCounts, error) {
 	var counts service.GroupCodexPlanCounts
 	preview := confirmation == ""
 	var db sqlExecutor = r.db
@@ -35,9 +35,12 @@ func (r *scheduledTestPlanRepository) CreateGroupCodexPlans(ctx context.Context,
 		db = tx
 	}
 
-	ids, err := groupCodexCandidates(ctx, db, groupID, accountIDs, !preview)
+	ids, err := groupCodexCandidates(ctx, db, groupID, accountIDs, updateExisting, !preview)
 	if err != nil {
 		return counts, err
+	}
+	if updateExisting {
+		return updateGroupCodexIntervals(ctx, db, tx, groupID, ids, plan, confirmation)
 	}
 	missing, err := readGroupCodexAccountIDs(ctx, db, `
 		SELECT candidate.account_id FROM unnest($1::bigint[]) AS candidate(account_id)
@@ -60,7 +63,7 @@ func (r *scheduledTestPlanRepository) CreateGroupCodexPlans(ctx context.Context,
 		return counts, nil
 	}
 	if scope != confirmation {
-		return service.GroupCodexPlanCounts{}, infraerrors.Conflict("GROUP_CODEX_PREVIEW_CHANGED", "Group scope changed. Preview the plan again before creating.")
+		return counts, groupCodexPreviewChanged()
 	}
 	tag, err := db.ExecContext(ctx, `
 		INSERT INTO scheduled_test_plans
@@ -87,13 +90,17 @@ func (r *scheduledTestPlanRepository) CreateGroupCodexPlans(ctx context.Context,
 }
 
 func groupCodexConfirmation(groupID int64, accountIDs []int64, plan *service.ScheduledTestPlan, config []byte) (string, error) {
-	payload, err := json.Marshal(struct {
+	return hashGroupCodexScope(struct {
 		GroupID    int64
 		AccountIDs []int64
 		Model      string
 		Cron       string
 		Config     json.RawMessage
 	}{groupID, accountIDs, plan.ModelID, plan.CronExpression, config})
+}
+
+func hashGroupCodexScope(scope any) (string, error) {
+	payload, err := json.Marshal(scope)
 	if err != nil {
 		return "", err
 	}
@@ -101,17 +108,98 @@ func groupCodexConfirmation(groupID int64, accountIDs []int64, plan *service.Sch
 	return hex.EncodeToString(sum[:]), nil
 }
 
-func groupCodexCandidates(ctx context.Context, db sqlQueryer, groupID int64, accountIDs []int64, lock bool) ([]int64, error) {
+func groupCodexPreviewChanged() error {
+	return infraerrors.Conflict("GROUP_CODEX_PREVIEW_CHANGED", "Group plans changed. Preview the scope again before applying changes.")
+}
+
+type groupCodexIntervalTarget struct {
+	ID       int64
+	Schedule string
+}
+
+func updateGroupCodexIntervals(ctx context.Context, db sqlExecutor, tx *sql.Tx, groupID int64, accountIDs []int64, plan *service.ScheduledTestPlan, confirmation string) (service.GroupCodexPlanCounts, error) {
+	counts := service.GroupCodexPlanCounts{Eligible: len(accountIDs)}
+	query := `SELECT p.id, p.cron_expression FROM scheduled_test_plans p
+		WHERE p.account_id = ANY($1) AND p.model_id = $2
+		  AND p.quality_check_enabled AND p.quality_provider = 'codex_candy'
+		ORDER BY p.id`
+	if tx != nil {
+		query += ` FOR UPDATE OF p`
+	}
+	rows, err := db.QueryContext(ctx, query, pq.Array(accountIDs), plan.ModelID)
+	if err != nil {
+		return counts, err
+	}
+	defer func() { _ = rows.Close() }()
+	var targets []groupCodexIntervalTarget
+	var ids []int64
+	for rows.Next() {
+		var target groupCodexIntervalTarget
+		if err := rows.Scan(&target.ID, &target.Schedule); err != nil {
+			return counts, err
+		}
+		counts.Existing++
+		if target.Schedule != plan.CronExpression {
+			targets = append(targets, target)
+			ids = append(ids, target.ID)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return counts, err
+	}
+	counts.Updatable = len(ids)
+	scope, err := hashGroupCodexScope(struct {
+		GroupID         int64
+		Model           string
+		UpdatedInterval string
+		Targets         []groupCodexIntervalTarget
+	}{groupID, plan.ModelID, plan.CronExpression, targets})
+	if err != nil {
+		return counts, err
+	}
+	if tx == nil {
+		counts.Confirmation = scope
+		return counts, nil
+	}
+	if scope != confirmation {
+		return counts, groupCodexPreviewChanged()
+	}
+	if len(ids) > 0 {
+		// In-place edits retain plan IDs, history, settings and pause ownership.
+		// Changing the version prevents an in-flight run from restoring the old schedule.
+		result, err := tx.ExecContext(ctx, `UPDATE scheduled_test_plans
+			SET cron_expression = $2, next_run_at = $3, quality_audit_state = '{}'::jsonb, updated_at = clock_timestamp()
+			WHERE id = ANY($1)`, pq.Array(ids), plan.CronExpression, plan.NextRunAt)
+		if err != nil {
+			return counts, err
+		}
+		updated, err := result.RowsAffected()
+		if err != nil {
+			return counts, err
+		}
+		if updated != int64(len(ids)) {
+			return counts, groupCodexPreviewChanged()
+		}
+		counts.Updated = int(updated)
+	}
+	return counts, tx.Commit()
+}
+
+func groupCodexCandidates(ctx context.Context, db sqlQueryer, groupID int64, accountIDs []int64, includeInactive, lock bool) ([]int64, error) {
 	ownerID, fullPool, scoped := service.AccountOwnerScopeDetail(ctx)
 	if !scoped || fullPool {
 		ownerID = 0
+	}
+	statusFilter := ` AND a.status = 'active'`
+	if includeInactive {
+		statusFilter = ""
 	}
 	query := `
 		SELECT a.id
 		FROM accounts a
 		JOIN account_groups ag ON ag.account_id = a.id
 		WHERE a.id = ANY($1) AND ag.group_id = $2
-		  AND a.deleted_at IS NULL AND a.status = 'active'
+		  AND a.deleted_at IS NULL` + statusFilter + `
 		  AND ($3::bigint = 0 OR a.created_by = $3)
 		ORDER BY a.id`
 	if lock {

@@ -40,32 +40,7 @@
               :searchable="modelOptions.length > 5"
             />
           </div>
-          <div>
-            <label class="mb-1 flex items-center gap-1 text-xs font-medium text-gray-600 dark:text-gray-400">
-              {{ t('admin.scheduledTests.cronExpression') }}
-              <HelpTooltip>
-                <template #trigger>
-                  <span class="inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-gray-400/70 text-[10px] font-semibold text-gray-400 transition-colors hover:border-primary-500 hover:text-primary-600 dark:border-gray-500 dark:text-gray-500 dark:hover:border-primary-400 dark:hover:text-primary-400">
-                    ?
-                  </span>
-                </template>
-                <div class="space-y-1.5">
-                  <p class="font-medium">{{ t('admin.scheduledTests.cronTooltipTitle') }}</p>
-                  <p>{{ t('admin.scheduledTests.cronTooltipMeaning') }}</p>
-                  <p>{{ t('admin.scheduledTests.cronTooltipExampleEvery30Min') }}</p>
-                  <p>{{ t('admin.scheduledTests.cronTooltipExampleHourly') }}</p>
-                  <p>{{ t('admin.scheduledTests.cronTooltipExampleDaily') }}</p>
-                  <p>{{ t('admin.scheduledTests.cronTooltipExampleWeekly') }}</p>
-                  <p>{{ t('admin.scheduledTests.cronTooltipRange') }}</p>
-                </div>
-              </HelpTooltip>
-            </label>
-            <Input
-              v-model="newPlan.cron_expression"
-              :placeholder="'*/5 * * * *'"
-              :hint="t('admin.scheduledTests.cronHelp')"
-            />
-          </div>
+          <ScheduledTestInterval v-model="newPlan.cron_expression" />
           <CodexQualityConfig v-if="newPlan.quality_check_enabled && newPlan.quality_provider === 'codex_candy'" v-model="newPlan.codex_config" />
           <ScheduledQualityConfig v-else-if="newPlan.quality_check_enabled" provider="chanshui" v-model:config="newPlan.quality_config" :model="newPlan.model_id" />
           <div v-if="!newPlan.quality_check_enabled" class="sm:col-span-2">
@@ -189,7 +164,7 @@
                   {{ plan.model_id }}
                 </div>
                 <div class="mt-0.5 font-mono text-xs text-gray-500 dark:text-gray-400">
-                  {{ plan.cron_expression }}
+                  {{ scheduleLabel(plan.cron_expression) }}
                 </div>
               </div>
 
@@ -286,7 +261,7 @@
                   :searchable="modelOptions.length > 5"
                 />
               </div>
-              <div>
+              <div v-if="editingLegacySchedule">
                 <label class="mb-1 flex items-center gap-1 text-xs font-medium text-gray-600 dark:text-gray-400">
                   {{ t('admin.scheduledTests.cronExpression') }}
                   <HelpTooltip>
@@ -311,7 +286,11 @@
                   :placeholder="'*/5 * * * *'"
                   :hint="t('admin.scheduledTests.cronHelp')"
                 />
+                <button type="button" class="mt-1 text-xs font-medium text-primary-600 dark:text-primary-400" @click="useFixedInterval">
+                  {{ t('admin.scheduledTests.useFixedInterval') }}
+                </button>
               </div>
+              <ScheduledTestInterval v-else v-model="editForm.cron_expression" :key="plan.id" />
               <CodexQualityConfig v-if="editForm.quality_check_enabled && editForm.quality_provider === 'codex_candy'" v-model="editForm.codex_config" />
           <ScheduledQualityConfig v-else-if="editForm.quality_check_enabled" provider="chanshui" v-model:config="editForm.quality_config" :model="editForm.model_id" />
               <div v-if="!editForm.quality_check_enabled" class="sm:col-span-2">
@@ -576,6 +555,8 @@ import { formatDateTime } from '@/utils/format'
 import type { ScheduledTestPlan, ScheduledTestResult } from '@/types'
 
 import ScheduledQualityConfig from './ScheduledQualityConfig.vue'
+import ScheduledTestInterval from './ScheduledTestInterval.vue'
+import { parseScheduledTestInterval } from '@/utils/scheduledTestInterval'
 import CodexQualityConfig from './CodexQualityConfig.vue'
 import CodexQualityReport from './CodexQualityReport.vue'
 import { defaultCodexConfig, completeCodexConfig, parseCodexReport } from '@/utils/codexQuality'
@@ -635,6 +616,7 @@ const showDeleteConfirm = ref(false)
 const deletingPlan = ref<ScheduledTestPlan | null>(null)
 const editingPlanId = ref<number | null>(null)
 const updating = ref(false)
+const editingLegacySchedule = ref(false)
 const editForm = reactive({
   model_id: '' as string,
   prompt_text: '' as string,
@@ -651,7 +633,7 @@ const editForm = reactive({
 const newPlan = reactive({
   model_id: '' as string,
   prompt_text: defaultScheduledTestPrompt,
-  cron_expression: '*/5 * * * *' as string,
+  cron_expression: '@every 5m' as string,
   max_results: '100' as string,
   enabled: true,
   auto_recover: false,
@@ -664,7 +646,7 @@ const newPlan = reactive({
 const resetNewPlan = () => {
   newPlan.model_id = ''
   newPlan.prompt_text = defaultScheduledTestPrompt
-  newPlan.cron_expression = '*/5 * * * *'
+  newPlan.cron_expression = '@every 5m'
   newPlan.max_results = '100'
   newPlan.enabled = true
   newPlan.auto_recover = false
@@ -814,6 +796,7 @@ const startEdit = (plan: ScheduledTestPlan) => {
   editForm.model_id = plan.model_id
   editForm.prompt_text = plan.prompt_text || defaultScheduledTestPrompt
   editForm.cron_expression = plan.cron_expression
+  editingLegacySchedule.value = !parseScheduledTestInterval(plan.cron_expression)
   editForm.max_results = String(plan.max_results)
   editForm.enabled = plan.enabled
   editForm.auto_recover = plan.auto_recover
@@ -822,6 +805,17 @@ const startEdit = (plan: ScheduledTestPlan) => {
   editForm.quality_provider = plan.quality_provider === 'chanshui' ? 'chanshui' : 'codex_candy'
   editForm.codex_config = completeCodexConfig(plan.codex_config)
   editForm.quality_config = completeChanshuiConfig(plan.quality_config)
+}
+
+function scheduleLabel(schedule: string) {
+  const interval = parseScheduledTestInterval(schedule)
+  if (!interval) return schedule
+  return t(interval.unit === 'h' ? 'admin.scheduledTests.everyHours' : 'admin.scheduledTests.everyMinutes', { n: interval.amount })
+}
+
+function useFixedInterval() {
+  editForm.cron_expression = ''
+  editingLegacySchedule.value = false
 }
 
 const cancelEdit = () => {

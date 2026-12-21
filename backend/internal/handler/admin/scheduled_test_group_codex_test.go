@@ -64,7 +64,7 @@ func (s *groupCodexPlanRepoStub) CreateGroupCodexPlans(ctx context.Context, grou
 	require.Equal(s.t, []int64{201}, ids)
 	require.Equal(s.t, "gpt-6.3-astra", plan.ModelID)
 	require.True(s.t, plan.Enabled && plan.QualityCheckEnabled)
-	require.Equal(s.t, "*/30 * * * *", plan.CronExpression)
+	require.Equal(s.t, "@every 2h", plan.CronExpression)
 	require.NotNil(s.t, plan.NextRunAt)
 	return service.GroupCodexPlanCounts{Eligible: 1}, nil
 }
@@ -87,9 +87,9 @@ func TestScheduledGroupCodexPlansPreserveScopeAndFilterAccounts(t *testing.T) {
 		calls   int
 	}{
 		{`{"model_id":"gpt-6.3-astra","cron_expression":"invalid"}`, false, http.StatusBadRequest, 0},
-		{`{"model_id":"gpt-6.3-astra","cron_expression":"*/30 * * * *","preview":false}`, false, http.StatusBadRequest, 0},
-		{`{"model_id":"gpt-6.3-astra","cron_expression":"*/30 * * * *"}`, true, http.StatusOK, 1},
-		{`{"model_id":"gpt-6.3-astra","cron_expression":"*/30 * * * *","preview":false,"confirmation":"` + strings.Repeat("a", 64) + `"}`, false, http.StatusOK, 2},
+		{`{"model_id":"gpt-6.3-astra","cron_expression":"@every 2h","preview":false}`, false, http.StatusBadRequest, 0},
+		{`{"model_id":"gpt-6.3-astra","cron_expression":"@every 2h"}`, true, http.StatusOK, 1},
+		{`{"model_id":"gpt-6.3-astra","cron_expression":"@every 2h","preview":false,"confirmation":"` + strings.Repeat("a", 64) + `"}`, false, http.StatusOK, 2},
 	} {
 		repo.preview = tc.preview
 		req := httptest.NewRequest(http.MethodPost, "/groups/43/codex", strings.NewReader(tc.body))

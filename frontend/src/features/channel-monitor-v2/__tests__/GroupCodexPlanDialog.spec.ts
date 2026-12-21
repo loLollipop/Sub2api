@@ -49,7 +49,7 @@ describe('group quality plan setup', () => {
     expect(createGroupCodexPlans).toHaveBeenCalledTimes(1)
     expect(createGroupCodexPlans).toHaveBeenCalledWith(43, {
       model_id: 'gpt-6.3-astra',
-      cron_expression: '*/30 * * * *',
+      cron_expression: '@every 30m',
       codex_config: { mode: 'candy', effort: 'low', expected_model: '' },
       preview: true,
     })
@@ -68,15 +68,25 @@ describe('group quality plan setup', () => {
     await wrapper.get('select[aria-label="admin.scheduledTests.model"]').setValue('gpt-6.3-astra')
     await wrapper.get('form').trigger('submit')
     await flushPromises()
-    await wrapper.get('label select').setValue('daily')
-    await wrapper.get('input[type="time"]').setValue('09:35')
+    await wrapper.get('select[aria-label="admin.scheduledTests.intervalUnit"]').setValue('h')
+    await wrapper.get('input[type="number"]').setValue(2)
     expect(wrapper.find('[role="status"]').exists()).toBe(false)
     await wrapper.get('form').trigger('submit')
     await flushPromises()
     expect(createGroupCodexPlans).toHaveBeenLastCalledWith(43, expect.objectContaining({
-      cron_expression: '35 9 * * *',
+      cron_expression: '@every 2h',
       preview: true,
     }))
+  })
+
+  it('rejects a fractional interval before preview', async () => {
+    const wrapper = openDialog()
+    await flushPromises()
+    await wrapper.get('select[aria-label="admin.scheduledTests.model"]').setValue('gpt-6.3-astra')
+    await wrapper.get('input[type="number"]').setValue('1.5')
+    expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()
+    await wrapper.get('form').trigger('submit')
+    expect(createGroupCodexPlans).not.toHaveBeenCalled()
   })
 
   it('requires another preview after the confirmed scope changes on the server', async () => {

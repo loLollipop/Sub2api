@@ -6,7 +6,7 @@ package service
 const (
 	forkImportedVersion    = "2.5.26"
 	forkImportedCommit     = "c917f9c9983fdb2adc3c445123b7fe453ea2aefa"
-	originalReviewedCommit = "bbdd6de93857a7c3c1a678488f9a963ba4406896"
+	originalReviewedCommit = "eb78a3370021d777dba47b3c5774e8165c49eea3"
 )
 
 type updateSourceBaseline struct {
@@ -21,6 +21,6 @@ type updateSourceBaseline struct {
 func defaultUpdateSourceBaselines() []updateSourceBaseline {
 	return []updateSourceBaseline{
 		{repository: "kiss-kedaya/sub2api", branch: "main", commit: forkImportedCommit, releaseTag: "v" + forkImportedVersion, releaseCommit: forkImportedCommit},
-		{repository: "Wei-Shaw/sub2api", branch: "main", commit: originalReviewedCommit, releaseTag: "v0.2.30", releaseCommit: "bbdd6de93857a7c3c1a678488f9a963ba4406896"},
+		{repository: "Wei-Shaw/sub2api", branch: "main", commit: originalReviewedCommit, releaseTag: "v0.2.31", releaseCommit: "eb78a3370021d777dba47b3c5774e8165c49eea3"},
 	}
 }

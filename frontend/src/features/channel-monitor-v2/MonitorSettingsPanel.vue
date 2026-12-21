@@ -169,25 +169,30 @@
             <div
               v-for="group in groups"
               :key="group.id"
-              class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition hover:bg-gray-50 dark:hover:bg-dark-800/60"
+              class="flex min-w-0 items-center gap-2 rounded-xl px-3 py-2.5 text-sm transition hover:bg-gray-50 sm:gap-3 dark:hover:bg-dark-800/60"
             >
               <Toggle
                 :model-value="qualityEnabled(group.id)"
                 :disabled="qualityUpdating.has(group.id)"
                 @update:model-value="toggleQualityCheck(group.id)"
               />
-              <span class="min-w-0 flex-1 truncate font-medium text-gray-800 dark:text-gray-100">{{ group.name }}</span>
-              <span
-                v-if="qualityBadge(group.id)"
-                class="badge shrink-0"
-                :class="qualityBadgeClass(qualityStatuses[group.id]?.status)"
-              >
-                {{ qualityBadge(group.id) }}
-              </span>
-              <button type="button" class="btn btn-secondary shrink-0 px-2 py-1 text-xs" @click="batchGroup = group">
+              <div class="min-w-0 flex-1">
+                <div class="truncate font-medium text-gray-800 dark:text-gray-100" :title="group.name">{{ group.name }}</div>
+                <div class="flex min-h-5 items-center gap-1.5">
+                  <small class="shrink-0 text-xs text-gray-400">#{{ group.id }}</small>
+                  <span
+                    v-if="qualityBadge(group.id)"
+                    class="badge min-w-0"
+                    :class="qualityBadgeClass(qualityStatuses[group.id]?.status)"
+                    :title="qualityBadge(group.id) ?? undefined"
+                  >
+                    <span class="truncate">{{ qualityBadge(group.id) }}</span>
+                  </span>
+                </div>
+              </div>
+              <button type="button" class="btn btn-secondary shrink-0 whitespace-nowrap px-2 py-1 text-xs" @click="batchGroup = group">
                 {{ t('channelMonitorV2.settings.qualityBatch.open') }}
               </button>
-              <small class="shrink-0 text-xs text-gray-400">#{{ group.id }}</small>
             </div>
           </div>
           <p v-if="groups.length === 0" class="empty-state py-8 text-sm text-gray-400">{{ t('channelMonitorV2.settings.groupsEmpty') }}</p>

@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -213,6 +214,23 @@ func (s *ScheduledTestService) SaveResult(ctx context.Context, planID int64, max
 }
 
 func computeNextRun(cronExpr string, from time.Time) (time.Time, error) {
+	if interval, ok := strings.CutPrefix(cronExpr, "@every "); ok {
+		amount, unit := interval, time.Minute
+		switch {
+		case strings.HasSuffix(interval, "m"):
+			amount = strings.TrimSuffix(interval, "m")
+		case strings.HasSuffix(interval, "h"):
+			amount = strings.TrimSuffix(interval, "h")
+			unit = time.Hour
+		default:
+			return time.Time{}, fmt.Errorf("test interval requires a whole number of minutes or hours")
+		}
+		count, err := strconv.ParseUint(amount, 10, 64)
+		if err != nil || count == 0 || count > uint64((1<<63-1)/unit) {
+			return time.Time{}, fmt.Errorf("test interval is out of range")
+		}
+		return from.Add(time.Duration(count) * unit), nil
+	}
 	sched, err := scheduledTestCronParser.Parse(cronExpr)
 	if err != nil {
 		return time.Time{}, err

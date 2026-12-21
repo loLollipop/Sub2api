@@ -3,6 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MonitorQualityEvent } from '@/api/channelMonitorV2'
 import ChannelMonitorV3QualityHistory from '../ChannelMonitorV3QualityHistory.vue'
 import { getQualityArtwork, getQualityEvents } from '@/api/channelMonitorV2'
+import { ref } from 'vue'
+
+const stripWidth = ref(280)
+vi.mock('@vueuse/core', () => ({
+  useElementSize: () => ({ width: stripWidth }),
+}))
 
 vi.mock('vue-i18n', async () => {
   const actual = await vi.importActual<typeof import('vue-i18n')>('vue-i18n')
@@ -92,6 +98,7 @@ describe('ChannelMonitorV3QualityHistory', () => {
     wrapper.unmount()
   })
   beforeEach(() => {
+    stripWidth.value = 280
     vi.clearAllMocks()
   })
 
@@ -110,12 +117,38 @@ describe('ChannelMonitorV3QualityHistory', () => {
     const wrapper = mountHistory()
     await flushPromises()
     expect(mockedEvents).toHaveBeenCalledWith(43, 30)
-    expect(wrapper.get('.quality-history-strip').classes()).toContain('justify-start')
+    expect(wrapper.findAll('.quality-history-slot')).toHaveLength(28)
     const chips = wrapper.findAll('.quality-history-chip')
     expect(chips).toHaveLength(2)
     expect(chips.map(chip => chip.attributes('data-testid'))).toEqual(['quality-history-chip-1', 'quality-history-chip-2'])
     expect(chips[0].classes()).toContain('is-pass')
     expect(chips[1].classes()).toContain('is-degraded')
+  })
+
+  it('keeps the latest fitting checks and replaces the oldest when a new check arrives', async () => {
+    vi.useFakeTimers()
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+    const history = Array.from({ length: 30 }, (_, i) => event(i + 1, 'success'))
+    mockedEvents.mockResolvedValueOnce(history).mockResolvedValueOnce([event(31, 'degraded'), ...history.slice(1)])
+    const wrapper = mountHistory()
+    const chips = () => wrapper.findAll('.quality-history-chip')
+    try {
+      await flushPromises()
+      expect(chips()).toHaveLength(30)
+      stripWidth.value = 168
+      await wrapper.vm.$nextTick()
+      expect(chips()).toHaveLength(18)
+      expect(chips()[0].attributes('data-testid')).toBe('quality-history-chip-13')
+      await vi.advanceTimersByTimeAsync(60000)
+      expect(chips()).toHaveLength(18)
+      expect(chips()[0].attributes('data-testid')).toBe('quality-history-chip-14')
+      expect(chips().at(-1)?.attributes('data-testid')).toBe('quality-history-chip-31')
+      expect(chips().at(-1)?.classes()).toContain('is-degraded')
+    } finally {
+      wrapper.unmount()
+      visibility.mockRestore()
+      vi.useRealTimers()
+    }
   })
 
   it('shows the empty state when no completed checks exist', async () => {

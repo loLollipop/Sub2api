@@ -24,32 +24,7 @@
           />
           <p v-if="modelLoadFailed" class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('channelMonitorV2.settings.qualityBatch.modelLoadFailed') }}</p>
         </div>
-        <div class="grid gap-3 sm:grid-cols-2">
-          <label class="block">
-            <span class="input-label">{{ t('channelMonitorV2.settings.qualityBatch.frequency') }}</span>
-            <select v-model="frequency" class="input">
-              <option value="interval">{{ t('channelMonitorV2.settings.qualityBatch.interval') }}</option>
-              <option value="hourly">{{ t('channelMonitorV2.settings.qualityBatch.hourly') }}</option>
-              <option value="daily">{{ t('channelMonitorV2.settings.qualityBatch.daily') }}</option>
-            </select>
-          </label>
-          <label v-if="frequency === 'interval'" class="block">
-            <span class="input-label">{{ t('channelMonitorV2.settings.qualityBatch.intervalMinutes') }}</span>
-            <select v-model.number="intervalMinutes" class="input">
-              <option v-for="minutes in [5, 10, 15, 20, 30]" :key="minutes" :value="minutes">
-                {{ t('channelMonitorV2.settings.qualityBatch.minutes', { minutes }) }}
-              </option>
-            </select>
-          </label>
-          <label v-else-if="frequency === 'hourly'" class="block">
-            <span class="input-label">{{ t('channelMonitorV2.settings.qualityBatch.minuteOfHour') }}</span>
-            <input v-model.number="minuteOfHour" class="input" type="number" min="0" max="59" required />
-          </label>
-          <label v-else class="block">
-            <span class="input-label">{{ t('channelMonitorV2.settings.qualityBatch.runTime') }}</span>
-            <input v-model="runTime" class="input" type="time" required />
-          </label>
-        </div>
+        <ScheduledTestInterval v-model="schedule" />
         <CodexQualityConfig v-model="config" :expected-models="modelOptions" />
       </fieldset>
     </form>
@@ -76,6 +51,7 @@ import { useI18n } from 'vue-i18n'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import Select from '@/components/common/Select.vue'
 import CodexQualityConfig from '@/components/admin/account/CodexQualityConfig.vue'
+import ScheduledTestInterval from '@/components/admin/account/ScheduledTestInterval.vue'
 import { createGroupCodexPlans, type GroupCodexPlanCounts } from '@/api/admin/scheduledTests'
 import { getModelAllowlistCandidates } from '@/api/admin/groups'
 import { extractApiErrorMessage } from '@/utils/apiError'
@@ -91,20 +67,7 @@ const models = ref<string[]>([])
 const loadingModels = ref(true)
 const modelLoadFailed = ref(false)
 const modelOptions = computed(() => models.value.map(value => ({ value, label: value })))
-const frequency = ref<'interval' | 'hourly' | 'daily'>('interval')
-const intervalMinutes = ref(30)
-const minuteOfHour = ref<number | ''>(0)
-const runTime = ref('09:00')
-const schedule = computed(() => {
-  if (frequency.value === 'interval') return `*/${intervalMinutes.value} * * * *`
-  if (frequency.value === 'hourly') {
-    const minute = minuteOfHour.value
-    return typeof minute === 'number' && Number.isInteger(minute) && minute >= 0 && minute < 60 ? `${minute} * * * *` : ''
-  }
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(runTime.value)) return ''
-  const [hour, minute] = runTime.value.split(':').map(Number)
-  return `${minute} ${hour} * * *`
-})
+const schedule = ref('@every 30m')
 const config = ref<CodexConfig>({ mode: 'candy', effort: 'low', expected_model: '' })
 const counts = ref<GroupCodexPlanCounts | null>(null)
 const errorMessage = ref('')

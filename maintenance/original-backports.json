@@ -18,19 +18,21 @@
     "v0.2.27": "4f41f253f4422753ce7ba16f7ad7ab5d0bdf05e5",
     "v0.2.28": "aa5d53fe81509314f371d53e3b3aa6495ac88b00",
     "v0.2.29": "b0d97176144fddc6e860a011bb43e10397650165",
-    "v0.2.30": "bbdd6de93857a7c3c1a678488f9a963ba4406896"
+    "v0.2.30": "bbdd6de93857a7c3c1a678488f9a963ba4406896",
+    "v0.2.31": "eb78a3370021d777dba47b3c5774e8165c49eea3"
   },
-  "latest_reviewed_main_commit": "bbdd6de93857a7c3c1a678488f9a963ba4406896",
+  "latest_reviewed_main_commit": "eb78a3370021d777dba47b3c5774e8165c49eea3",
   "monitoring_policy": "official-releases-only; ignore draft, prerelease and unreleased branch commits",
-  "reviewed_release_tag": "v0.2.30",
-  "reviewed_release_commit": "bbdd6de93857a7c3c1a678488f9a963ba4406896",
+  "reviewed_release_tag": "v0.2.31",
+  "reviewed_release_commit": "eb78a3370021d777dba47b3c5774e8165c49eea3",
   "checkpoint_meaning": "Selectively reviewed/backported source history, not a complete merge of the upstream release.",
   "base_commit": "60afb8d325785f37f0a09df02b5b21ad9ddf2960",
   "selection_policy": "selective-behavior-backport-with-regression-tests",
   "cumulative_sync": {
     "status": "selective_sync_recorded_with_resolved_historical_deferrals_and_explicit_remaining_scope",
-    "source_head": "bbdd6de93857a7c3c1a678488f9a963ba4406896",
+    "source_head": "eb78a3370021d777dba47b3c5774e8165c49eea3",
     "implemented_with_local_regression": [
+      "v0.2.31 selective sync: context-aware Gemini/Antigravity OAuth retry waits, Antigravity Google AI Plus paid tier recognition, and idle connection cleanup on WebSearch client cache eviction.",
       "v0.2.30 selective sync: Eight backend groups: compact platform isolation, Vertex count_tokens, stable allOf order, server tool filtering, compact TTL, Gemini retry hints, CN-provider reset/overload and Chat refusal/filter terminals. See maintenance/notes/upstream-sync-20261218-dual.md and complete per-commit ledger; explicit deferrals remain.",
       "v0.2.29 selective sync: Go 1.27.5/x-net security update and actual-forwarded-model cooldown lookup; retain legacy cooldown keys. See maintenance/notes/upstream-sync-20261214-dual.md and complete per-commit ledger; explicit deferrals remain.",
       "v0.2.28 selective sync: Custom-key error/budget privacy, SSE panic/terminal usage, GLM three-tier effort and JSON-with-SSE-header passthrough correction. See maintenance/notes/upstream-sync-20261209-dual.md and complete per-commit ledger; deferrals remain.",
@@ -659,7 +661,7 @@
       "real_redis_integration": false
     }
   },
-  "latest_observed_release_commit": "bbdd6de93857a7c3c1a678488f9a963ba4406896",
+  "latest_observed_release_commit": "eb78a3370021d777dba47b3c5774e8165c49eea3",
   "dual_sync_20261202_v2423": {
     "baseline_head": "f4d94fae43089833c9f9617fc6b5ae763afa6468",
     "from_release": "v0.2.26",
@@ -725,5 +727,18 @@
       "b3cdc293f60f47ab3b1c658146c521ec72068c51"
     ],
     "scope": "Eight backend groups: compact platform isolation, Vertex count_tokens, stable allOf order, server tool filtering, compact TTL, Gemini retry hints, CN-provider reset/overload and Chat refusal/filter terminals."
+  },
+  "original_sync_20261221_v0231": {
+    "from_release": "v0.2.30",
+    "to_release": "v0.2.31",
+    "source_commit": "eb78a3370021d777dba47b3c5774e8165c49eea3",
+    "source_commits": 103,
+    "selected_source_commits": [
+      "5849542b00086c477051b06ff8f068a6fac54b75",
+      "ae1a087b79dad4ee40282ffe1bb73ced7b8e5c72",
+      "74505a3caa61e47fdda3e55b48520c74983407c8"
+    ],
+    "deferred": "Remaining source changes, including blue/green upgrades, Gemini protocol and billing changes, routing changes and the 8K image pricing migration.",
+    "personal_release": "v2.1.87"
   }
 }

@@ -83,7 +83,7 @@ func NewGroupCodexPlan(model, schedule string, config codexcandy.Config) (*Sched
 	return plan, nil
 }
 
-func (s *ScheduledTestService) CreateGroupCodexPlans(ctx context.Context, groupID int64, accounts []Account, plan *ScheduledTestPlan, confirmation string) (GroupCodexPlanCounts, error) {
+func (s *ScheduledTestService) CreateGroupCodexPlans(ctx context.Context, groupID int64, accounts []Account, plan *ScheduledTestPlan, updateExisting bool, confirmation string) (GroupCodexPlanCounts, error) {
 	ids := make([]int64, 0, len(accounts))
 	seen := make(map[int64]struct{}, len(accounts))
 	unsupported := 0
@@ -93,15 +93,19 @@ func (s *ScheduledTestService) CreateGroupCodexPlans(ctx context.Context, groupI
 			continue
 		}
 		seen[account.ID] = struct{}{}
-		if account.Status != StatusActive || account.IsSyntheticUITest() ||
+		if account.IsSyntheticUITest() {
+			unsupported++
+			continue
+		}
+		if !updateExisting && (account.Status != StatusActive ||
 			!supportsCodexQualityProtocol(account) || !account.IsModelSupported(plan.ModelID) ||
-			(!account.IsOAuth() && account.Type != AccountTypeAPIKey && !account.IsCredentialShadow()) {
+			(!account.IsOAuth() && account.Type != AccountTypeAPIKey && !account.IsCredentialShadow())) {
 			unsupported++
 			continue
 		}
 		ids = append(ids, account.ID)
 	}
-	counts, err := s.planRepo.CreateGroupCodexPlans(ctx, groupID, ids, plan, confirmation)
+	counts, err := s.planRepo.CreateGroupCodexPlans(ctx, groupID, ids, plan, updateExisting, confirmation)
 	counts.Unsupported = unsupported
 	return counts, err
 }

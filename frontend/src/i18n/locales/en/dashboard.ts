@@ -630,7 +630,7 @@ export default {
     qualityTooltip: '{time} · {checked} checked · {degraded} degraded',
     qualityTooltipNoData: '{time} · no data',
     qualityNoData: 'No degradation data yet',
-    qualityHistoryTitle: 'PAST CHECKS · {n}',
+    qualityHistoryTitle: 'MODEL QUALITY CHECKS · {n}',
     qualityHistoryDegradedCount: '{n} degraded',
     qualityHistoryPass: 'Pass',
     qualityHistoryDegraded: 'Degraded',

@@ -89,6 +89,37 @@ describe('group quality plan setup', () => {
     expect(createGroupCodexPlans).not.toHaveBeenCalled()
   })
 
+  it('offers an in-place interval update when all matching plans already exist', async () => {
+    createGroupCodexPlans
+      .mockResolvedValueOnce({ eligible: 127, existing: 127, created: 0, unsupported: 1, confirmation: 'create-scope' })
+      .mockResolvedValueOnce({ eligible: 128, existing: 127, updatable: 127, created: 0, unsupported: 0, confirmation: 'update-scope' })
+      .mockResolvedValueOnce({ eligible: 128, existing: 127, updated: 127, created: 0, unsupported: 0 })
+    const wrapper = openDialog()
+    await flushPromises()
+    await wrapper.get('select[aria-label="admin.scheduledTests.model"]').setValue('gpt-6.3-astra')
+    await wrapper.get('select[aria-label="admin.scheduledTests.intervalUnit"]').setValue('h')
+    await wrapper.get('input[type="number"]').setValue(2)
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()
+
+    await wrapper.get('button.me-auto').trigger('click')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.get('[role="status"]').text()).toContain('qualityBatch.updatePreview')
+    expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeUndefined()
+    expect(createGroupCodexPlans).toHaveBeenLastCalledWith(43, {
+      model_id: 'gpt-6.3-astra', cron_expression: '@every 2h', update_existing: true, preview: true,
+    })
+
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(createGroupCodexPlans).toHaveBeenLastCalledWith(43, {
+      model_id: 'gpt-6.3-astra', cron_expression: '@every 2h', update_existing: true, preview: false, confirmation: 'update-scope',
+    })
+    expect(wrapper.get('[role="status"]').text()).toContain('qualityBatch.updateResult')
+  })
+
   it('requires another preview after the confirmed scope changes on the server', async () => {
     createGroupCodexPlans
       .mockResolvedValueOnce({ eligible: 1, existing: 0, created: 0, unsupported: 0, confirmation: 'old-scope' })

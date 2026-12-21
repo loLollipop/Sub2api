@@ -1,7 +1,7 @@
 <template>
   <div>
     <label :for="id" class="input-label">{{ t('admin.scheduledTests.testInterval') }}</label>
-    <div class="flex gap-2">
+    <div class="flex gap-2.5">
       <input
         :id="id"
         v-model.number="amount"
@@ -12,14 +12,13 @@
         required
         class="input min-w-0 flex-1"
       />
-      <select
+      <Select
         v-model="unit"
         :aria-label="t('admin.scheduledTests.intervalUnit')"
-        class="input w-auto shrink-0"
-      >
-        <option value="m">{{ t('admin.scheduledTests.intervalMinutes') }}</option>
-        <option value="h">{{ t('admin.scheduledTests.intervalHours') }}</option>
-      </select>
+        :options="units"
+        :disabled="disabled"
+        class="w-28 shrink-0 sm:w-32"
+      />
     </div>
     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('admin.scheduledTests.intervalHelp') }}</p>
   </div>
@@ -28,14 +27,20 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Select from '@/components/common/Select.vue'
 import { parseScheduledTestInterval } from '@/utils/scheduledTestInterval'
 
 const schedule = defineModel<string>({ required: true })
+defineProps<{ disabled?: boolean }>()
 const { t } = useI18n()
 const id = useId()
 const initial = parseScheduledTestInterval(schedule.value)
 const amount = ref<number | ''>(initial?.amount ?? '')
 const unit = ref<'m' | 'h'>(initial?.unit ?? 'm')
+const units = computed(() => [
+  { value: 'm', label: t('admin.scheduledTests.intervalMinutes') },
+  { value: 'h', label: t('admin.scheduledTests.intervalHours') },
+])
 // Match the maximum number of whole units representable by Go time.Duration.
 const maxAmount = computed(() => unit.value === 'h' ? 2562047 : 153722867)
 

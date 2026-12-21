@@ -171,7 +171,7 @@
             ref="rankingRef"
             :start-date="startDate"
             :end-date="endDate"
-            :filters="breakdownFilters"
+            :filters="rankingFilters"
             :model="filters.model"
             @select-user="handleRankingSelectUser"
           />
@@ -270,6 +270,11 @@ const breakdownFilters = computed(() => {
   if (filters.value.billing_type != null) f.billing_type = filters.value.billing_type
   return f
 })
+
+const rankingFilters = computed(() => ({
+  ...breakdownFilters.value,
+  request_id: filters.value.request_id?.trim() || undefined,
+}))
 
 const modelNameOptions = computed(() =>
   Array.from(new Set(requestedModelStats.value.map((m) => m.model).filter(Boolean))).sort()

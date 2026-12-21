@@ -100,3 +100,26 @@ func TestGetUserBreakdownStatsFiltersNativeCompactionV2(t *testing.T) {
 	require.Empty(t, rows)
 	require.NoError(t, mock.ExpectationsWereMet())
 }
+
+func TestGetUserBreakdownStatsSearchesBothRequestIDsBeforeRanking(t *testing.T) {
+	db, mock := newSQLMock(t)
+	repo := &usageLogRepository{sql: db}
+	start := time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC)
+	end := start.Add(24 * time.Hour)
+
+	mock.ExpectQuery(regexp.QuoteMeta("AND ul.user_id = $3 AND (ul.request_id ILIKE $4 OR ul.upstream_request_id ILIKE $4) GROUP BY ul.user_id, u.email ORDER BY actual_cost DESC LIMIT 20")).
+		WithArgs(start, end, int64(7), "%req-123%").
+		WillReturnRows(sqlmock.NewRows([]string{
+			"user_id", "email", "requests", "input_tokens", "output_tokens",
+			"cache_tokens", "total_tokens", "cost", "actual_cost", "account_cost",
+		}))
+
+	_, err := repo.GetUserBreakdownStats(context.Background(), start, end, usagestats.UserBreakdownDimension{
+		UserID:    7,
+		RequestID: "req-123",
+		SortBy:    "actual_cost",
+	}, 20)
+
+	require.NoError(t, err)
+	require.NoError(t, mock.ExpectationsWereMet())
+}

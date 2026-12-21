@@ -582,9 +582,10 @@ const handleSubmit = async () => {
 
   submitting.value = true
   try {
+    const profile = showEditModal.value ? editingProfile.value : null
     const data = {
       name: form.name.trim(),
-      description: form.description?.trim() || null,
+      description: form.description?.trim() || (profile ? '' : null),
       enable_grease: form.enable_grease,
       cipher_suites: parseNumericArray(fieldInputs.cipher_suites),
       curves: parseNumericArray(fieldInputs.curves),
@@ -597,8 +598,8 @@ const handleSubmit = async () => {
       extensions: parseNumericArray(fieldInputs.extensions)
     }
 
-    if (showEditModal.value && editingProfile.value) {
-      await adminAPI.tlsFingerprintProfiles.update(editingProfile.value.id, data)
+    if (profile) {
+      await adminAPI.tlsFingerprintProfiles.update(profile.id, data)
       appStore.showSuccess(t('admin.tlsFingerprintProfiles.updateSuccess'))
     } else {
       await adminAPI.tlsFingerprintProfiles.create(data)

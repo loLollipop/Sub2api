@@ -3,6 +3,7 @@ package admin
 import (
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/Wei-Shaw/sub2api/internal/codexcandy"
 
@@ -63,6 +64,70 @@ type updateScheduledTestPlanRequest struct {
 	QualityProvider     *string                 `json:"quality_provider"`
 	QualityConfig       *service.ChanshuiConfig `json:"quality_config"`
 	CodexConfig         *codexcandy.Config      `json:"codex_config"`
+}
+
+type createGroupCodexPlansRequest struct {
+	ModelID        string            `json:"model_id" binding:"required"`
+	CronExpression string            `json:"cron_expression" binding:"required"`
+	CodexConfig    codexcandy.Config `json:"codex_config"`
+	Preview        *bool             `json:"preview"`
+	Confirmation   string            `json:"confirmation"`
+}
+
+// CreateGroupCodexPlans POST /admin/scheduled-test-plans/groups/:id/codex
+func (h *ScheduledTestHandler) CreateGroupCodexPlans(c *gin.Context) {
+	subject, ok := middleware.GetAuthSubjectFromContext(c)
+	if !ok || subject.UserID <= 0 || h.adminSvc == nil {
+		response.Forbidden(c, "administrator account access required")
+		return
+	}
+	groupID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil || groupID <= 0 {
+		response.BadRequest(c, "invalid group id")
+		return
+	}
+	var req createGroupCodexPlansRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, err.Error())
+		return
+	}
+	confirmation := ""
+	if req.Preview != nil && !*req.Preview {
+		confirmation = strings.TrimSpace(req.Confirmation)
+		if len(confirmation) != 64 {
+			response.BadRequest(c, "preview the group plan scope before creating plans")
+			return
+		}
+	}
+	plan, err := service.NewGroupCodexPlan(req.ModelID, req.CronExpression, req.CodexConfig)
+	if err != nil {
+		response.BadRequest(c, err.Error())
+		return
+	}
+	ctx := service.EnsureAccountOwnerScope(c.Request.Context(), subject.UserID)
+	if _, err := h.adminSvc.GetGroup(ctx, groupID); err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	const pageSize = 200
+	var accounts []service.Account
+	for page := 1; ; page++ {
+		items, total, err := h.adminSvc.ListAccounts(ctx, page, pageSize, "", "", "", "", groupID, "", "id", "asc")
+		if err != nil {
+			response.ErrorFrom(c, err)
+			return
+		}
+		accounts = append(accounts, items...)
+		if len(items) < pageSize || int64(page*pageSize) >= total {
+			break
+		}
+	}
+	counts, err := h.scheduledTestSvc.CreateGroupCodexPlans(ctx, groupID, accounts, plan, confirmation)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, counts)
 }
 
 // ListByAccount GET /admin/accounts/:id/scheduled-test-plans

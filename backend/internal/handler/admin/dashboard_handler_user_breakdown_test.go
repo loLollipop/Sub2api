@@ -76,6 +76,30 @@ func TestGetUserBreakdown_SortBy(t *testing.T) {
 	require.Equal(t, "total_tokens", repo.capturedDim.SortBy)
 }
 
+func TestGetUserBreakdown_RequestIDFilter(t *testing.T) {
+	for _, tc := range []struct {
+		query  string
+		want   string
+		status int
+	}{
+		{query: "%3Dupstream-123", want: "=upstream-123", status: http.StatusOK},
+		{query: "upstream-123", want: "upstream-123", status: http.StatusOK},
+		{query: "ab", status: http.StatusBadRequest},
+	} {
+		t.Run(tc.query, func(t *testing.T) {
+			repo := &userBreakdownRepoCapture{}
+			router := newUserBreakdownRouter(repo)
+			req := httptest.NewRequest(http.MethodGet,
+				"/admin/dashboard/user-breakdown?start_date=2026-03-01&end_date=2026-03-16&request_id="+tc.query, nil)
+			w := httptest.NewRecorder()
+			router.ServeHTTP(w, req)
+
+			require.Equal(t, tc.status, w.Code)
+			require.Equal(t, tc.want, repo.capturedDim.RequestID)
+		})
+	}
+}
+
 func TestGetUserBreakdown_ModelFilter(t *testing.T) {
 	repo := &userBreakdownRepoCapture{}
 	router := newUserBreakdownRouter(repo)

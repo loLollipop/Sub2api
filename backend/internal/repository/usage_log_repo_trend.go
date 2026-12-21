@@ -734,6 +734,10 @@ func (r *usageLogRepository) GetUserBreakdownStats(ctx context.Context, startTim
 		query += fmt.Sprintf(" AND ul.account_id = $%d", len(args)+1)
 		args = append(args, dim.AccountID)
 	}
+	requestIDConditions, args := appendRequestIDSearchCondition(nil, args, dim.RequestID, "ul.request_id", "ul.upstream_request_id")
+	if len(requestIDConditions) > 0 {
+		query += " AND " + strings.Join(requestIDConditions, " AND ")
+	}
 	if dim.RequestType != nil {
 		condition, conditionArgs := buildRequestTypeFilterConditionWithAlias(len(args)+1, *dim.RequestType, "ul")
 		query += " AND " + condition

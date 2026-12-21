@@ -640,7 +640,9 @@ export default {
       failedToLoadUser: 'Failed to load user info',
       userDeletedBadge: 'Deleted',
       tokenRanking: {
-        subtitle: 'Per-user token usage for the current filters and time range',
+        sortBy: 'Sort by',
+        totalTokensHint: 'Total tokens = input + output + cache (writes and reads)',
+        loadFailed: 'Failed to load user rankings',
         rowHint: "Click to view this user's usage details",
         userCount: '{count} users',
         columns: {
@@ -650,7 +652,7 @@ export default {
           outputTokens: 'Output Tokens',
           cacheTokens: 'Cache Tokens',
           totalTokens: 'Total Tokens',
-          cost: 'Cost'
+          cost: 'Actual Cost'
         }
       },
       cleanup: {

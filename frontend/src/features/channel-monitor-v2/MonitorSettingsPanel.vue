@@ -184,6 +184,9 @@
               >
                 {{ qualityBadge(group.id) }}
               </span>
+              <button type="button" class="btn btn-secondary shrink-0 px-2 py-1 text-xs" @click="batchGroup = group">
+                {{ t('channelMonitorV2.settings.qualityBatch.open') }}
+              </button>
               <small class="shrink-0 text-xs text-gray-400">#{{ group.id }}</small>
             </div>
           </div>
@@ -291,6 +294,12 @@
         </div>
       </div>
     </template>
+    <GroupCodexPlanDialog
+      v-if="batchGroup"
+      :group-id="batchGroup.id"
+      :group-name="batchGroup.name"
+      @close="batchGroup = null"
+    />
   </section>
 </template>
 
@@ -299,6 +308,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Toggle from '@/components/common/Toggle.vue'
 import Icon from '@/components/icons/Icon.vue'
+import GroupCodexPlanDialog from './GroupCodexPlanDialog.vue'
 import { useAppStore } from '@/stores/app'
 import { extractApiErrorMessage } from '@/utils/apiError'
 import { getChannelMonitorMode, isChannelMonitorV2Mode } from '@/utils/featureFlags'
@@ -321,6 +331,7 @@ const original = ref('')
 const groups = ref<AdminGroup[]>([])
 const qualityStatuses = ref<Record<string, GroupQualityCheckStatus>>({})
 const qualityUpdating = ref(new Set<number>())
+const batchGroup = ref<AdminGroup | null>(null)
 
 const dirty = computed(() => (draft.value ? JSON.stringify(draft.value) !== original.value : false))
 const namedModelCount = computed(
@@ -397,13 +408,14 @@ function qualityEnabled(groupId: number): boolean {
 
 function qualityBadge(groupId: number): string | null {
   const status = qualityStatuses.value[groupId]
-  if (!status?.enabled || status.status === 'unknown') return null
+  if (!status?.enabled) return null
   const key = `channelMonitorV2.settings.qualityStatus.${status.status}`
   return te(key) ? t(key) : status.status
 }
 
 function qualityBadgeClass(status?: GroupQualityCheckStatus['status']): string {
-  return status === 'suspect' ? 'badge-warning' : 'badge-success'
+  if (status === 'suspect') return 'badge-warning'
+  return status === 'healthy' ? 'badge-success' : 'badge-gray'
 }
 
 async function toggleQualityCheck(groupId: number) {

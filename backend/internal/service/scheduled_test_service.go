@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
+	"github.com/Wei-Shaw/sub2api/internal/codexcandy"
 	"github.com/robfig/cron/v3"
 )
 
@@ -36,20 +38,71 @@ func NewScheduledTestService(
 
 // CreatePlan validates the cron expression, computes next_run_at, and persists the plan.
 func (s *ScheduledTestService) CreatePlan(ctx context.Context, plan *ScheduledTestPlan) (*ScheduledTestPlan, error) {
-	if err := normalizeScheduledTestPlan(plan); err != nil {
+	if err := prepareScheduledTestPlan(plan); err != nil {
 		return nil, err
+	}
+	return s.planRepo.Create(ctx, plan)
+}
+
+func prepareScheduledTestPlan(plan *ScheduledTestPlan) error {
+	if err := normalizeScheduledTestPlan(plan); err != nil {
+		return err
 	}
 	nextRun, err := computeNextRun(plan.CronExpression, time.Now())
 	if err != nil {
-		return nil, fmt.Errorf("invalid cron expression: %w", err)
+		return fmt.Errorf("invalid cron expression: %w", err)
 	}
 	plan.NextRunAt = &nextRun
-
 	if plan.MaxResults <= 0 {
 		plan.MaxResults = 50
 	}
+	return nil
+}
 
-	return s.planRepo.Create(ctx, plan)
+func NewGroupCodexPlan(model, schedule string, config codexcandy.Config) (*ScheduledTestPlan, error) {
+	model = strings.TrimSpace(model)
+	schedule = strings.TrimSpace(schedule)
+	if schedule == "" || len(schedule) > 100 {
+		return nil, fmt.Errorf("a cron expression of at most 100 characters is required")
+	}
+	if utf8.RuneCountInString(model) > 100 {
+		return nil, fmt.Errorf("quality test model must be at most 100 characters")
+	}
+	plan := &ScheduledTestPlan{
+		ModelID:             model,
+		CronExpression:      schedule,
+		Enabled:             true,
+		QualityCheckEnabled: true,
+		QualityProvider:     codexcandy.Provider,
+		CodexConfig:         config,
+	}
+	if err := prepareScheduledTestPlan(plan); err != nil {
+		return nil, err
+	}
+	return plan, nil
+}
+
+func (s *ScheduledTestService) CreateGroupCodexPlans(ctx context.Context, groupID int64, accounts []Account, plan *ScheduledTestPlan, confirmation string) (GroupCodexPlanCounts, error) {
+	ids := make([]int64, 0, len(accounts))
+	seen := make(map[int64]struct{}, len(accounts))
+	unsupported := 0
+	for i := range accounts {
+		account := &accounts[i]
+		if _, duplicate := seen[account.ID]; duplicate {
+			continue
+		}
+		seen[account.ID] = struct{}{}
+		if account.Status != StatusActive || account.IsSyntheticUITest() ||
+			!supportsCodexQualityProtocol(account) || !account.IsModelSupported(plan.ModelID) ||
+			(!account.IsOAuth() && account.Type != AccountTypeAPIKey && !account.IsCredentialShadow()) {
+			unsupported++
+			continue
+		}
+		ids = append(ids, account.ID)
+	}
+	counts, err := s.planRepo.CreateGroupCodexPlans(ctx, groupID, ids, plan, confirmation)
+	counts.Unsupported = unsupported
+	return counts, err
 }
 
 // GetPlan retrieves a plan by ID.

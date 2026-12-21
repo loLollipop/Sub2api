@@ -637,7 +637,9 @@ export default {
       failedToLoadUser: '加载用户信息失败',
       userDeletedBadge: '已删除',
       tokenRanking: {
-        subtitle: '按当前筛选与时间范围统计每个用户的 Token 用量',
+        sortBy: '排序依据',
+        totalTokensHint: '总 Token = 输入 + 输出 + 缓存（创建和读取）',
+        loadFailed: '加载用户排行失败',
         rowHint: '点击查看该用户的用量明细',
         userCount: '共 {count} 位用户',
         columns: {
@@ -647,7 +649,7 @@ export default {
           outputTokens: '输出 Token',
           cacheTokens: '缓存 Token',
           totalTokens: '总 Token',
-          cost: '费用'
+          cost: '实际扣费'
         }
       },
       cleanup: {

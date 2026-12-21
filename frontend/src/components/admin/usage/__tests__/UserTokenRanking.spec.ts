@@ -72,10 +72,42 @@ describe('UserTokenRanking', () => {
     await flushPromises()
     expect(getUserBreakdown).toHaveBeenCalledTimes(1)
 
-    await wrapper.setProps({ filters: { user_id: 9 } })
+    await wrapper.setProps({ filters: { user_id: 9, request_id: '=upstream-123' } })
     await flushPromises()
 
     expect(getUserBreakdown).toHaveBeenCalledTimes(2)
-    expect(getUserBreakdown).toHaveBeenLastCalledWith(expect.objectContaining({ user_id: 9 }))
+    expect(getUserBreakdown).toHaveBeenLastCalledWith(expect.objectContaining({
+      user_id: 9,
+      request_id: '=upstream-123',
+    }))
+  })
+
+  it('ranks by the chosen metric when token usage and actual cost differ', async () => {
+    const highTokens = { ...item(1, 196_000_000), actual_cost: 0.8631 }
+    const highCost = { ...item(2, 191_900_000), actual_cost: 17.8047 }
+    getUserBreakdown.mockImplementation(({ sort_by }) => Promise.resolve({
+      users: sort_by === 'actual_cost' ? [highCost, highTokens] : [highTokens, highCost],
+    }))
+    const wrapper = mountRanking()
+    await flushPromises()
+
+    expect(wrapper.get('tbody tr').text()).toContain(highTokens.email)
+    expect(wrapper.get('th[aria-sort="descending"]').text()).toContain('columns.totalTokens')
+
+    const costHeader = wrapper.findAll('th button').find(button => button.text().endsWith('columns.cost'))!
+    await costHeader.trigger('click')
+    await flushPromises()
+
+    expect(getUserBreakdown).toHaveBeenLastCalledWith(expect.objectContaining({ sort_by: 'actual_cost', limit: 50 }))
+    expect(wrapper.get('tbody tr').text()).toContain(highCost.email)
+    expect(wrapper.get('th[aria-sort="descending"]').text()).toContain('columns.cost')
+  })
+
+  it('shows a request validation error instead of an empty ranking', async () => {
+    getUserBreakdown.mockRejectedValueOnce({ message: 'Request ID must not be empty' })
+    const wrapper = mountRanking({ filters: { request_id: '=' } })
+    await flushPromises()
+
+    expect(wrapper.get('[role="alert"]').text()).toBe('Request ID must not be empty')
   })
 })

@@ -197,6 +197,7 @@ type UserBreakdownDimension struct {
 	UserID             int64  // filter by user_id (>0 to enable)
 	APIKeyID           int64  // filter by api_key_id (>0 to enable)
 	AccountID          int64  // filter by account_id (>0 to enable)
+	RequestID          string // filter by request_id or upstream_request_id
 	RequestType        *int16 // filter by request_type (non-nil to enable)
 	Stream             *bool  // filter by stream flag (non-nil to enable)
 	NativeCompactionV2 *bool  // filter by native compaction v2 flag (non-nil to enable)

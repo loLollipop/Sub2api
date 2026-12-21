@@ -678,6 +678,11 @@ func (h *DashboardHandler) GetUserBreakdown(c *gin.Context) {
 	startTime, endTime := parseTimeRange(c)
 
 	dim := usagestats.UserBreakdownDimension{}
+	dim.RequestID = strings.TrimSpace(c.Query("request_id"))
+	if err := usagestats.ValidateRequestIDSearch(dim.RequestID, &startTime, &endTime); err != nil {
+		response.BadRequest(c, err.Error())
+		return
+	}
 	if v := c.Query("group_id"); v != "" {
 		if id, err := strconv.ParseInt(v, 10, 64); err == nil {
 			dim.GroupID = id

@@ -3,6 +3,7 @@
 FRONTEND_CRITICAL_VITEST := \
 	src/components/admin/account/__tests__/ScheduledTestsPanel.spec.ts \
 	src/components/admin/account/__tests__/ScheduledTestsPanel.results.spec.ts \
+	src/features/channel-monitor-v2/__tests__/GroupCodexPlanDialog.spec.ts \
 	src/components/admin/__tests__/ModalLoads.spec.ts \
 	src/views/admin/__tests__/groupModelAllowlist.spec.ts \
 	src/views/admin/__tests__/GroupsView.grokRefusal.spec.ts \
@@ -18,6 +19,7 @@ FRONTEND_CRITICAL_VITEST := \
 	src/components/admin/account/__tests__/AccountModelTestPanel.spec.ts \
 	src/components/admin/account/__tests__/AccountModelTestPanel.focus.spec.ts \
 	src/components/admin/__tests__/ErrorPassthroughRulesModal.toggle.spec.ts \
+	src/components/admin/__tests__/AdminDescriptionEditing.spec.ts \
 	src/components/admin/group/__tests__/GroupRateMultipliersModal.requests.spec.ts \
 	src/components/admin/user/__tests__/UserAllowedGroupsModal.rates.spec.ts \
 	src/components/common/__tests__/PlatformIcon.spec.ts \
@@ -27,6 +29,7 @@ FRONTEND_CRITICAL_VITEST := \
 	src/components/admin/group/__tests__/GroupRPMOverridesModal.edit.spec.ts \
 	src/views/admin/ops/components/__tests__/OpsSettingsDialog.loading.spec.ts \
 	src/components/admin/usage/__tests__/UsageTable.spec.ts \
+	src/components/admin/usage/__tests__/UserTokenRanking.spec.ts \
 	src/components/keys/__tests__/UseKeyModal.spec.ts \
 	src/utils/__tests__/pricing.formatScaled.spec.ts \
 	src/i18n/__tests__/localeKeyCompleteness.spec.ts \

@@ -11,6 +11,7 @@
           <div class="landing-nav__links">
             <a href="#home" aria-current="page">{{ t('home.landing.home') }}</a>
             <router-link :to="dashboardPath">{{ t('home.dashboard') }}</router-link>
+            <router-link v-if="showChannelStatus" to="/monitor">{{ t('nav.channelStatus') }}</router-link>
             <router-link v-if="modelPlazaEnabled" to="/model-plaza">{{ t('nav.modelPlaza') }}</router-link>
             <router-link v-if="leaderboardEnabled" to="/leaderboard">{{ t('leaderboard.title') }}</router-link>
             <a href="#integration">{{ t('home.landing.integration') }}</a>
@@ -112,6 +113,7 @@ const props = defineProps<{
   isDark: boolean
   isAuthenticated: boolean
   dashboardPath: string
+  showChannelStatus: boolean
 }>()
 defineEmits<{ toggleTheme: [] }>()
 const { t } = useI18n()

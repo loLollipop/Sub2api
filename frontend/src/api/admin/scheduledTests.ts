@@ -7,9 +7,34 @@ import { apiClient } from '../client'
 import type {
   ScheduledTestPlan,
   ScheduledTestResult,
+  CodexQualityConfig,
   CreateScheduledTestPlanRequest,
   UpdateScheduledTestPlanRequest
 } from '@/types'
+
+export interface GroupCodexPlansRequest {
+  model_id: string
+  cron_expression: string
+  codex_config: CodexQualityConfig
+  preview: boolean
+  confirmation?: string
+}
+
+export interface GroupCodexPlanCounts {
+  eligible: number
+  existing: number
+  created: number
+  unsupported: number
+  confirmation?: string
+}
+
+export async function createGroupCodexPlans(groupId: number, request: GroupCodexPlansRequest): Promise<GroupCodexPlanCounts> {
+  const { data } = await apiClient.post<GroupCodexPlanCounts>(
+    `/admin/scheduled-test-plans/groups/${groupId}/codex`,
+    request
+  )
+  return data
+}
 
 /**
  * List all scheduled test plans for an account
@@ -77,6 +102,7 @@ export async function listResults(planId: number, limit?: number, afterId?: numb
 export const scheduledTestsAPI = {
   listByAccount,
   create,
+  createGroupCodexPlans,
   update,
   delete: deletePlan,
   listResults

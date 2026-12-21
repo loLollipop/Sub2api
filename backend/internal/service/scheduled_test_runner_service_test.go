@@ -14,6 +14,7 @@ import (
 )
 
 type scheduledTestPlanRepoStub struct {
+	ScheduledTestPlanRepository
 	listDueCalls atomic.Int32
 	plans        []*ScheduledTestPlan
 	updateCalls  int

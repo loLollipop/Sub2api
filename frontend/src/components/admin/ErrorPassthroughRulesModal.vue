@@ -592,6 +592,7 @@ const handleSubmit = async () => {
 
   submitting.value = true
   try {
+    const rule = showEditModal.value ? editingRule.value : null
     const data = {
       name: form.name.trim(),
       enabled: form.enabled,
@@ -605,11 +606,11 @@ const handleSubmit = async () => {
       passthrough_body: form.passthrough_body,
       custom_message: form.passthrough_body ? null : form.custom_message,
       skip_monitoring: form.skip_monitoring,
-      description: form.description?.trim() || null
+      description: form.description?.trim() || (rule ? '' : null)
     }
 
-    if (showEditModal.value && editingRule.value) {
-      await adminAPI.errorPassthrough.update(editingRule.value.id, data)
+    if (rule) {
+      await adminAPI.errorPassthrough.update(rule.id, data)
       appStore.showSuccess(t('admin.errorPassthrough.ruleUpdated'))
     } else {
       await adminAPI.errorPassthrough.create(data)

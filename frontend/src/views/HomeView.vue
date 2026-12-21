@@ -22,7 +22,7 @@
     <GGBondBackdrop variant="home" />
     <header class="border-b border-gray-200 px-4 py-4 sm:px-6 dark:border-dark-800">
       <nav class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 sm:gap-4">
-        <div class="flex min-w-0 flex-1 items-center gap-3">
+        <div class="flex min-w-36 flex-1 items-center gap-3">
           <img
             :src="siteLogo || '/logo.svg'"
             alt="Logo"
@@ -30,7 +30,12 @@
           />
           <span class="brand-gradient min-w-0 truncate text-base font-semibold">{{ siteName }}</span>
         </div>
-        <div class="flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2">
+        <div class="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2">
+          <router-link
+            v-if="showChannelStatus"
+            to="/monitor"
+            class="inline-flex min-h-10 items-center px-2 text-sm text-gray-600 hover:text-primary-600 dark:text-gray-300"
+          >{{ t('nav.channelStatus') }}</router-link>
           <router-link v-if="leaderboardEnabled" to="/leaderboard" class="px-2 text-sm text-gray-600 hover:text-primary-600 dark:text-gray-300">{{ t('leaderboard.title') }}</router-link>
           <LocaleSwitcher />
           <a
@@ -99,6 +104,7 @@
     :is-dark="isDark"
     :is-authenticated="isAuthenticated"
     :dashboard-path="dashboardPath"
+    :show-channel-status="showChannelStatus"
     @toggle-theme="toggleTheme"
   />
 </template>
@@ -115,13 +121,16 @@ import LegalFooterLinks from '@/components/legal/LegalFooterLinks.vue'
 import GGBondBackdrop from '@/components/common/GGBondBackdrop.vue'
 import { sanitizeUrl } from '@/utils/url'
 import { sanitizeHtml } from '@/utils/sanitize'
-import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
+import { FeatureFlags, isChannelMonitorRouteEnabled, isFeatureFlagEnabled } from '@/utils/featureFlags'
 
 const { t } = useI18n()
 
 const authStore = useAuthStore()
 const appStore = useAppStore()
 const leaderboardEnabled = computed(() => isFeatureFlagEnabled(FeatureFlags.leaderboard))
+const showChannelStatus = computed(() =>
+  isChannelMonitorRouteEnabled() && (!appStore.backendModeEnabled || authStore.isAdmin)
+)
 
 // Site settings - directly from appStore (already initialized from injected config)
 const siteName = computed(() => appStore.cachedPublicSettings?.site_name || appStore.siteName || 'Sub2API')

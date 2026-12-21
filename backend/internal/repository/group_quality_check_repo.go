@@ -13,6 +13,10 @@ type groupQualityCheckRepository struct {
 	db *sql.DB
 }
 
+// A plain scheduled connectivity test also records "success". Only explicit
+// quality outcomes contribute to the group status or public history.
+const groupQualityVerdictStatuses = `('degraded', 'audit_pass', 'audit_fail')`
+
 func NewGroupQualityCheckRepository(db *sql.DB) service.GroupQualityCheckRepository {
 	return &groupQualityCheckRepository{db: db}
 }
@@ -65,6 +69,7 @@ func (r *groupQualityCheckRepository) ListRecentResults(ctx context.Context, gro
 		JOIN account_groups ag ON ag.account_id = p.account_id AND ag.group_id = $1
 		JOIN accounts a ON a.id = p.account_id
 		WHERE r.created_at >= $2
+		  AND r.status IN `+groupQualityVerdictStatuses+`
 		  AND a.deleted_at IS NULL
 		  AND a.status = 'active'
 		  AND (a.schedulable IS TRUE OR (jsonb_typeof(a.extra->'chanshui_quality_pauses')='object' AND a.extra->'chanshui_quality_pauses'<>'{}'::jsonb))
@@ -114,6 +119,7 @@ func (r *groupQualityCheckRepository) ListGroupBuckets(ctx context.Context, grou
 			JOIN account_groups ag ON ag.account_id = p.account_id
 			JOIN accounts a ON a.id = p.account_id
 			WHERE ag.group_id = ANY($1) AND r.created_at >= $2
+			  AND r.status IN `+groupQualityVerdictStatuses+`
 			  AND a.deleted_at IS NULL
 			  AND a.status = 'active'
 			  AND (a.schedulable IS TRUE OR (jsonb_typeof(a.extra->'chanshui_quality_pauses')='object' AND a.extra->'chanshui_quality_pauses'<>'{}'::jsonb))
@@ -125,7 +131,6 @@ func (r *groupQualityCheckRepository) ListGroupBuckets(ctx context.Context, grou
 		       COUNT(*) AS checked,
 		       COUNT(*) FILTER (WHERE status IN ('degraded', 'audit_fail')) AS degraded
 		FROM latest
-		WHERE status IN ('success', 'degraded', 'audit_pass', 'audit_fail')
 		GROUP BY group_id, bucket_start
 		ORDER BY group_id, bucket_start
 	`, pq.Array(groupIDs), since, bucketSeconds)
@@ -165,7 +170,7 @@ func (r *groupQualityCheckRepository) ListGroupEvents(ctx context.Context, group
 		JOIN scheduled_test_plans p ON p.id = r.plan_id
 		JOIN account_groups ag ON ag.account_id = p.account_id AND ag.group_id = $1
 		JOIN accounts a ON a.id = p.account_id
-		WHERE r.status IN ('success', 'degraded', 'audit_pass', 'audit_fail')
+		WHERE r.status IN `+groupQualityVerdictStatuses+`
 		  AND a.deleted_at IS NULL
 		  AND a.status = 'active'
 		  AND (a.schedulable IS TRUE OR (jsonb_typeof(a.extra->'chanshui_quality_pauses')='object' AND a.extra->'chanshui_quality_pauses'<>'{}'::jsonb))
@@ -207,7 +212,7 @@ func (r *groupQualityCheckRepository) GetGroupEventArtwork(ctx context.Context, 
 		JOIN scheduled_test_plans p ON p.id = r.plan_id
 		JOIN account_groups ag ON ag.account_id = p.account_id AND ag.group_id = $1
 		JOIN accounts a ON a.id = p.account_id
-		WHERE r.id = $2 AND r.status IN ('success', 'degraded')
+		WHERE r.id = $2 AND r.status = 'degraded'
 		  AND a.deleted_at IS NULL
 		  AND a.status = 'active'
 		  AND (a.schedulable IS TRUE OR (jsonb_typeof(a.extra->'chanshui_quality_pauses')='object' AND a.extra->'chanshui_quality_pauses'<>'{}'::jsonb))

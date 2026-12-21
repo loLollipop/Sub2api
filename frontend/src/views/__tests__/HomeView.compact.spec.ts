@@ -11,6 +11,7 @@ const { appStore, authStore } = vi.hoisted(() => ({
     docUrl: '',
     apiBaseUrl: '',
     publicSettingsLoaded: true,
+    backendModeEnabled: false,
     fetchPublicSettings: vi.fn(),
     showSuccess: vi.fn(),
     showError: vi.fn(),
@@ -78,7 +79,7 @@ function mountHome(settings: Record<string, unknown> = {}) {
 }
 
 function compactDestination(wrapper: ReturnType<typeof mountHome>) {
-  return wrapper.get('[data-testid="compact-home"]').findComponent(RouterLinkStub).props('to')
+  return wrapper.get('[data-testid="compact-home"] main').getComponent(RouterLinkStub).props('to')
 }
 
 describe('HomeView compact mode', () => {
@@ -105,11 +106,12 @@ describe('HomeView compact mode', () => {
   })
 
   it.each([false, true])('gates home browse links while preserving compact mode=%s', compact => {
-    const enabled = mountHome({ compact_home_enabled: compact, leaderboard_enabled: true, model_plaza_enabled: true })
+    const enabled = mountHome({ compact_home_enabled: compact, channel_monitor_enabled: true, leaderboard_enabled: true, model_plaza_enabled: true })
+    expect(enabled.findAllComponents(RouterLinkStub).some(link => link.props('to') === '/monitor')).toBe(true)
     expect(enabled.findAllComponents(RouterLinkStub).some(link => link.props('to') === '/leaderboard')).toBe(true)
     expect(enabled.findAllComponents(RouterLinkStub).some(link => link.props('to') === '/model-plaza')).toBe(!compact)
-    const disabled = mountHome({ compact_home_enabled: compact, leaderboard_enabled: false, model_plaza_enabled: false })
-    for (const path of ['/leaderboard', '/model-plaza']) {
+    const disabled = mountHome({ compact_home_enabled: compact, channel_monitor_enabled: false, leaderboard_enabled: false, model_plaza_enabled: false })
+    for (const path of ['/monitor', '/leaderboard', '/model-plaza']) {
       expect(disabled.findAllComponents(RouterLinkStub).some(link => link.props('to') === path)).toBe(false)
     }
   })
@@ -117,12 +119,24 @@ describe('HomeView compact mode', () => {
     authStore.isAuthenticated = false
     authStore.isAdmin = false
     authStore.user = null
+    appStore.backendModeEnabled = false
     authStore.checkAuth.mockClear()
     appStore.fetchPublicSettings.mockClear()
     copyToClipboard.mockClear()
     localStorage.clear()
     document.documentElement.classList.remove('dark')
     vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: false } as MediaQueryList)
+  })
+
+  it('shows the channel-status link only to admins in backend mode', () => {
+    appStore.backendModeEnabled = true
+    authStore.isAuthenticated = true
+    const userHome = mountHome({ channel_monitor_enabled: true })
+    expect(userHome.findAllComponents(RouterLinkStub).some(link => link.props('to') === '/monitor')).toBe(false)
+
+    authStore.isAdmin = true
+    const adminHome = mountHome({ channel_monitor_enabled: true })
+    expect(adminHome.findAllComponents(RouterLinkStub).some(link => link.props('to') === '/monitor')).toBe(true)
   })
 
   it('renders custom HTML ahead of compact mode', () => {

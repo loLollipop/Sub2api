@@ -18,7 +18,19 @@
       </label>
       <label v-if="modelValue.mode !== 'candy'" class="text-xs text-gray-600 dark:text-gray-400 sm:col-span-2">
         {{ t('admin.scheduledTests.codexExpectedModel') }}
-        <input class="input mt-1 w-full" :value="modelValue.expected_model" :placeholder="t('admin.scheduledTests.codexExpectedHint')" data-testid="codex-expected-model" @input="update('expected_model', ($event.target as HTMLInputElement).value)" />
+        <Select
+          v-if="expectedModels"
+          :model-value="modelValue.expected_model"
+          :options="expectedModels"
+          :placeholder="t('admin.scheduledTests.codexExpectedHint')"
+          :aria-label="t('admin.scheduledTests.codexExpectedModel')"
+          class="mt-1"
+          searchable
+          creatable
+          clearable
+          @update:model-value="update('expected_model', typeof $event === 'string' ? $event : '')"
+        />
+        <input v-else class="input mt-1 w-full" :value="modelValue.expected_model" :placeholder="t('admin.scheduledTests.codexExpectedHint')" data-testid="codex-expected-model" @input="update('expected_model', ($event.target as HTMLInputElement).value)" />
       </label>
     </div>
     <p class="text-xs leading-5 text-gray-600 dark:text-gray-400">{{ t('admin.scheduledTests.codexPrivacy') }}</p>
@@ -30,8 +42,9 @@
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import Select, { type SelectOption } from '@/components/common/Select.vue'
 import type { CodexQualityConfig } from '@/types'
-const props = defineProps<{ modelValue: CodexQualityConfig }>()
+const props = defineProps<{ modelValue: CodexQualityConfig; expectedModels?: SelectOption[] }>()
 const emit = defineEmits<{ (event: 'update:modelValue', value: CodexQualityConfig): void }>()
 const { t } = useI18n()
 function update<K extends keyof CodexQualityConfig>(key: K, value: CodexQualityConfig[K]) {

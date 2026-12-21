@@ -16,12 +16,12 @@
         <div class="min-w-0">
           <label class="input-label">{{ t('admin.usage.requestId') }}</label>
           <input
-            v-model="filters.request_id"
+            :value="filters.request_id ?? ''"
             type="text"
             class="input"
             :placeholder="t('usage.requestIdPlaceholder')"
-            @change="emitChange"
-            @keyup.enter="emitChange"
+            @change="applyRequestId"
+            @keyup.enter="applyRequestId"
           />
         </div>
         <!-- User Search -->
@@ -389,6 +389,13 @@ const upstreamModelMismatchOptions = ref<SelectOption[]>([
 ])
 
 const emitChange = () => emit('change')
+
+const applyRequestId = (event: Event) => {
+  const value = (event.target as HTMLInputElement).value
+  if (value === (filters.value.request_id ?? '')) return
+  filters.value.request_id = value
+  emitChange()
+}
 
 const clearPendingUserSearch = () => {
   if (userSearchTimeout) {

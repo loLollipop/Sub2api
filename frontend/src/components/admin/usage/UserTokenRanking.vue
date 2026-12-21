@@ -3,7 +3,16 @@
   <div>
     <!-- Toolbar -->
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-4 py-3 dark:border-dark-700/50 sm:px-6">
-      <p class="text-xs text-gray-400 dark:text-gray-500">{{ t('admin.usage.tokenRanking.subtitle') }}</p>
+      <div class="flex items-center gap-2">
+        <span class="text-xs text-gray-500 dark:text-gray-400">{{ t('admin.usage.tokenRanking.sortBy') }}</span>
+        <Select
+          v-model="sortBy"
+          class="w-36"
+          :options="sortOptions"
+          :aria-label="t('admin.usage.tokenRanking.sortBy')"
+          @change="load"
+        />
+      </div>
       <div class="flex items-center gap-3">
         <span v-if="!loading && items.length > 0" class="text-xs text-gray-400 dark:text-gray-500">
           {{ t('admin.usage.tokenRanking.userCount', { count: items.length }) }}
@@ -26,12 +35,20 @@
             <th
               v-for="col in sortableColumns"
               :key="col.key"
-              class="cursor-pointer select-none whitespace-nowrap px-4 py-3 text-right text-xs font-medium uppercase tracking-wider transition-colors hover:bg-gray-100 dark:hover:bg-dark-700"
+              scope="col"
+              :aria-sort="sortBy === col.key ? 'descending' : undefined"
+              class="whitespace-nowrap p-0 text-right text-xs font-medium uppercase tracking-wider"
               :class="sortBy === col.key ? 'text-primary-600 dark:text-primary-400' : 'text-gray-500 dark:text-dark-400'"
-              @click="setSort(col.key)"
             >
-              {{ t(col.label) }}
-              <span v-if="sortBy === col.key" aria-hidden="true">↓</span>
+              <button
+                type="button"
+                class="w-full px-4 py-3 text-right uppercase tracking-wider transition-colors hover:bg-gray-100 dark:hover:bg-dark-700"
+                :title="col.key === 'total_tokens' ? t('admin.usage.tokenRanking.totalTokensHint') : undefined"
+                @click="setSort(col.key)"
+              >
+                {{ t(col.label) }}
+                <span v-if="sortBy === col.key" aria-hidden="true">↓</span>
+              </button>
             </th>
           </tr>
         </thead>
@@ -39,6 +56,11 @@
           <tr v-if="loading">
             <td :colspan="sortableColumns.length + 2" class="py-12 text-center">
               <LoadingSpinner />
+            </td>
+          </tr>
+          <tr v-else-if="loadError">
+            <td :colspan="sortableColumns.length + 2" class="px-4 py-12 text-center text-sm text-red-600 dark:text-red-400">
+              <span role="alert">{{ loadError }}</span>
             </td>
           </tr>
           <tr v-else-if="items.length === 0">
@@ -80,9 +102,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getUserBreakdown, type UserBreakdownParams } from '@/api/admin/dashboard'
+import { extractApiErrorMessage } from '@/utils/apiError'
 import { formatCompactNumber, formatCostFixed } from '@/utils/format'
 import type { UserBreakdownItem } from '@/types'
 import Select from '@/components/common/Select.vue'
@@ -91,7 +114,7 @@ import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
 const props = defineProps<{
   startDate: string
   endDate: string
-  filters: Record<string, unknown>
+  filters: UserBreakdownParams
   model?: string
 }>()
 
@@ -108,6 +131,7 @@ const sortableColumns: { key: SortKey; label: string }[] = [
   { key: 'total_tokens', label: 'admin.usage.tokenRanking.columns.totalTokens' },
   { key: 'actual_cost', label: 'admin.usage.tokenRanking.columns.cost' },
 ]
+const sortOptions = computed(() => sortableColumns.map(({ key, label }) => ({ value: key, label: t(label) })))
 
 const limitOptions = [
   { value: 20, label: 'Top 20' },
@@ -125,6 +149,7 @@ const RANK_BADGE_CLASSES = [
 
 const items = ref<UserBreakdownItem[]>([])
 const loading = ref(false)
+const loadError = ref('')
 const sortBy = ref<SortKey>('total_tokens')
 const limit = ref(50)
 let reqSeq = 0
@@ -141,6 +166,7 @@ const setSort = (key: SortKey) => {
 const load = async () => {
   const seq = ++reqSeq
   loading.value = true
+  loadError.value = ''
   try {
     const params: UserBreakdownParams = {
       ...props.filters,
@@ -153,9 +179,10 @@ const load = async () => {
     const res = await getUserBreakdown(params)
     if (seq !== reqSeq) return
     items.value = res.users || []
-  } catch {
+  } catch (error) {
     if (seq !== reqSeq) return
     items.value = []
+    loadError.value = extractApiErrorMessage(error, t('admin.usage.tokenRanking.loadFailed'))
   } finally {
     if (seq === reqSeq) loading.value = false
   }

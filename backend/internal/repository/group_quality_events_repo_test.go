@@ -41,11 +41,11 @@ func TestGroupQualityRepository_ListGroupEvents(t *testing.T) {
 	repo := repository.NewGroupQualityCheckRepository(db)
 	now := time.Now().UTC()
 	columns := []string{"id", "group_id", "account_id", "model_id", "status", "error_message", "created_at", "response_text"}
-	mock.ExpectQuery("SELECT r.id, ag.group_id, p.account_id").
+	mock.ExpectQuery(`(?s)SELECT r.id, ag.group_id, p.account_id.*WHERE r.status IN \('degraded', 'audit_pass', 'audit_fail'\)`).
 		WithArgs(int64(43), 30).
 		WillReturnRows(sqlmock.NewRows(columns).
 			AddRow(11, 43, 7, "claude-sonnet-5", "degraded", "feet do not plausibly contact crank pedals", now, "").
-			AddRow(10, 43, 7, "claude-sonnet-5", "success", "", now.Add(-time.Minute), ""))
+			AddRow(10, 43, 7, "claude-sonnet-5", "audit_pass", "", now.Add(-time.Minute), ""))
 
 	events, err := repo.ListGroupEvents(context.Background(), 43, 30)
 	require.NoError(t, err)

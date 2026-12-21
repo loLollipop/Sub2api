@@ -12,6 +12,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/pkg/ip"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/logger"
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 type testLogSink struct {
@@ -89,15 +90,21 @@ func TestRequestLogger_GenerateAndPropagateRequestID(t *testing.T) {
 	}
 }
 
-func TestRequestLogger_KeepIncomingRequestID(t *testing.T) {
+func TestRequestLogger_AssignsServerIDAndRecordsIncomingID(t *testing.T) {
 	gin.SetMode(gin.TestMode)
+	sink := initMiddlewareTestLogger(t)
 	r := gin.New()
 	r.Use(RequestLogger())
 	r.GET("/t", func(c *gin.Context) {
-		reqID, _ := c.Request.Context().Value(ctxkey.RequestID).(string)
-		if reqID != "rid-fixed" {
-			t.Fatalf("request_id=%q, want rid-fixed", reqID)
+		ctx := c.Request.Context()
+		reqID, _ := ctx.Value(ctxkey.RequestID).(string)
+		if _, err := uuid.Parse(reqID); err != nil {
+			t.Fatalf("request_id=%q is not a server UUID: %v", reqID, err)
 		}
+		if header := c.Writer.Header().Get(requestIDHeader); header != reqID {
+			t.Fatalf("header=%q, want server request_id %q", header, reqID)
+		}
+		logger.FromContext(ctx).Info("request received")
 		c.Status(http.StatusOK)
 	})
 
@@ -108,8 +115,10 @@ func TestRequestLogger_KeepIncomingRequestID(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("status=%d", w.Code)
 	}
-	if got := w.Header().Get(requestIDHeader); got != "rid-fixed" {
-		t.Fatalf("header=%q, want rid-fixed", got)
+	events := sink.list()
+	if len(events) != 1 || events[0].Fields["incoming_request_id"] != "rid-fixed" ||
+		events[0].Fields["request_id"] != w.Header().Get(requestIDHeader) {
+		t.Fatalf("expected server and incoming IDs in the request log: %+v", events)
 	}
 }
 

@@ -46,12 +46,21 @@ type ScheduledTestResult struct {
 // ScheduledTestPlanRepository defines the data access interface for test plans.
 type ScheduledTestPlanRepository interface {
 	Create(ctx context.Context, plan *ScheduledTestPlan) (*ScheduledTestPlan, error)
+	CreateGroupCodexPlans(ctx context.Context, groupID int64, accountIDs []int64, plan *ScheduledTestPlan, confirmation string) (GroupCodexPlanCounts, error)
 	GetByID(ctx context.Context, id int64) (*ScheduledTestPlan, error)
 	ListByAccountID(ctx context.Context, accountID int64) ([]*ScheduledTestPlan, error)
 	ListDue(ctx context.Context, now time.Time) ([]*ScheduledTestPlan, error)
 	Update(ctx context.Context, plan *ScheduledTestPlan) (*ScheduledTestPlan, error)
 	Delete(ctx context.Context, id int64) error
 	UpdateAfterRun(ctx context.Context, id int64, lastRunAt time.Time, nextRunAt time.Time) error
+}
+
+type GroupCodexPlanCounts struct {
+	Eligible     int    `json:"eligible"`
+	Existing     int    `json:"existing"`
+	Created      int    `json:"created"`
+	Unsupported  int    `json:"unsupported"`
+	Confirmation string `json:"confirmation,omitempty"`
 }
 
 // ScheduledCodexRunRepository keeps progress and completion tied to the exact

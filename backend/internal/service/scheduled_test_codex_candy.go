@@ -121,6 +121,21 @@ func (s *ScheduledTestRunnerService) runCodexCandyPlan(ctx context.Context, plan
 		StartedAt: started, FinishedAt: finished, LatencyMs: finished.Sub(started).Milliseconds()}, nil
 }
 
+func supportsCodexQualityProtocol(account *Account) bool {
+	if account.IsOpenAI() || account.IsGeminiOpenAIProtocol() {
+		return true
+	}
+	if !account.RoutesProtocolByInbound() {
+		return false
+	}
+	switch account.GetAPIProtocol() {
+	case APIProtocolResponses, APIProtocolChatCompletions, APIProtocolAdaptive:
+		return true
+	default:
+		return false
+	}
+}
+
 // askCodexQuality reuses account URL validation, pinning, model mapping, TLS,
 // proxy and authentication. The evaluator never receives the account's key.
 func (s *AccountTestService) askCodexQuality(ctx context.Context, accountID int64, model, effort, instructions, prompt string) (codexcandy.Answer, bool, error) {
@@ -128,8 +143,7 @@ func (s *AccountTestService) askCodexQuality(ctx context.Context, accountID int6
 	if err != nil || account == nil || account.Status != StatusActive || account.IsSyntheticUITest() {
 		return codexcandy.Answer{}, false, fmt.Errorf("quality test account unavailable")
 	}
-	supported := account.IsOpenAI() || account.IsGeminiOpenAIProtocol() || (account.RoutesProtocolByInbound() && (account.GetAPIProtocol() == APIProtocolResponses || account.GetAPIProtocol() == APIProtocolChatCompletions || account.GetAPIProtocol() == APIProtocolAdaptive))
-	if !supported {
+	if !supportsCodexQualityProtocol(account) {
 		return codexcandy.Answer{}, false, fmt.Errorf("codex evaluation requires an OpenAI-compatible account")
 	}
 	credential := account

@@ -215,7 +215,8 @@ func (s *ScheduledTestService) SaveResult(ctx context.Context, planID int64, max
 
 func computeNextRun(cronExpr string, from time.Time) (time.Time, error) {
 	if interval, ok := strings.CutPrefix(cronExpr, "@every "); ok {
-		amount, unit := interval, time.Minute
+		var amount string
+		unit := time.Minute
 		switch {
 		case strings.HasSuffix(interval, "m"):
 			amount = strings.TrimSuffix(interval, "m")

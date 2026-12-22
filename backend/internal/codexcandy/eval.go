@@ -1,5 +1,5 @@
 // Package codexcandy adapts haowang02/cpa-plugin-codex-candy-eval (MIT)
-// at 9682e76812c035e523a748620bba00c55c5970cb to pinned scheduled probes.
+// to scheduled probes. The upstream revision is recorded in the package README.
 package codexcandy
 
 import (
@@ -129,7 +129,9 @@ func Evaluate(ctx context.Context, model string, config Config, paused bool, ask
 	case candy == "audit_pass" && identity == "audit_pass":
 		r.Status, r.Reason = "audit_pass", "所选检测通过"
 	default:
-		r.Reason = "检测失败、复测不一致或指纹证据不足，保持账号当前状态"
+		if r.Reason == "" {
+			r.Reason = "检测失败、复测不一致或指纹证据不足，保持账号当前状态"
+		}
 	}
 	return r
 }
@@ -203,12 +205,20 @@ func (r *Report) identity(ctx context.Context, ask Ask) string {
 		}
 		r.FingerprintSamples = append(r.FingerprintSamples, s)
 	}
-	r.Fingerprint = fingerprint.Analyze(replies)
+	attribution, err := fingerprint.Analyze(replies)
+	if err != nil {
+		r.Reason = "模型指纹评分失败，保持账号当前状态"
+		return "unknown"
+	}
+	r.Fingerprint = attribution
 	return fingerprintDecision(expected, r.Fingerprint)
 }
 
 func fingerprintDecision(expected string, a *fingerprint.Attribution) string {
-	if a == nil || a.Used != fingerprint.ChallengeCount || a.Decision != "" || a.Probability == nil || *a.Probability < .8 {
+	if a == nil || a.Used != fingerprint.ChallengeCount || a.Decision != "" || a.Probability == nil {
+		return "unknown"
+	}
+	if probability := *a.Probability; !(probability >= .8 && probability <= 1) {
 		return "unknown"
 	}
 	if ModelID(a.Prediction) == expected {

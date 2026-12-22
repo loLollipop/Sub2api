@@ -67,8 +67,8 @@ func resolveBalanceThreshold(threshold float64, thresholdType string, totalRecha
 	return threshold
 }
 
-// CheckBalanceAfterDeduction checks if balance crossed below threshold after deduction.
-// Notification is sent only on first crossing: oldBalance >= threshold && newBalance < threshold.
+// CheckBalanceAfterDeduction sends one notification when a deduction first
+// brings the balance to or below the configured threshold.
 func (s *BalanceNotifyService) CheckBalanceAfterDeduction(ctx context.Context, user *User, oldBalance, cost float64) {
 	if !s.canNotifyBalance(user) {
 		return
@@ -113,9 +113,9 @@ func (s *BalanceNotifyService) resolveUserEffectiveThreshold(ctx context.Context
 	return effectiveThreshold, rechargeURL, true
 }
 
-// crossedDownward returns true when oldV was at-or-above threshold but newV dropped below it.
+// crossedDownward returns true when a balance above the threshold reaches or passes it.
 func crossedDownward(oldV, newV, threshold float64) bool {
-	return oldV >= threshold && newV < threshold
+	return oldV > threshold && newV <= threshold
 }
 
 // dispatchBalanceLowEmail collects recipients and sends the alert in a goroutine.

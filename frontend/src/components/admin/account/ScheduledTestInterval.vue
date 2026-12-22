@@ -9,7 +9,8 @@
         min="1"
         :max="maxAmount"
         step="1"
-        required
+        :required="required"
+        :disabled="disabled"
         class="input min-w-0 flex-1"
       />
       <Select
@@ -31,7 +32,7 @@ import Select from '@/components/common/Select.vue'
 import { parseScheduledTestInterval } from '@/utils/scheduledTestInterval'
 
 const schedule = defineModel<string>({ required: true })
-defineProps<{ disabled?: boolean }>()
+withDefaults(defineProps<{ disabled?: boolean; required?: boolean }>(), { required: true })
 const { t } = useI18n()
 const id = useId()
 const initial = parseScheduledTestInterval(schedule.value)

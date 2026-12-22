@@ -68,23 +68,52 @@ type updateScheduledTestPlanRequest struct {
 
 type createGroupCodexPlansRequest struct {
 	ModelID        string            `json:"model_id" binding:"required"`
-	CronExpression string            `json:"cron_expression" binding:"required"`
+	CronExpression string            `json:"cron_expression"`
 	CodexConfig    codexcandy.Config `json:"codex_config"`
+	Effort         string            `json:"effort"`
 	UpdateExisting bool              `json:"update_existing"`
 	Preview        *bool             `json:"preview"`
 	Confirmation   string            `json:"confirmation"`
 }
 
-// CreateGroupCodexPlans POST /admin/scheduled-test-plans/groups/:id/codex
-func (h *ScheduledTestHandler) CreateGroupCodexPlans(c *gin.Context) {
+func (h *ScheduledTestHandler) authorizeGroup(c *gin.Context) (int64, bool) {
 	subject, ok := middleware.GetAuthSubjectFromContext(c)
 	if !ok || subject.UserID <= 0 || h.adminSvc == nil {
 		response.Forbidden(c, "administrator account access required")
-		return
+		return 0, false
 	}
 	groupID, err := strconv.ParseInt(c.Param("id"), 10, 64)
 	if err != nil || groupID <= 0 {
 		response.BadRequest(c, "invalid group id")
+		return 0, false
+	}
+	ctx := service.EnsureAccountOwnerScope(c.Request.Context(), subject.UserID)
+	if _, err := h.adminSvc.GetGroup(ctx, groupID); err != nil {
+		response.ErrorFrom(c, err)
+		return 0, false
+	}
+	c.Request = c.Request.WithContext(ctx)
+	return groupID, true
+}
+
+// ListGroupCodexSchedules GET /admin/scheduled-test-plans/groups/:id/codex
+func (h *ScheduledTestHandler) ListGroupCodexSchedules(c *gin.Context) {
+	groupID, ok := h.authorizeGroup(c)
+	if !ok {
+		return
+	}
+	schedules, err := h.scheduledTestSvc.ListGroupCodexSchedules(c.Request.Context(), groupID)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, schedules)
+}
+
+// CreateGroupCodexPlans POST /admin/scheduled-test-plans/groups/:id/codex
+func (h *ScheduledTestHandler) CreateGroupCodexPlans(c *gin.Context) {
+	groupID, ok := h.authorizeGroup(c)
+	if !ok {
 		return
 	}
 	var req createGroupCodexPlansRequest
@@ -100,20 +129,18 @@ func (h *ScheduledTestHandler) CreateGroupCodexPlans(c *gin.Context) {
 			return
 		}
 	}
-	if req.UpdateExisting && !strings.HasPrefix(strings.TrimSpace(req.CronExpression), "@every ") {
-		response.BadRequest(c, "a fixed test interval is required")
-		return
+	var plan *service.ScheduledTestPlan
+	var err error
+	if req.UpdateExisting {
+		plan, err = service.NewGroupCodexPlanEdit(req.ModelID, req.CronExpression, req.Effort)
+	} else {
+		plan, err = service.NewGroupCodexPlan(req.ModelID, req.CronExpression, req.CodexConfig)
 	}
-	plan, err := service.NewGroupCodexPlan(req.ModelID, req.CronExpression, req.CodexConfig)
 	if err != nil {
 		response.BadRequest(c, err.Error())
 		return
 	}
-	ctx := service.EnsureAccountOwnerScope(c.Request.Context(), subject.UserID)
-	if _, err := h.adminSvc.GetGroup(ctx, groupID); err != nil {
-		response.ErrorFrom(c, err)
-		return
-	}
+	ctx := c.Request.Context()
 	const pageSize = 200
 	var accounts []service.Account
 	for page := 1; ; page++ {

@@ -83,6 +83,42 @@ func NewGroupCodexPlan(model, schedule string, config codexcandy.Config) (*Sched
 	return plan, nil
 }
 
+// NewGroupCodexPlanEdit validates the requested fields for an existing plan.
+// Empty schedule and effort values preserve those fields on the stored plan.
+func NewGroupCodexPlanEdit(model, schedule, effort string) (*ScheduledTestPlan, error) {
+	model = strings.TrimSpace(model)
+	schedule = strings.TrimSpace(schedule)
+	if utf8.RuneCountInString(model) > 100 {
+		return nil, fmt.Errorf("quality test model must be at most 100 characters")
+	}
+	config := codexcandy.Config{Effort: effort}
+	if err := config.Normalize(model); err != nil {
+		return nil, err
+	}
+	if schedule == "" && effort == "" {
+		return nil, fmt.Errorf("a test interval or reasoning effort is required")
+	}
+	plan := &ScheduledTestPlan{
+		ModelID:             model,
+		CronExpression:      schedule,
+		Enabled:             true,
+		QualityCheckEnabled: true,
+		QualityProvider:     codexcandy.Provider,
+		CodexConfig:         codexcandy.Config{Effort: effort},
+	}
+	if schedule != "" {
+		if len(schedule) > 100 || !strings.HasPrefix(schedule, "@every ") {
+			return nil, fmt.Errorf("a fixed test interval is required")
+		}
+		nextRun, err := computeNextRun(schedule, time.Now())
+		if err != nil {
+			return nil, err
+		}
+		plan.NextRunAt = &nextRun
+	}
+	return plan, nil
+}
+
 func (s *ScheduledTestService) CreateGroupCodexPlans(ctx context.Context, groupID int64, accounts []Account, plan *ScheduledTestPlan, updateExisting bool, confirmation string) (GroupCodexPlanCounts, error) {
 	ids := make([]int64, 0, len(accounts))
 	seen := make(map[int64]struct{}, len(accounts))
@@ -113,6 +149,10 @@ func (s *ScheduledTestService) CreateGroupCodexPlans(ctx context.Context, groupI
 // GetPlan retrieves a plan by ID.
 func (s *ScheduledTestService) GetPlan(ctx context.Context, id int64) (*ScheduledTestPlan, error) {
 	return s.planRepo.GetByID(ctx, id)
+}
+
+func (s *ScheduledTestService) ListGroupCodexSchedules(ctx context.Context, groupID int64) ([]GroupCodexSchedule, error) {
+	return s.planRepo.ListGroupCodexSchedules(ctx, groupID)
 }
 
 // ListPlansByAccount returns all plans for a given account.

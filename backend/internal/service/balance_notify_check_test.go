@@ -187,14 +187,12 @@ func TestCrossedDownward_CrossesBelow(t *testing.T) {
 }
 
 func TestCrossedDownward_ExactlyAtThreshold(t *testing.T) {
-	// oldBalance > threshold, newBalance == threshold → false (not below)
-	require.False(t, crossedDownward(100, 10, 10))
+	require.True(t, crossedDownward(100, 10, 10))
 }
 
 func TestCrossedDownward_OldExactlyAtThreshold_NewBelow(t *testing.T) {
-	// oldBalance == threshold, newBalance < threshold → true
-	// (at-or-above → below counts as a crossing)
-	require.True(t, crossedDownward(10, 5, 10))
+	// Reaching the threshold already triggered an alert.
+	require.False(t, crossedDownward(10, 5, 10))
 }
 
 func TestCrossedDownward_AlreadyBelow(t *testing.T) {
@@ -208,10 +206,9 @@ func TestCrossedDownward_BothAbove(t *testing.T) {
 }
 
 func TestCrossedDownward_ZeroThreshold(t *testing.T) {
-	// threshold == 0 → oldV >= 0 is always true, but newV < 0 only for negatives
-	// Typical case: positive balances should not fire when threshold is 0.
 	require.False(t, crossedDownward(10, 5, 0))
 	require.False(t, crossedDownward(0, 0, 0))
+	require.True(t, crossedDownward(10, 0, 0))
 }
 
 func TestCrossedDownward_ZeroThreshold_NegativeNew(t *testing.T) {

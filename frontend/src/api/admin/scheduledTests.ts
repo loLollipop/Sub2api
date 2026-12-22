@@ -16,6 +16,7 @@ export interface GroupCodexPlansRequest {
   model_id: string
   cron_expression: string
   codex_config?: CodexQualityConfig
+  effort?: CodexQualityConfig['effort']
   update_existing?: boolean
   preview: boolean
   confirmation?: string
@@ -27,8 +28,24 @@ export interface GroupCodexPlanCounts {
   created: number
   updatable?: number
   updated?: number
+  interval_updatable?: number
+  effort_updatable?: number
+  effort_skipped?: number
   unsupported: number
   confirmation?: string
+}
+
+export interface GroupCodexSchedule {
+  model_id: string
+  cron_expression: string
+  plan_count: number
+  candy_plan_count: number
+  candy_effort?: CodexQualityConfig['effort']
+}
+
+export async function listGroupCodexSchedules(groupId: number, signal?: AbortSignal): Promise<GroupCodexSchedule[]> {
+  const { data } = await apiClient.get<GroupCodexSchedule[]>(`/admin/scheduled-test-plans/groups/${groupId}/codex`, { signal })
+  return data
 }
 
 export async function createGroupCodexPlans(groupId: number, request: GroupCodexPlansRequest): Promise<GroupCodexPlanCounts> {

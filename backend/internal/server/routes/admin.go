@@ -738,6 +738,7 @@ func registerScheduledTestRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 	{
 		plans.POST("", h.Admin.ScheduledTest.Create)
 		plans.POST("/groups/:id/codex", h.Admin.ScheduledTest.CreateGroupCodexPlans)
+		plans.GET("/groups/:id/codex", h.Admin.ScheduledTest.ListGroupCodexSchedules)
 		plans.PUT("/:id", h.Admin.ScheduledTest.Update)
 		plans.DELETE("/:id", h.Admin.ScheduledTest.Delete)
 		plans.GET("/:id/results", h.Admin.ScheduledTest.ListResults)

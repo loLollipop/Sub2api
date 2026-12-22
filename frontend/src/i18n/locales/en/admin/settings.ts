@@ -724,7 +724,7 @@ export default {
       },
       balanceNotify: {
         title: 'Balance Low Notification',
-        description: 'Send email notification when user balance falls below threshold',
+        description: 'Send an email when the user balance falls to or below the threshold',
         enabled: 'Enable Balance Low Notification',
         threshold: 'Default Threshold',
         thresholdHint: 'Used when user has not set a custom value',

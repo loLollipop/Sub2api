@@ -13,7 +13,7 @@
       <label v-if="modelValue.mode !== 'fingerprint'" class="min-w-0 text-xs text-gray-600 dark:text-gray-400">
         {{ t('admin.scheduledTests.codexEffort') }}
         <select class="input mt-1 w-full" :value="modelValue.effort" data-testid="codex-effort" @change="update('effort', ($event.target as HTMLSelectElement).value as CodexQualityConfig['effort'])">
-          <option v-for="effort in ['none', 'minimal', 'low', 'medium', 'high', 'xhigh']" :key="effort" :value="effort">{{ effort }}</option>
+          <option v-for="effort in codexEfforts" :key="effort" :value="effort">{{ effort }}</option>
         </select>
       </label>
       <label v-if="modelValue.mode !== 'candy'" class="text-xs text-gray-600 dark:text-gray-400 sm:col-span-2">
@@ -44,6 +44,7 @@
 import { useI18n } from 'vue-i18n'
 import Select, { type SelectOption } from '@/components/common/Select.vue'
 import type { CodexQualityConfig } from '@/types'
+import { codexEfforts } from '@/utils/codexQuality'
 const props = defineProps<{ modelValue: CodexQualityConfig; expectedModels?: SelectOption[] }>()
 const emit = defineEmits<{ (event: 'update:modelValue', value: CodexQualityConfig): void }>()
 const { t } = useI18n()

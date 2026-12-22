@@ -47,6 +47,7 @@ type ScheduledTestResult struct {
 type ScheduledTestPlanRepository interface {
 	Create(ctx context.Context, plan *ScheduledTestPlan) (*ScheduledTestPlan, error)
 	CreateGroupCodexPlans(ctx context.Context, groupID int64, accountIDs []int64, plan *ScheduledTestPlan, updateExisting bool, confirmation string) (GroupCodexPlanCounts, error)
+	ListGroupCodexSchedules(ctx context.Context, groupID int64) ([]GroupCodexSchedule, error)
 	GetByID(ctx context.Context, id int64) (*ScheduledTestPlan, error)
 	ListByAccountID(ctx context.Context, accountID int64) ([]*ScheduledTestPlan, error)
 	ListDue(ctx context.Context, now time.Time) ([]*ScheduledTestPlan, error)
@@ -56,13 +57,24 @@ type ScheduledTestPlanRepository interface {
 }
 
 type GroupCodexPlanCounts struct {
-	Eligible     int    `json:"eligible"`
-	Existing     int    `json:"existing"`
-	Created      int    `json:"created"`
-	Updatable    int    `json:"updatable,omitempty"`
-	Updated      int    `json:"updated,omitempty"`
-	Unsupported  int    `json:"unsupported"`
-	Confirmation string `json:"confirmation,omitempty"`
+	Eligible          int    `json:"eligible"`
+	Existing          int    `json:"existing"`
+	Created           int    `json:"created"`
+	Updatable         int    `json:"updatable,omitempty"`
+	Updated           int    `json:"updated,omitempty"`
+	IntervalUpdatable int    `json:"interval_updatable,omitempty"`
+	EffortUpdatable   int    `json:"effort_updatable,omitempty"`
+	EffortSkipped     int    `json:"effort_skipped,omitempty"`
+	Unsupported       int    `json:"unsupported"`
+	Confirmation      string `json:"confirmation,omitempty"`
+}
+
+type GroupCodexSchedule struct {
+	ModelID        string `json:"model_id"`
+	CronExpression string `json:"cron_expression"`
+	PlanCount      int    `json:"plan_count"`
+	CandyPlanCount int    `json:"candy_plan_count"`
+	CandyEffort    string `json:"candy_effort,omitempty"`
 }
 
 // ScheduledCodexRunRepository keeps progress and completion tied to the exact

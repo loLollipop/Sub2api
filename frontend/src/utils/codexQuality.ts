@@ -1,5 +1,7 @@
 import type { CodexQualityConfig } from '@/types'
 
+export const codexEfforts: readonly CodexQualityConfig['effort'][] = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh']
+
 export const defaultCodexConfig = (): CodexQualityConfig => ({ mode: 'candy', effort: 'low', expected_model: '' })
 
 export const completeCodexConfig = (config?: Partial<CodexQualityConfig>): CodexQualityConfig => ({

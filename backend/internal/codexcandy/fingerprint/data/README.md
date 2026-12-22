@@ -1,17 +1,19 @@
-# LM Fingerpoint Detector
+# Dubias
 
-The scoring code and embedded data are pinned to
-[Ikaleio/lm-detector at 33fb43f2](https://github.com/Ikaleio/lm-detector/tree/33fb43f26670be0ed7817ab13e5c4c4731ccb76a)
-under the MIT license. The plugin embeds the license in its management page.
+The plugin embeds the offline scoring core and reference data from
+[Ikaleio/dubias](https://github.com/Ikaleio/dubias) under the MIT license.
+The `revision` in [models.json](models.json) identifies the upstream commit.
+Each detection record stores the SHA-256 of `shared_detector.bin`.
 
-- `shared_detector.bin` and `enrollment-suite.json` come from upstream `data/`.
-- `models.json` contains the metadata used by the detector. Generate it from the same
-  commit as the binary, preserving the model order and response counts:
+To update from a local clone, run from the plugin root
 
-  ```sh
-  jq '{built_at, models: [.models[] | {id, display_name, family, family_name, response_count}]}' \
-    data/unified_bank.json > models.json
-  ```
+```sh
+scripts/update-fingerprint.sh /path/to/dubias <commit>
+go test -race ./...
+```
 
-The conformance cases in `../testdata/analyze.json` come from
-`sdk/conformance/analyze.json`. Each record stores the detector binary's SHA-256.
+The script reads the same Git revision for the Go scorer, license, detector,
+challenge suite, model metadata and all non-strict SDK conformance cases.
+It preserves model order and response counts. The generated Go files only
+change the SDK package name and add a notice. The plugin loads the embedded
+bank directly from memory and handles sampling, retries and history locally.

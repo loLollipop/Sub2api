@@ -1,7 +1,7 @@
 # Scheduled Codex evaluation
 
-Adapted from `haowang02/cpa-plugin-codex-candy-eval` at
-`9682e76812c035e523a748620bba00c55c5970cb` (MIT, see `LICENSE`).
+Adapted from `haowang02/cpa-plugin-codex-candy-eval` v0.4.9 at
+`297523c6ec6a2765de49aa541a47d8f3a3f8eb3a` (MIT, see `LICENSE`).
 
 The candy question and digit-boundary grader, captured Codex context and turn
 builder, fingerprint algorithms, embedded reference bank, and conformance cases

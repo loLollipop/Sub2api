@@ -362,7 +362,7 @@ const eventDisplayMeta: Record<string, EventDisplayMeta> = {
   },
   "balance.low": {
     label: "余额不足提醒",
-    timing: "用户余额低于全局或个人配置的提醒阈值时发送。",
+    timing: "用户余额降至全局或个人配置的提醒阈值时发送。",
     categoryLabel: "计费",
   },
   "account.quota_alert": {
@@ -415,7 +415,7 @@ const eventDisplayMetaEn: Record<string, EventDisplayMeta> = {
   },
   "balance.low": {
     label: "Low Balance Alert",
-    timing: "Sent when a user's balance drops below the global or personal reminder threshold.",
+    timing: "Sent when a user's balance falls to or below the global or personal reminder threshold.",
     categoryLabel: "Billing",
   },
   "account.quota_alert": {

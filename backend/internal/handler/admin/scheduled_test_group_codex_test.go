@@ -51,7 +51,38 @@ type groupCodexPlanRepoStub struct {
 	t       *testing.T
 	preview bool
 	update  bool
+	effort  string
 	calls   int
+}
+
+func (s *groupCodexPlanRepoStub) ListGroupCodexSchedules(ctx context.Context, groupID int64) ([]service.GroupCodexSchedule, error) {
+	id, full, scoped := service.AccountOwnerScopeDetail(ctx)
+	require.True(s.t, scoped)
+	require.False(s.t, full)
+	require.Equal(s.t, int64(7), id)
+	require.Equal(s.t, int64(43), groupID)
+	return []service.GroupCodexSchedule{{ModelID: "gpt-6.1-sol", CronExpression: "@every 2h", PlanCount: 127, CandyPlanCount: 125, CandyEffort: "low"}}, nil
+}
+
+func TestScheduledGroupCodexListsSavedSchedules(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	repo := &groupCodexPlanRepoStub{t: t}
+	h := NewScheduledTestHandler(service.NewScheduledTestService(repo, nil), groupCodexAdminStub{t: t})
+	router := gin.New()
+	router.GET("/groups/:id/codex", func(c *gin.Context) {
+		if c.Query("authorized") == "1" {
+			c.Set(string(middleware.ContextKeyUser), middleware.AuthSubject{UserID: 7})
+			c.Request = c.Request.WithContext(service.WithAccountOwnerScope(c.Request.Context(), 7, 9))
+		}
+		h.ListGroupCodexSchedules(c)
+	})
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/groups/43/codex", nil))
+	require.Equal(t, http.StatusForbidden, rec.Code)
+	rec = httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/groups/43/codex?authorized=1", nil))
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.JSONEq(t, `[{"model_id":"gpt-6.1-sol","cron_expression":"@every 2h","plan_count":127,"candy_plan_count":125,"candy_effort":"low"}]`, rec.Body.String())
 }
 
 func (s *groupCodexPlanRepoStub) CreateGroupCodexPlans(ctx context.Context, groupID int64, ids []int64, plan *service.ScheduledTestPlan, updateExisting bool, confirmation string) (service.GroupCodexPlanCounts, error) {
@@ -65,8 +96,14 @@ func (s *groupCodexPlanRepoStub) CreateGroupCodexPlans(ctx context.Context, grou
 	require.Equal(s.t, s.update, updateExisting)
 	require.Equal(s.t, "gpt-6.3-astra", plan.ModelID)
 	require.True(s.t, plan.Enabled && plan.QualityCheckEnabled)
-	require.Equal(s.t, "@every 2h", plan.CronExpression)
-	require.NotNil(s.t, plan.NextRunAt)
+	if s.effort != "" {
+		require.Equal(s.t, s.effort, plan.CodexConfig.Effort)
+		require.Empty(s.t, plan.CronExpression)
+		require.Nil(s.t, plan.NextRunAt)
+	} else {
+		require.Equal(s.t, "@every 2h", plan.CronExpression)
+		require.NotNil(s.t, plan.NextRunAt)
+	}
 	if updateExisting {
 		require.Len(s.t, ids, 203)
 		return service.GroupCodexPlanCounts{Eligible: 203, Existing: 127, Updatable: 127}, nil
@@ -92,16 +129,21 @@ func TestScheduledGroupCodexPlansPreserveScopeAndFilterAccounts(t *testing.T) {
 		status  int
 		calls   int
 		update  bool
+		effort  string
 	}{
-		{`{"model_id":"gpt-6.3-astra","cron_expression":"invalid"}`, false, http.StatusBadRequest, 0, false},
-		{`{"model_id":"gpt-6.3-astra","cron_expression":"@every 2h","preview":false}`, false, http.StatusBadRequest, 0, false},
-		{`{"model_id":"gpt-6.3-astra","cron_expression":"@every 2h"}`, true, http.StatusOK, 1, false},
-		{`{"model_id":"gpt-6.3-astra","cron_expression":"@every 2h","preview":false,"confirmation":"` + strings.Repeat("a", 64) + `"}`, false, http.StatusOK, 2, false},
-		{`{"model_id":"gpt-6.3-astra","cron_expression":"*/30 * * * *","update_existing":true}`, true, http.StatusBadRequest, 2, true},
-		{`{"model_id":"gpt-6.3-astra","cron_expression":"@every 2h","update_existing":true}`, true, http.StatusOK, 3, true},
+		{`{"model_id":"gpt-6.3-astra","cron_expression":"invalid"}`, false, http.StatusBadRequest, 0, false, ""},
+		{`{"model_id":"gpt-6.3-astra","cron_expression":"@every 2h","preview":false}`, false, http.StatusBadRequest, 0, false, ""},
+		{`{"model_id":"gpt-6.3-astra","cron_expression":"@every 2h"}`, true, http.StatusOK, 1, false, ""},
+		{`{"model_id":"gpt-6.3-astra","cron_expression":"@every 2h","preview":false,"confirmation":"` + strings.Repeat("a", 64) + `"}`, false, http.StatusOK, 2, false, ""},
+		{`{"model_id":"gpt-6.3-astra","cron_expression":"*/30 * * * *","update_existing":true}`, true, http.StatusBadRequest, 2, true, ""},
+		{`{"model_id":"gpt-6.3-astra","cron_expression":"@every 2h","update_existing":true}`, true, http.StatusOK, 3, true, ""},
+		{`{"model_id":"gpt-6.3-astra","update_existing":true}`, true, http.StatusBadRequest, 3, true, ""},
+		{`{"model_id":"gpt-6.3-astra","effort":"invalid","update_existing":true}`, true, http.StatusBadRequest, 3, true, ""},
+		{`{"model_id":"gpt-6.3-astra","effort":"high","update_existing":true}`, true, http.StatusOK, 4, true, "high"},
 	} {
 		repo.preview = tc.preview
 		repo.update = tc.update
+		repo.effort = tc.effort
 		req := httptest.NewRequest(http.MethodPost, "/groups/43/codex", strings.NewReader(tc.body))
 		req.Header.Set("Content-Type", "application/json")
 		rec := httptest.NewRecorder()

@@ -3,9 +3,11 @@ package codexcandy
 import (
 	"context"
 	"errors"
-	"github.com/Wei-Shaw/sub2api/internal/codexcandy/fingerprint"
+	"math"
 	"testing"
 	"time"
+
+	"github.com/Wei-Shaw/sub2api/internal/codexcandy/fingerprint"
 )
 
 func TestCandyInspectionConfirmation(t *testing.T) {
@@ -85,6 +87,7 @@ func TestRecoveryWaitCancellation(t *testing.T) {
 
 func TestFingerprintDecisionNeedsCompleteConfidentEvidence(t *testing.T) {
 	high, low := .95, .6
+	nonFinite, outOfRange := math.NaN(), 1.1
 	for _, tc := range []struct {
 		name             string
 		result           *fingerprint.Attribution
@@ -93,6 +96,8 @@ func TestFingerprintDecisionNeedsCompleteConfidentEvidence(t *testing.T) {
 		{"missing", nil, "gpt-6-astra", "unknown"},
 		{"partial", &fingerprint.Attribution{Used: 2, Prediction: "other", Probability: &high}, "gpt-6-astra", "unknown"},
 		{"low_confidence", &fingerprint.Attribution{Used: 3, Prediction: "other", Probability: &low}, "gpt-6-astra", "unknown"},
+		{"non_finite_confidence", &fingerprint.Attribution{Used: 3, Prediction: "other", Probability: &nonFinite}, "gpt-6-astra", "unknown"},
+		{"out_of_range_confidence", &fingerprint.Attribution{Used: 3, Prediction: "other", Probability: &outOfRange}, "gpt-6-astra", "unknown"},
 		{"non_model", &fingerprint.Attribution{Used: 3, Decision: "not_model", Probability: &high}, "gpt-6-astra", "unknown"},
 		{"confident_mismatch", &fingerprint.Attribution{Used: 3, Prediction: "claude-opus-5", Probability: &high}, "gpt-6-astra", "audit_fail"},
 		{"alias_match", &fingerprint.Attribution{Used: 3, Prediction: "gpt-6.1-sol", Probability: &high}, "gpt-6-astra", "audit_pass"},

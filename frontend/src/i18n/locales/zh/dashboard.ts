@@ -1078,7 +1078,7 @@ export default {
     },
     balanceNotify: {
       title: '余额不足提醒',
-      description: '当账户余额低于阈值时发送邮件提醒',
+      description: '余额降至提醒阈值时发送邮件',
       enabled: '启用余额不足提醒',
       threshold: '自定义提醒阈值',
       thresholdHint: '留空使用系统默认值',

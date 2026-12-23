@@ -90,6 +90,10 @@
     @apply bg-transparent;
   }
 
+  ::-webkit-scrollbar-corner {
+    @apply bg-transparent;
+  }
+
   ::-webkit-scrollbar-thumb {
     @apply rounded-full bg-gray-300/60;
     transition: background-color 0.2s ease;

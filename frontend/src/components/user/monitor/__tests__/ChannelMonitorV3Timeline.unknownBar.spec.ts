@@ -7,7 +7,10 @@ vi.mock('vue-i18n', async () => {
   const actual = await vi.importActual<typeof import('vue-i18n')>('vue-i18n')
   return {
     ...actual,
-    useI18n: () => ({ t: (key: string) => key, locale: { value: 'zh-CN' } }),
+    useI18n: () => ({
+      t: (key: string, params?: Record<string, unknown>) => params ? `${key}:${JSON.stringify(params)}` : key,
+      locale: { value: 'zh-CN' },
+    }),
   }
 })
 
@@ -67,23 +70,28 @@ describe('ChannelMonitorV3Timeline unknown bars', () => {
     wrapper.unmount()
   })
 
-  it('paints insufficient-sample bars gray instead of availability black', () => {
+  it('paints recorded successes green below the health sample threshold, including redacted responses', () => {
     const wrapper = mount(ChannelMonitorV3Timeline, {
       props: {
-        buckets: [bucket('unknown', 1, '2026-09-11T12:00:00Z')],
+        buckets: [{ ...bucket('unknown', 0, anchorBucketStart), has_requests: true }],
         countdownSeconds: 0,
         length: 1,
       },
     })
-    const bar = wrapper.get('.v3-soft-glass-bar')
-    expect(bar.classes()).toContain('bg-gray-300')
-    expect(bar.classes()).not.toContain('bg-gray-950')
+    expect(wrapper.get('.v3-soft-glass-bar').classes()).toContain('bg-emerald-600')
+    expect(wrapper.get('.v3-bar-hitbox').attributes('aria-label')).toContain('"availability":"100.0%"')
+  })
+
+  it('shows an empty returned bucket in grey and does not claim 100% availability', () => {
+    const wrapper = mountTimeline([{ ...bucket('unknown', 0, anchorBucketStart), has_requests: false }])
+    expect(wrapper.get('.v3-soft-glass-bar').classes()).toContain('bg-gray-300')
+    expect(wrapper.findAll('.v3-bar-hitbox').at(-1)?.attributes('aria-label')).toContain('"availability":"-"')
   })
 
   it('keeps true low availability on the black band', () => {
     const wrapper = mount(ChannelMonitorV3Timeline, {
       props: {
-        buckets: [bucket('critical', 0.8, '2026-09-11T12:00:00Z')],
+        buckets: [{ ...bucket('unknown', 0.8, anchorBucketStart), has_requests: true }],
         countdownSeconds: 0,
         length: 1,
       },

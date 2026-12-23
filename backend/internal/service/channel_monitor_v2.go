@@ -209,6 +209,8 @@ type ChannelMonitorV2TrendPoint struct {
 	BucketStart time.Time              `json:"bucket_start"`
 	Metrics     ChannelMonitorV2Metric `json:"metrics"`
 	Health      ChannelMonitorV2Health `json:"health"`
+	// HasRequests distinguishes a measured rate from a zero-filled bucket after redaction.
+	HasRequests bool `json:"has_requests"`
 }
 
 type ChannelMonitorV2Snapshot struct {

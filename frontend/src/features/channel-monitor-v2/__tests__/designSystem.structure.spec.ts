@@ -110,7 +110,6 @@ describe('channel-monitor-v2 design system structure', () => {
     expect(src).toContain('is-neighbor')
     expect(src).toContain('v3-timeline-tooltip')
     expect(src).not.toContain(':title="bar.title"')
-    expect(src).toContain("state === 'unknown'")
   })
 
   it('V3 channel status groups cards by platform', () => {

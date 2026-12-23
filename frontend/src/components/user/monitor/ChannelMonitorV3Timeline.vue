@@ -60,8 +60,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { MonitorMatrixBucket } from '@/api/channelMonitorV2'
-import { formatMonitorMs, formatMonitorPercent } from '@/features/channel-monitor-v2/monitorFormat'
-import { bucketStatusClass } from '@/features/channel-monitor-v2/groupStatusDot'
+import { availabilityBarClass, formatMonitorMs, formatMonitorPercent } from '@/features/channel-monitor-v2/monitorFormat'
 
 const props = withDefaults(defineProps<{
   buckets?: MonitorMatrixBucket[]
@@ -129,13 +128,6 @@ function barMotionStyle(index: number) {
   }
 }
 
-const STATUS_STYLE = {
-  healthy: { colorClass: 'bg-emerald-500', heightPct: 100 },
-  warning: { colorClass: 'bg-amber-500', heightPct: 65 },
-  critical: { colorClass: 'bg-red-500', heightPct: 35 },
-  unknown: { colorClass: 'bg-gray-300 dark:bg-dark-600', heightPct: 15 },
-} as const
-
 interface TimelineBar {
   key: string
   colorClass: string
@@ -167,28 +159,25 @@ const displayBars = computed<TimelineBar[]>(() => {
       ? props.length - 1 - Math.round((anchor - Date.parse(bucket.bucket_start)) / step)
       : props.length - real.length + offset
     if (index < 0 || index >= props.length) continue
-    const state = bucket.health.overall === 'healthy' || bucket.health.overall === 'warning' || bucket.health.overall === 'critical'
-      ? bucket.health.overall
-      : 'unknown'
-    const style = state === 'unknown'
-      ? { ...STATUS_STYLE.unknown }
-      : {
-          ...(STATUS_STYLE[state]),
-          colorClass: bucketStatusClass(bucket),
-        }
+    // Public responses hide the count. Older responses can still use scored buckets.
+    const hasRequests = bucket.has_requests ?? (bucket.metrics.request_count > 0 || bucket.health.overall !== 'unknown')
+    const errorRate = bucket.metrics.error_rate
+    const availability = hasRequests && errorRate >= 0 && errorRate <= 1 ? 1 - errorRate : null
+    const percent = availability === null ? null : availability * 100
     bars[index] = {
       key: bucket.bucket_start,
-      ...style,
+      colorClass: availabilityBarClass(percent),
+      heightPct: percent === null ? 15 : Math.max(35, percent),
       title: t('channelMonitorV3.timelineTooltip', {
         time: formatBucketTime(bucket.bucket_start),
-        availability: formatMonitorPercent(1 - bucket.metrics.error_rate, locale.value || 'zh-CN'),
+        availability: availability === null ? '-' : formatMonitorPercent(availability, locale.value || 'zh-CN'),
         cache: formatMonitorPercent(bucket.metrics.cache_rate, locale.value || 'zh-CN'),
         ttft: formatMonitorMs(bucket.metrics.ttft.p50_ms),
       }),
     }
   }
 
-  // Missing slots draw nothing; grey denotes only existing unknown buckets.
+  // Missing slots draw nothing; grey denotes a bucket without measured availability.
   return bars
 })
 

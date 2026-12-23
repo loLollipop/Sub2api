@@ -2,16 +2,24 @@
   "schema_version": 1,
   "upstream_repository": "kiss-kedaya/sub2api",
   "upstream_branch": "main",
-  "imported_version": "2.5.27",
-  "imported_commit": "dcbd8dd0b29d8f07a67717b0bd3a6830b4a83fe9",
+  "imported_version": "2.5.31",
+  "imported_commit": "c5edbee046fd1ab36b3e9370767c6aa9ec174100",
   "personal_baseline_commit": "020b77873e0662a34f0169c4a40f883cd3f1b521",
-  "latest_observed_version": "2.5.27",
-  "latest_observed_release_commit": "dcbd8dd0b29d8f07a67717b0bd3a6830b4a83fe9",
-  "latest_observed_main_commit": "93d0966db033f3ad325e695422a344f12986be3b",
+  "latest_observed_version": "2.5.31",
+  "latest_observed_release_commit": "c5edbee046fd1ab36b3e9370767c6aa9ec174100",
+  "latest_observed_main_commit": "87ed6155681b542058a991073761b4f0f82da855",
   "monitoring_policy": "official-releases-only; ignore draft, prerelease and unreleased branch commits",
-  "reviewed_release_tag": "v2.5.27",
-  "reviewed_release_commit": "dcbd8dd0b29d8f07a67717b0bd3a6830b4a83fe9",
+  "reviewed_release_tag": "v2.5.31",
+  "reviewed_release_commit": "c5edbee046fd1ab36b3e9370767c6aa9ec174100",
   "observed_delta_review": {
+    "from_commit": "dcbd8dd0b29d8f07a67717b0bd3a6830b4a83fe9",
+    "to_commit": "c5edbee046fd1ab36b3e9370767c6aa9ec174100",
+    "status": "selective_backport",
+    "scope": "Select the scrollbar-corner CSS fix from #1380. Other slices are deferred.",
+    "review_depth": "42 commits and 569 changed paths inventoried. Inspected the selected slice and classified the rest by commit subject and module.",
+    "evidence": "maintenance/notes/upstream-sync-20261223-dual.md"
+  },
+  "observed_delta_review_v2527": {
     "from_commit": "c917f9c9983fdb2adc3c445123b7fe453ea2aefa",
     "to_commit": "dcbd8dd0b29d8f07a67717b0bd3a6830b4a83fe9",
     "status": "selective_backport",
@@ -32,7 +40,7 @@
   "checkpoint_meaning": "Reviewed source history, not a complete merge. Selected source changes, excluded subfeatures and explicit deferrals are recorded in dated notes; release/deployment gates remain separate.",
   "cumulative_sync": {
     "status": "selective_sync_recorded_with_explicit_deferrals",
-    "source_head": "c917f9c9983fdb2adc3c445123b7fe453ea2aefa",
+    "source_head": "c5edbee046fd1ab36b3e9370767c6aa9ec174100",
     "reviewed_without_runtime_changes": [
       "Formal v2.3.19: catalogue file loader and mutable six-hour upstream-main refresh remain with the deferred provider-blind metadata chain; no independent runtime fix imported. See maintenance/notes/upstream-sync-20261107-v2319.md.",
       "Formal v2.3.15 publishes the GIF numeric-string fix already adapted from leaf 9c518bf7f during the v2.3.14 review. Advance the formal source checkpoint; retain local bounded-integer validation and all existing feature exclusions. See maintenance/notes/upstream-sync-20261106-v2315.md.",
@@ -40,6 +48,7 @@
       "Formal v2.3.5: schedulable-timer confirmation and requestcapture diagnostic test fixes have no local module/caller. Review and monitoring checkpoints updated without importing deferred modules; see maintenance/notes/upstream-sync-20261103-v2305.md."
     ],
     "implemented_with_local_regression": [
+      "Formal v2.5.31 selected the transparent scrollbar corner from #1380. Existing settings tabs already hide their scrollbar. See maintenance/notes/upstream-sync-20261223-dual.md.",
       "Formal v2.5.27 selected the inclusive low-balance alert threshold. Existing crossing-only delivery retained. See maintenance/notes/upstream-sync-20261222-v2527.md.",
       "Formal v2.5.26 selected #1319 clearing error-passthrough and TLS profile descriptions and #1326 server-assigned HTTP request IDs. See maintenance/notes/upstream-sync-20261221-v2526.md.",
       "Formal v2.5.21 selected #1300 Anthropic signature validation and Bedrock/Vertex compact authorization; catalog-only GPT-6.3 Astra discovery fix. Preserve local DeepSeek replay, explicit account/group restrictions and financial contracts. See maintenance/notes/upstream-sync-models63-v2521.md.",

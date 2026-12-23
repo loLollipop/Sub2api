@@ -156,6 +156,8 @@ export interface MonitorMatrixBucket {
   bucket_start: string
   metrics: MonitorMetric
   health: MonitorHealth
+  /** Whether the rate has a denominator, even when absolute counts are hidden. */
+  has_requests?: boolean
 }
 
 /** One bucket of a group's degradation (降智) probe history. */

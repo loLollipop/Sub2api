@@ -54,7 +54,7 @@ func TestUpdateSourceOfficialReleaseCheckpointsAreSeparateFromReviewedMain(t *te
 	require.Len(t, sources, 2)
 	require.Equal(t, "v"+forkImportedVersion, sources[0].releaseTag)
 	require.Equal(t, forkImportedCommit, sources[0].releaseCommit)
-	require.Equal(t, "v0.2.31", sources[1].releaseTag)
-	require.Equal(t, "eb78a3370021d777dba47b3c5774e8165c49eea3", sources[1].releaseCommit)
+	require.Equal(t, "v0.2.32", sources[1].releaseTag)
+	require.Equal(t, "998890b2d8841464191cea06a297b27d39adb2f6", sources[1].releaseCommit)
 	require.Equal(t, originalReviewedCommit, sources[1].commit)
 }

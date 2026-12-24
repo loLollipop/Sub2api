@@ -53,7 +53,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { MonitorMatrixRow } from '@/api/channelMonitorV2'
-import { availabilityTextClass, formatMonitorMs, formatMonitorPercent } from '@/features/channel-monitor-v2/monitorFormat'
+import { availabilityTextClass, formatMonitorMs, formatMonitorPercent, observedMonitorRate } from '@/features/channel-monitor-v2/monitorFormat'
 import { providerGradient, useChannelMonitorFormat } from '@/composables/useChannelMonitorFormat'
 import ProviderIcon from './ProviderIcon.vue'
 import ChannelMonitorV3Timeline from './ChannelMonitorV3Timeline.vue'
@@ -85,10 +85,13 @@ const latestBucket = computed(() => [...props.row.buckets]
 const latestMetrics = computed(() => latestBucket.value?.metrics ?? props.row.metrics)
 const latestHealth = computed(() => latestBucket.value?.health ?? props.row.health)
 // The cards show the newest completed monitoring bucket, not the selected-range aggregate.
-const cacheRate = computed(() => formatMonitorPercent(latestMetrics.value.cache_rate))
-const availabilityPercent = computed(() => (1 - latestMetrics.value.error_rate) * 100)
-const successRate = computed(() => formatMonitorPercent(availabilityPercent.value / 100))
-const availabilityClass = computed(() => availabilityTextClass(availabilityPercent.value))
+const cacheRate = computed(() => formatMonitorPercent(observedMonitorRate(latestMetrics.value.cache_rate, latestMetrics.value.has_cache_samples)))
+const availability = computed(() => observedMonitorRate(
+  1 - latestMetrics.value.error_rate,
+  latestBucket.value?.has_requests ?? latestMetrics.value.has_samples,
+))
+const successRate = computed(() => formatMonitorPercent(availability.value))
+const availabilityClass = computed(() => availabilityTextClass(availability.value === null ? null : availability.value * 100))
 const ttft = computed(() => formatMonitorMs(latestMetrics.value.ttft.p50_ms))
 const showInsufficientSample = computed(() => {
   const overall = latestHealth.value.overall

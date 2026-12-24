@@ -89,14 +89,23 @@ func TestChannelMonitorV2HistogramOverflowNeverLeaksInt32MaxSentinel(t *testing.
 
 func TestChannelMonitorV2MetricIncludesSuccessRate(t *testing.T) {
 	acc := newMetricAccumulator()
+	empty := acc.metric(1, false)
+	require.False(t, empty.HasSamples)
+	require.False(t, empty.HasCacheSamples)
+
 	acc.success, acc.errors = 80, 20
 	metric := acc.metric(1, false)
+	require.True(t, metric.HasSamples)
+	require.False(t, metric.HasCacheSamples)
 	require.Equal(t, int64(100), metric.RequestCount)
 	require.InDelta(t, 0.8, metric.SuccessRate, 0.0001)
 	require.InDelta(t, 0.2, metric.ErrorRate, 0.0001)
 	require.Nil(t, metric.UpstreamAffectedRequests)
 
+	acc.input = 100
 	adminMetric := acc.metric(1, true)
+	require.True(t, adminMetric.HasCacheSamples)
+	require.Zero(t, adminMetric.CacheRate)
 	require.NotNil(t, adminMetric.UpstreamAffectedRequests)
 }
 

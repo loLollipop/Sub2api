@@ -144,6 +144,8 @@ const isAuthenticated = computed(() => authStore.isAuthenticated)
 const selectedPlatform = ref<string>('all')
 const selectedGroupId = ref<number | 'all'>('all')
 const searchQuery = ref('')
+const appliedSearchQuery = ref('')
+const SEARCH_DEBOUNCE_MS = 120
 const selectedBilling = ref('all')
 const viewMode = ref<'grid' | 'list'>('grid')
 const sortOrder = ref('name')
@@ -163,6 +165,16 @@ const sortOptions = computed(() => [
   { value: 'name-desc', label: t('modelPlaza.list.nameDesc') },
   { value: 'provider', label: t('modelPlaza.list.byProvider') }
 ])
+
+watch(searchQuery, (value, _, onCleanup) => {
+  const query = value.trim().toLowerCase()
+  if (!query) {
+    appliedSearchQuery.value = ''
+    return
+  }
+  const timer = setTimeout(() => { appliedSearchQuery.value = query }, SEARCH_DEBOUNCE_MS)
+  onCleanup(() => clearTimeout(timer))
+}, { flush: 'sync' })
 
 const hasActiveFilters = computed(() => selectedPlatform.value !== 'all' || selectedGroupId.value !== 'all' || searchQuery.value.trim() !== '' || selectedBilling.value !== 'all')
 const resetFilters = () => {
@@ -212,7 +224,7 @@ const filteredGroups = computed(() => {
     groups = groups.map(g => ({ ...g, models: g.models.filter(m => modelProvider(m) === selectedPlatform.value) })).filter(g => g.models.length > 0)
   }
   // 模型名搜索:分组内只留命中的模型,整组无命中则隐藏该分组。
-  const q = searchQuery.value.trim().toLowerCase()
+  const q = appliedSearchQuery.value
   if (q) {
     groups = groups
       .map((g) => ({ ...g, models: g.models.filter((m) => {
@@ -253,7 +265,7 @@ const pageGroups = computed(() => {
   }
   return [...sections.values()]
 })
-watch([selectedPlatform, selectedGroupId, selectedBilling, searchQuery, sortOrder, () => props.response], () => { page.value = 1 }, { flush: 'sync' })
+watch([selectedPlatform, selectedGroupId, selectedBilling, appliedSearchQuery, sortOrder, () => props.response], () => { page.value = 1 }, { flush: 'sync' })
 
 function changePage(next: number) {
   page.value = next

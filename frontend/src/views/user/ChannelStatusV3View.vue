@@ -20,7 +20,7 @@
           <button v-for="option in ranges" :key="option.value" type="button" class="tab !px-2.5 !py-1 text-xs" :class="filter.range === option.value ? 'tab-active' : ''" @click="setRange(option.value)">{{ option.label }}</button>
           <span class="mx-1 hidden h-5 w-px bg-gray-200 dark:bg-dark-700 sm:block" />
           <span class="text-xs text-gray-500 dark:text-gray-400">{{ t('channelMonitorV3.description') }}</span>
-          <span v-if="snapshot" class="ml-auto text-xs font-medium tabular-nums text-gray-500 dark:text-gray-400">{{ t('channelMonitorV3.summary', { success: formatPercent(1 - (latestSnapshotMetrics?.error_rate ?? 0)), cache: formatPercent(latestSnapshotMetrics?.cache_rate ?? 0) }) }}</span>
+          <span v-if="snapshotSummary" class="ml-auto text-xs font-medium tabular-nums text-gray-500 dark:text-gray-400">{{ snapshotSummary }}</span>
         </div>
       </section>
 
@@ -94,7 +94,7 @@ import type { MonitorFilter, MonitorMatrixResponse, MonitorRange, MonitorSnapsho
 import type { Group } from '@/types'
 import ChannelMonitorV3Card from '@/components/user/monitor/ChannelMonitorV3Card.vue'
 import { useChannelMonitorFormat } from '@/composables/useChannelMonitorFormat'
-import { formatMonitorPercent } from '@/features/channel-monitor-v2/monitorFormat'
+import { formatMonitorPercent, observedMonitorRate } from '@/features/channel-monitor-v2/monitorFormat'
 import { buildChannelStatusLayout, channelStatusLayoutBlockKey } from '@/features/channel-monitor-v2/channelStatusLayout'
 
 const { t, locale } = useI18n()
@@ -155,7 +155,15 @@ const latestSnapshotMetrics = computed(() => {
   return trend.at(-1)?.metrics ?? snapshot.value?.metrics
 })
 
-function formatPercent(value: number) { return formatMonitorPercent(value, locale.value || 'zh-CN') }
+const snapshotSummary = computed(() => {
+  const metrics = latestSnapshotMetrics.value
+  if (!metrics) return ''
+  const language = locale.value || 'zh-CN'
+  return t('channelMonitorV3.summary', {
+    success: formatMonitorPercent(observedMonitorRate(1 - metrics.error_rate, metrics.has_samples), language),
+    cache: formatMonitorPercent(observedMonitorRate(metrics.cache_rate, metrics.has_cache_samples), language),
+  })
+})
 function formatTime(value?: string) { if (!value) return '-'; return new Intl.DateTimeFormat(locale.value || undefined, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value)) }
 function setRange(value: MonitorRange) { filter.value = { ...filter.value, range: value } }
 

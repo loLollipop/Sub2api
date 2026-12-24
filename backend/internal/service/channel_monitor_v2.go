@@ -107,6 +107,8 @@ type ChannelMonitorV2Metric struct {
 	CacheRate                float64                 `json:"cache_rate"`
 	CacheRateNumerator       int64                   `json:"cache_rate_numerator"`
 	CacheRateDenominator     int64                   `json:"cache_rate_denominator"`
+	HasSamples               bool                    `json:"has_samples"`
+	HasCacheSamples          bool                    `json:"has_cache_samples"`
 	TTFT                     ChannelMonitorV2Latency `json:"ttft"`
 	Duration                 ChannelMonitorV2Latency `json:"duration"`
 	UpstreamAffectedRequests *int64                  `json:"upstream_affected_requests,omitempty"`
@@ -722,6 +724,9 @@ func redactChannelMonitorV2Metric(m *ChannelMonitorV2Metric, hideThroughput bool
 	if m == nil {
 		return
 	}
+	// Retain the existence of each denominator without retaining its size.
+	m.HasSamples = m.HasSamples || m.RequestCount > 0
+	m.HasCacheSamples = m.HasCacheSamples || m.CacheRateDenominator > 0
 	m.SuccessRequests = 0
 	m.ErrorRequests = 0
 	m.RequestCount = 0

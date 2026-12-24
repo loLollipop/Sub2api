@@ -60,7 +60,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { MonitorMatrixBucket } from '@/api/channelMonitorV2'
-import { availabilityBarClass, formatMonitorMs, formatMonitorPercent } from '@/features/channel-monitor-v2/monitorFormat'
+import { availabilityBarClass, formatMonitorMs, formatMonitorPercent, observedMonitorRate } from '@/features/channel-monitor-v2/monitorFormat'
 
 const props = withDefaults(defineProps<{
   buckets?: MonitorMatrixBucket[]
@@ -160,9 +160,9 @@ const displayBars = computed<TimelineBar[]>(() => {
       : props.length - real.length + offset
     if (index < 0 || index >= props.length) continue
     // Public responses hide the count. Older responses can still use scored buckets.
-    const hasRequests = bucket.has_requests ?? (bucket.metrics.request_count > 0 || bucket.health.overall !== 'unknown')
-    const errorRate = bucket.metrics.error_rate
-    const availability = hasRequests && errorRate >= 0 && errorRate <= 1 ? 1 - errorRate : null
+    const { metrics } = bucket
+    const hasRequests = bucket.has_requests ?? metrics.has_samples ?? (metrics.request_count > 0 || bucket.health.overall !== 'unknown')
+    const availability = observedMonitorRate(1 - metrics.error_rate, hasRequests)
     const percent = availability === null ? null : availability * 100
     bars[index] = {
       key: bucket.bucket_start,
@@ -170,9 +170,9 @@ const displayBars = computed<TimelineBar[]>(() => {
       heightPct: percent === null ? 15 : Math.max(35, percent),
       title: t('channelMonitorV3.timelineTooltip', {
         time: formatBucketTime(bucket.bucket_start),
-        availability: availability === null ? '-' : formatMonitorPercent(availability, locale.value || 'zh-CN'),
-        cache: formatMonitorPercent(bucket.metrics.cache_rate, locale.value || 'zh-CN'),
-        ttft: formatMonitorMs(bucket.metrics.ttft.p50_ms),
+        availability: formatMonitorPercent(availability, locale.value || 'zh-CN'),
+        cache: formatMonitorPercent(observedMonitorRate(metrics.cache_rate, metrics.has_cache_samples), locale.value || 'zh-CN'),
+        ttft: formatMonitorMs(metrics.ttft.p50_ms),
       }),
     }
   }

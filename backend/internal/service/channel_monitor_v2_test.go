@@ -631,6 +631,9 @@ func TestRedactChannelMonitorV2MetricKeepsRates(t *testing.T) {
 	require.Zero(t, m.ErrorRequests)
 	require.Zero(t, m.TokenCount)
 	require.Zero(t, m.CacheRateNumerator)
+	require.Zero(t, m.CacheRateDenominator)
+	require.True(t, m.HasSamples)
+	require.True(t, m.HasCacheSamples)
 	require.Zero(t, m.TTFT.SampleCount)
 	require.Nil(t, m.UpstreamAffectedRequests)
 	require.InDelta(t, 0.1, m.ErrorRate, 0.0001)
@@ -643,6 +646,8 @@ func TestRedactChannelMonitorV2MetricKeepsRates(t *testing.T) {
 	require.Zero(t, m.RPM)
 	require.Zero(t, m.TPM)
 	require.InDelta(t, 0.1, m.ErrorRate, 0.0001)
+	require.True(t, m.HasSamples)
+	require.True(t, m.HasCacheSamples)
 }
 
 func TestChannelMonitorV2HealthTTFTAtTargetIsHealthy(t *testing.T) {

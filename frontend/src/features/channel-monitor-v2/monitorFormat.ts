@@ -56,7 +56,13 @@ export function formatMonitorTokensPerSecond(tpm: number | null | undefined): st
 }
 
 
-export function formatMonitorPercent(value: number, locale = monitorIntlLocale()): string {
+/** Missing flags are accepted for payloads produced by older servers. */
+export function observedMonitorRate(value: number, hasSamples?: boolean): number | null {
+  return hasSamples !== false && value >= 0 && value <= 1 ? value : null
+}
+
+export function formatMonitorPercent(value: number | null, locale = monitorIntlLocale()): string {
+  if (value === null) return '-'
   return `${new Intl.NumberFormat(locale, {
     minimumFractionDigits: value < 0.01 ? 2 : 1,
     maximumFractionDigits: value < 0.01 ? 2 : 1,

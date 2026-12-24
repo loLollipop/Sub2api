@@ -55,10 +55,12 @@ function row(overall: MonitorHealth['overall']): MonitorMatrixRow {
   }
 }
 
-function mountCard(overall: MonitorHealth['overall']) {
+function mountCard(overall: MonitorHealth['overall'], update?: Partial<MonitorMetric>) {
+  const item = row(overall)
+  Object.assign(item.buckets[0]!.metrics, update)
   return mount(ChannelMonitorV3Card, {
     props: {
-      row: row(overall),
+      row: item,
       countdownSeconds: 0,
       timelineLength: 12,
     },
@@ -90,5 +92,15 @@ describe('ChannelMonitorV3Card status badge', () => {
     expect(wrapper.text()).not.toContain('monitorCommon.status.operational')
     expect(wrapper.text()).not.toContain('monitorCommon.status.degraded')
     expect(wrapper.text()).not.toContain('monitorCommon.status.failed')
+  })
+
+  it('distinguishes missing samples from an observed zero cache rate and full availability', () => {
+    const noSamples = mountCard('unknown', { has_samples: false, has_cache_samples: false, error_rate: 0, cache_rate: 0 })
+    const observed = mountCard('unknown', { has_samples: true, has_cache_samples: true, error_rate: 0, cache_rate: 0 })
+    function rates(wrapper: ReturnType<typeof mountCard>) {
+      return wrapper.findAll('.channel-signal-card__metric').slice(0, 2).map(metric => metric.get('.tabular-nums').text())
+    }
+    expect(rates(noSamples)).toEqual(['-', '-'])
+    expect(rates(observed)).toEqual(['0.00%', '100.0%'])
   })
 })

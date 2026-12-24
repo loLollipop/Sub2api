@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import ModelPlazaContent from '../ModelPlazaContent.vue'
 import PlazaFilterBar from '../PlazaFilterBar.vue'
@@ -34,6 +34,9 @@ function mountContent(groups: ModelPlazaGroup[]) {
 }
 
 describe('ModelPlazaContent catalog', () => {
+  beforeEach(() => { vi.useFakeTimers() })
+  afterEach(() => { vi.useRealTimers() })
+
   it('treats whitespace search as unfiltered when there are no models', async () => {
     const wrapper = mountContent([])
     await wrapper.get('input[type="search"]').setValue('   ')
@@ -93,6 +96,7 @@ describe('ModelPlazaContent catalog', () => {
     expect(filter.props('platforms')).toEqual(['anthropic', 'openai'])
     expect(filter.props('groups')[0].platforms).toEqual(['openai', 'anthropic'])
     await wrapper.get('input[type="search"]').setValue('Anthropic')
+    await vi.advanceTimersByTimeAsync(120)
     expect(wrapper.findAllComponents(PlazaCatalogCard).map(card => card.props('entry').name)).toEqual(['claude-sonnet-4'])
     await wrapper.get('input[type="search"]').setValue('')
     filter.vm.$emit('update:platform', 'openai')
@@ -140,8 +144,10 @@ describe('ModelPlazaContent catalog', () => {
     expect(wrapper.findComponent(PlazaCatalogCard).props('entry').platform).toBe('openai')
     filter.vm.$emit('update:platform', 'all')
     await wrapper.get('input[type="search"]').setValue('DeepSeek')
+    await vi.advanceTimersByTimeAsync(120)
     expect(wrapper.findAllComponents(PlazaCatalogCard).map(card => card.props('entry').name)).toEqual(['deepseek-chat'])
     await wrapper.get('input[type="search"]').setValue('OpenAI')
+    await vi.advanceTimersByTimeAsync(120)
     expect(wrapper.findAllComponents(PlazaCatalogCard).map(card => card.props('entry').name)).toEqual(['gpt-4.1'])
   })
 
@@ -205,11 +211,19 @@ describe('ModelPlazaContent catalog', () => {
     await wrapper.vm.$nextTick()
     expect(wrapper.findAllComponents(PlazaCatalogCard)).toHaveLength(6)
     expect(scrollIntoView).toHaveBeenCalledOnce()
-    await wrapper.get('input[type="search"]').setValue('model-29')
+    const search = wrapper.get('input[type="search"]')
+    await search.setValue('missing')
+    await vi.advanceTimersByTimeAsync(100)
+    await search.setValue('model-29')
+    await vi.advanceTimersByTimeAsync(20)
+    expect(wrapper.findComponent(Pagination).props('page')).toBe(2)
+    expect(wrapper.findAllComponents(PlazaCatalogCard)).toHaveLength(6)
+    await vi.advanceTimersByTimeAsync(100)
     expect(wrapper.findAllComponents(PlazaCatalogCard)).toHaveLength(1)
     expect(wrapper.findComponent(PlazaCatalogCard).props('entry').name).toBe('model-29')
     expect(wrapper.findComponent(Pagination).exists()).toBe(false)
-    await wrapper.get('input[type="search"]').setValue('')
+    await search.setValue('')
+    expect(wrapper.findAllComponents(PlazaCatalogCard)).toHaveLength(24)
     wrapper.findComponent(Pagination).vm.$emit('update:page', 2)
     await wrapper.vm.$nextTick()
     await wrapper.setProps({ response: { description: '', groups: [group(2, 'openai', 1, [model('new')])] } })
@@ -219,6 +233,7 @@ describe('ModelPlazaContent catalog', () => {
   it('switches card/list layouts without losing the active search', async () => {
     const wrapper = mountContent([group(1, 'openai', 1, [model('gpt'), model('other')])])
     await wrapper.get('input[type="search"]').setValue('gpt')
+    await vi.advanceTimersByTimeAsync(120)
     await wrapper.get('[aria-label="modelPlaza.list.listView"]').trigger('click')
     expect(wrapper.findComponent(PlazaCatalogCard).props('view')).toBe('list')
     expect(wrapper.findAllComponents(PlazaCatalogCard)).toHaveLength(1)

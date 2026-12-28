@@ -76,6 +76,8 @@ const messages: Record<string, string> = {
   'usage.latencyDuration': 'Total',
   'usage.outputRate': 'Output rate',
   'usage.outputRateHint': 'Average output tokens per second over the whole request (including time to first token)',
+  'usage.cacheTtlOverridden5m': 'Billed as 5m',
+  'usage.cacheTtlOverridden1h': 'Billed as 1h',
 }
 
 vi.mock('vue-i18n', async () => {
@@ -175,6 +177,29 @@ describe('usage table column layout', () => {
     expect(wrapper.find('.overflow-auto').exists()).toBe(false)
     wrapper.unmount()
   })
+})
+
+it.each([
+  [10, 0, '5m', '5m'],
+  [0, 10, '1H', '1h'],
+] as const)('matches the TTL badge to the billed duration (%s 5m tokens, %s 1h tokens)', async (fiveMinute, oneHour, badge, billed) => {
+  const wrapper = mount(UsageTable, {
+    props: {
+      data: [{ ...baseImageRow, image_count: 0, billing_mode: 'token', cache_creation_tokens: 10,
+        cache_creation_5m_tokens: fiveMinute, cache_creation_1h_tokens: oneHour, cache_ttl_overridden: true }],
+      loading: false,
+      columns: [],
+    },
+    global: { stubs: { DataTable: DataTableStub, EmptyState: true, Icon: true, Teleport: true } },
+  })
+  try {
+    await wrapper.get('[role="button"][aria-label="usage.tokenDetails"]').trigger('mouseenter')
+    const tooltip = wrapper.get('.usage-token-tooltip').text()
+    expect(tooltip).toContain(`R-${badge}`)
+    expect(tooltip).toContain(`Billed as ${billed}`)
+  } finally {
+    wrapper.unmount()
+  }
 })
 
 describe('admin UsageTable tooltip', () => {

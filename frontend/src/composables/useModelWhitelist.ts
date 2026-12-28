@@ -639,15 +639,18 @@ export function buildModelMappingObject(
   return Object.keys(mapping).length > 0 ? mapping : null
 }
 
-// Keep an explicitly selected whitelist model from being shadowed by a stale
-// mapping when the account editor saves both restriction modes together.
+// Whitelist entries take precedence unless a newer mapping edit selected the same key.
 export function dropMappingsShadowedByWhitelist(
   allowedModels: string[],
-  mappings: ModelMappingEntry[]
+  mappings: ModelMappingEntry[],
+  preferMapping?: ReadonlySet<string>
 ): ModelMappingEntry[] {
   if (mappings.length === 0 || allowedModels.length === 0) return mappings
   const whitelisted = new Set(allowedModels.map((model) => model.trim()).filter((model) => model && !model.includes('*')))
-  return mappings.filter((entry) => !whitelisted.has(entry.from.trim()))
+  return mappings.filter(({ from }) => {
+    const key = from.trim()
+    return !whitelisted.has(key) || preferMapping?.has(key)
+  })
 }
 
 export function mergeUpstreamIdentityMappings(

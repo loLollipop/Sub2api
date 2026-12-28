@@ -3801,10 +3801,40 @@ const normalizePoolModeRetryCount = (value: number) => {
   return normalized
 }
 
+// Record the last valid edit per source model without removing draft rows.
+const preferModelMapping = new Set<string>()
+watch(
+  () => new Set(allowedModels.value.map(model => model.trim()).filter(model => model && !model.includes('*'))),
+  (current, previous) => {
+    for (const model of current) {
+      if (!previous.has(model)) preferModelMapping.delete(model)
+    }
+  },
+  { flush: 'sync' }
+)
+watch(
+  () => {
+    const targets = new Map<string, string>()
+    for (const mapping of modelMappings.value) {
+      const from = mapping.from.trim()
+      const to = mapping.to.trim()
+      if (from && to && isValidWildcardPattern(from) && !to.includes('*')) targets.set(from, to)
+    }
+    return targets
+  },
+  (current, previous) => {
+    for (const [from, to] of current) {
+      if (from !== to && previous.get(from) !== to) preferModelMapping.add(from)
+    }
+  },
+  { flush: 'sync' }
+)
+
 const loadModelRestrictionFromMapping = (rawMapping?: Record<string, unknown>) => {
   const parsed = splitModelMappingObject(rawMapping)
   allowedModels.value = parsed.allowedModels
   modelMappings.value = parsed.modelMappings
+  preferModelMapping.clear()
   modelRestrictionMode.value =
     parsed.modelMappings.length > 0 && parsed.allowedModels.length === 0
       ? 'mapping'
@@ -3815,7 +3845,7 @@ const buildModelRestrictionMapping = () =>
   buildModelMappingObject(
     'combined',
     allowedModels.value,
-    dropMappingsShadowedByWhitelist(allowedModels.value, modelMappings.value)
+    dropMappingsShadowedByWhitelist(allowedModels.value, modelMappings.value, preferModelMapping)
   )
 
 const applyOpenAIModelMappingCredentials = (credentials: Record<string, unknown>) => {
@@ -4259,9 +4289,7 @@ const syncFormFromAccount = (newAccount: Account | null) => {
       const oauthCredentials = newAccount.credentials as Record<string, unknown>
       loadModelRestrictionFromMapping(oauthCredentials.model_mapping as Record<string, unknown> | undefined)
     } else {
-      modelRestrictionMode.value = 'whitelist'
-      modelMappings.value = []
-      allowedModels.value = []
+      loadModelRestrictionFromMapping()
     }
     poolModeEnabled.value = false
     poolModeRetryCount.value = DEFAULT_POOL_MODE_RETRY_COUNT

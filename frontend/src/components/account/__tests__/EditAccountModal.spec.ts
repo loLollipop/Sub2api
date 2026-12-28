@@ -521,6 +521,35 @@ describe('EditAccountModal whitelist saves', () => {
     wrapper.unmount()
   })
 
+  it.each([false, true])('uses the last edit for a shared model key (reselect whitelist: %s)', async (reselect) => {
+    const account = buildAccount()
+    account.credentials.model_mapping = { 'gpt-5.2': 'gpt-5.2', 'gpt-latest': 'gpt-5.2' }
+    updateAccountMock.mockResolvedValue(account)
+    const wrapper = mountModal(account)
+    await flushPromises()
+
+    const tab = (label: string) => wrapper.findAll('button').find(button => button.text() === `admin.accounts.${label}`)!
+    await tab('modelMapping').trigger('click')
+    await tab('addMapping').trigger('click')
+    await wrapper.findAll('input[placeholder="admin.accounts.requestModel"]').at(-1)!.setValue(' gpt-5.2 ')
+    await wrapper.findAll('input[placeholder="admin.accounts.actualModel"]').at(-1)!.setValue('gpt-5.2-2025-12-11')
+    if (reselect) {
+      await tab('modelWhitelist').trigger('click')
+      const whitelist = wrapper.getComponent(ModelWhitelistSelectorStub)
+      whitelist.vm.$emit('update:modelValue', [])
+      whitelist.vm.$emit('update:modelValue', ['gpt-5.2'])
+      await flushPromises()
+    }
+    await wrapper.get('form#edit-account-form').trigger('submit.prevent')
+    await flushPromises()
+
+    expect(updateAccountMock.mock.calls[0]?.[1]?.credentials?.model_mapping).toEqual({
+      'gpt-5.2': reselect ? 'gpt-5.2' : 'gpt-5.2-2025-12-11',
+      'gpt-latest': 'gpt-5.2'
+    })
+    wrapper.unmount()
+  })
+
   it.each(accountCases)('$name keeps a wildcard mapping when a wildcard is entered in the whitelist', async ({ build }) => {
     const account = build()
     account.credentials.model_mapping = { 'claude-*': 'claude-sonnet-4-5' }

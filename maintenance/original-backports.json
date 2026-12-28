@@ -20,19 +20,21 @@
     "v0.2.29": "b0d97176144fddc6e860a011bb43e10397650165",
     "v0.2.30": "bbdd6de93857a7c3c1a678488f9a963ba4406896",
     "v0.2.31": "eb78a3370021d777dba47b3c5774e8165c49eea3",
-    "v0.2.32": "998890b2d8841464191cea06a297b27d39adb2f6"
+    "v0.2.32": "998890b2d8841464191cea06a297b27d39adb2f6",
+    "v0.2.33": "efc24fdc0bc22376cb0c5652960c4637269155b9"
   },
-  "latest_reviewed_main_commit": "998890b2d8841464191cea06a297b27d39adb2f6",
+  "latest_reviewed_main_commit": "efc24fdc0bc22376cb0c5652960c4637269155b9",
   "monitoring_policy": "official-releases-only; ignore draft, prerelease and unreleased branch commits",
-  "reviewed_release_tag": "v0.2.32",
-  "reviewed_release_commit": "998890b2d8841464191cea06a297b27d39adb2f6",
+  "reviewed_release_tag": "v0.2.33",
+  "reviewed_release_commit": "efc24fdc0bc22376cb0c5652960c4637269155b9",
   "checkpoint_meaning": "Selectively reviewed/backported source history, not a complete merge of the upstream release.",
   "base_commit": "60afb8d325785f37f0a09df02b5b21ad9ddf2960",
   "selection_policy": "selective-behavior-backport-with-regression-tests",
   "cumulative_sync": {
     "status": "selective_sync_recorded_with_resolved_historical_deferrals_and_explicit_remaining_scope",
-    "source_head": "998890b2d8841464191cea06a297b27d39adb2f6",
+    "source_head": "efc24fdc0bc22376cb0c5652960c4637269155b9",
     "implemented_with_local_regression": [
+      "v0.2.33 selective sync: OpenAI-compatible monitor version paths (#9688) and the billed cache TTL badge (#9655). See maintenance/notes/upstream-sync-20261228-dual.md.",
       "v0.2.32 selective sync: drop unsupported max_tool_calls at native Codex OAuth request normalization. See maintenance/notes/upstream-sync-20261223-dual.md.",
       "v0.2.31 selective sync: context-aware Gemini/Antigravity OAuth retry waits, Antigravity Google AI Plus paid tier recognition, and idle connection cleanup on WebSearch client cache eviction.",
       "v0.2.30 selective sync: Eight backend groups: compact platform isolation, Vertex count_tokens, stable allOf order, server tool filtering, compact TTL, Gemini retry hints, CN-provider reset/overload and Chat refusal/filter terminals. See maintenance/notes/upstream-sync-20261218-dual.md and complete per-commit ledger; explicit deferrals remain.",
@@ -388,7 +390,7 @@
     },
     "source_inventory": ".artifacts/dual-sync-20261118/original-selection-ledger.json"
   },
-  "latest_observed_main_commit": "f6ad4e66c45eda17c223dca35ce3250b7e927eae",
+  "latest_observed_main_commit": "efc24fdc0bc22376cb0c5652960c4637269155b9",
   "sync_20261118_v0223": {
     "evidence": "maintenance/notes/upstream-sync-20261118-v0223.md",
     "source_inventory": "maintenance/notes/original-selection-ledger-20261118-v0223.json",
@@ -663,7 +665,7 @@
       "real_redis_integration": false
     }
   },
-  "latest_observed_release_commit": "998890b2d8841464191cea06a297b27d39adb2f6",
+  "latest_observed_release_commit": "efc24fdc0bc22376cb0c5652960c4637269155b9",
   "dual_sync_20261202_v2423": {
     "baseline_head": "f4d94fae43089833c9f9617fc6b5ae763afa6468",
     "from_release": "v0.2.26",

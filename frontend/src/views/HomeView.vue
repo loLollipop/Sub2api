@@ -17,10 +17,10 @@
   <div
     v-else-if="compactHomeEnabled"
     data-testid="compact-home"
-    class="compact-home-theme flex min-h-screen flex-col text-gray-900 dark:text-white"
+    class="compact-home-theme flex min-h-svh flex-col"
   >
     <GGBondBackdrop variant="home" />
-    <header class="border-b border-gray-200 px-4 py-4 sm:px-6 dark:border-dark-800">
+    <header class="compact-home-header px-4 py-4 sm:px-6">
       <nav class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 sm:gap-4">
         <div class="flex min-w-36 flex-1 items-center gap-3">
           <img
@@ -28,7 +28,7 @@
             alt="Logo"
             class="h-9 w-9 shrink-0 rounded-full object-contain"
           />
-          <span class="brand-gradient min-w-0 truncate text-base font-semibold">{{ siteName }}</span>
+          <span class="min-w-0 truncate text-base font-semibold">{{ siteName }}</span>
         </div>
         <div class="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2">
           <router-link
@@ -58,7 +58,7 @@
           </button>
           <router-link
             :to="isAuthenticated ? dashboardPath : '/login'"
-            class="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-primary-700 px-4 py-2 text-sm font-medium text-white hover:bg-primary-800 dark:bg-primary-400 dark:text-primary-950 dark:hover:bg-primary-300"
+            class="btn btn-primary min-h-10 shrink-0"
           >
             {{ isAuthenticated ? t('home.dashboard') : t('home.login') }}
           </router-link>
@@ -67,24 +67,24 @@
     </header>
 
     <main class="flex min-w-0 flex-1 items-center justify-center px-4 py-16 sm:px-6">
-      <div class="min-w-0 max-w-2xl text-center">
+      <div class="compact-home-card min-w-0 max-w-2xl text-center">
         <img
           :src="siteLogo || '/logo.svg'"
           alt="Logo"
           class="mx-auto mb-6 h-20 w-20 rounded-full object-contain"
         />
-        <h1 class="home-title-gradient [overflow-wrap:anywhere] text-3xl font-bold md:text-4xl">{{ siteName }}</h1>
+        <h1 class="[overflow-wrap:anywhere] text-3xl font-semibold tracking-tight md:text-4xl">{{ siteName }}</h1>
         <p v-if="siteSubtitle.trim()" class="mt-4 whitespace-pre-wrap [overflow-wrap:anywhere] text-base text-gray-600 dark:text-dark-300">{{ siteSubtitle }}</p>
         <router-link
           :to="isAuthenticated ? dashboardPath : '/login'"
-          class="mt-8 inline-flex min-h-10 items-center justify-center rounded-lg bg-primary-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-primary-700"
+          class="btn btn-primary mt-8 min-h-10"
         >
           {{ isAuthenticated ? t('home.goToDashboard') : t('home.login') }}
         </router-link>
       </div>
     </main>
 
-    <footer class="min-w-0 border-t border-gray-200 px-4 py-5 text-center text-sm text-gray-500 [overflow-wrap:anywhere] sm:px-6 dark:border-dark-800 dark:text-dark-400">
+    <footer class="compact-home-footer min-w-0 px-4 py-5 text-center text-sm [overflow-wrap:anywhere] sm:px-6">
       <p class="mx-auto max-w-3xl text-xs leading-6">{{ t('home.footer.riskStrip') }}</p>
       <p class="mt-3">&copy; {{ currentYear }} {{ siteName }}</p>
       <div class="mt-3">
@@ -194,5 +194,23 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.compact-home-theme { position: relative; isolation: isolate; background: var(--theme-bg); }
+.compact-home-theme {
+  position: relative;
+  isolation: isolate;
+  background: var(--app-page-bg);
+  color: var(--ui-text-highlighted);
+}
+.compact-home-header, .compact-home-footer { background: var(--ui-bg); }
+.compact-home-header { border-bottom: 1px solid var(--ui-border); }
+.compact-home-footer {
+  border-top: 1px solid var(--ui-border);
+  color: var(--ui-text-muted);
+}
+.compact-home-card {
+  width: 100%;
+  padding: clamp(24px, 5vw, 54px) 16px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--ui-bg) 90%, transparent);
+}
 </style>

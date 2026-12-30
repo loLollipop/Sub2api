@@ -14,6 +14,7 @@
               <input
                 v-model="searchQuery"
                 type="text"
+                :aria-label="t('admin.groups.searchGroups')"
                 :placeholder="t('admin.groups.searchGroups')"
                 class="input pl-10"
                 @input="handleSearch"
@@ -70,7 +71,7 @@
             >
               <Icon
                 name="refresh"
-                size="md"
+                size="sm"
                 :class="loading ? 'animate-spin' : ''"
               />
             </button>
@@ -84,11 +85,10 @@
                 aria-haspopup="menu"
                 :aria-expanded="showColumnDropdown"
               >
-                <Icon name="grid" size="md" />
+                <Icon name="columns" size="sm" />
                 <span class="groups-action-label">{{
                   t("admin.groups.columnSettings")
                 }}</span>
-                <Icon name="chevronDown" size="xs" class="groups-action-label" />
               </button>
               <div
                 v-if="showColumnDropdown"
@@ -123,18 +123,20 @@
               :title="t('admin.groups.sortOrder')"
               :aria-label="t('admin.groups.sortOrder')"
             >
-              <Icon name="arrowsUpDown" size="md" />
+              <Icon name="arrowsUpDown" size="sm" />
               <span class="groups-action-label">{{ t("admin.groups.sortOrder") }}</span>
             </button>
-            <button
-              type="button"
-              @click="openCreateModal"
-              class="btn btn-primary groups-create-action"
-              data-tour="groups-create-btn"
-            >
-              <Icon name="plus" size="sm" />
-              <span>{{ t("admin.groups.createGroup") }}</span>
-            </button>
+            <HeaderActions>
+              <button
+                type="button"
+                @click="openCreateModal"
+                class="btn btn-primary groups-create-action"
+                data-tour="groups-create-btn"
+              >
+                <Icon name="plus" size="sm" />
+                <span>{{ t("admin.groups.createGroup") }}</span>
+              </button>
+            </HeaderActions>
           </div>
         </div>
       </template>
@@ -150,7 +152,7 @@
           @sort="handleSort"
         >
           <template #cell-name="{ value }">
-            <span class="font-medium text-gray-900 dark:text-white">{{
+            <span class="font-medium text-gray-900 [overflow-wrap:anywhere] dark:text-white">{{
               value
             }}</span>
           </template>
@@ -164,28 +166,28 @@
           <template #cell-platform="{ value }">
             <span
               :class="[
-                'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium',
+                'inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-xs dark:border-dark-600 dark:bg-dark-800',
                 value === 'anthropic'
-                  ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400'
+                  ? 'text-orange-700 dark:text-orange-400'
                   : value === 'openai'
-                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
+                    ? 'text-emerald-700 dark:text-emerald-400'
                     : value === 'antigravity'
-                      ? 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400'
+                      ? 'text-purple-700 dark:text-purple-400'
                       : value === 'grok'
-                        ? 'bg-zinc-200 text-zinc-800 dark:bg-zinc-700 dark:text-zinc-100'
+                        ? 'text-zinc-800 dark:text-zinc-100'
                         : value === 'kimi'
-                          ? 'bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-400'
+                          ? 'text-pink-700 dark:text-pink-400'
                           : value === 'zhipu'
-                            ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400'
+                            ? 'text-indigo-700 dark:text-indigo-400'
                             : value === 'deepseek'
-                              ? 'bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400'
+                              ? 'text-teal-700 dark:text-teal-400'
                               : value === 'minimax'
-                                ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400'
-                                : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
+                                ? 'text-rose-700 dark:text-rose-400'
+                                : 'text-blue-700 dark:text-blue-400',
               ]"
             >
               <PlatformIcon :platform="value" size="xs" />
-              {{ t("admin.groups.platforms." + value) }}
+              <span class="text-gray-700 dark:text-gray-300">{{ t("admin.groups.platforms." + value) }}</span>
             </span>
           </template>
 
@@ -194,9 +196,9 @@
               <!-- Type Badge -->
               <span
                 :class="[
-                  'inline-block rounded-full px-2 py-0.5 text-xs font-medium',
+                  'inline-block rounded-md px-2 py-0.5 text-xs font-medium',
                   row.subscription_type === 'subscription'
-                    ? 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400'
+                    ? 'bg-violet-50 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400'
                     : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300',
                 ]"
               >
@@ -285,7 +287,7 @@
           </template>
 
           <template #cell-rate_multiplier="{ value }">
-            <span class="text-sm text-gray-700 dark:text-gray-300"
+            <span class="text-xs tabular-nums text-gray-700 dark:text-gray-300"
               >{{ value }}x</span
             >
           </template>
@@ -299,7 +301,7 @@
           </template>
 
           <template #cell-account_count="{ row }">
-            <div class="space-y-0.5 text-xs">
+            <div class="space-y-0.5 whitespace-nowrap text-xs tabular-nums">
               <div>
                 <span class="text-gray-500 dark:text-gray-400">{{
                   t("admin.groups.accountsAvailable")
@@ -309,7 +311,7 @@
                   >{{ row.active_account_count || 0 }}</span
                 >
                 <span
-                  class="ml-1 inline-flex items-center rounded bg-gray-100 px-1.5 py-0.5 font-medium text-gray-800 dark:bg-dark-600 dark:text-gray-300"
+                  class="ml-0.5 text-gray-500 dark:text-gray-400"
                   >{{ t("admin.groups.accountsUnit") }}</span
                 >
               </div>
@@ -322,7 +324,7 @@
                   >{{ row.rate_limited_account_count }}</span
                 >
                 <span
-                  class="ml-1 inline-flex items-center rounded bg-gray-100 px-1.5 py-0.5 font-medium text-gray-800 dark:bg-dark-600 dark:text-gray-300"
+                  class="ml-0.5 text-gray-500 dark:text-gray-400"
                   >{{ t("admin.groups.accountsUnit") }}</span
                 >
               </div>
@@ -335,7 +337,7 @@
                   >{{ row.account_count || 0 }}</span
                 >
                 <span
-                  class="ml-1 inline-flex items-center rounded bg-gray-100 px-1.5 py-0.5 font-medium text-gray-800 dark:bg-dark-600 dark:text-gray-300"
+                  class="ml-0.5 text-gray-500 dark:text-gray-400"
                   >{{ t("admin.groups.accountsUnit") }}</span
                 >
               </div>
@@ -358,32 +360,32 @@
 
           <template #cell-usage="{ row }">
             <div v-if="usageLoading" class="text-xs text-gray-400">—</div>
-            <div v-else class="space-y-0.5 text-xs">
-              <div class="text-gray-500 dark:text-gray-400">
-                <span class="text-gray-400 dark:text-gray-500">{{
+            <div v-else class="min-w-28 space-y-0.5 text-xs tabular-nums">
+              <div class="flex items-baseline justify-between gap-3">
+                <span class="text-gray-500 dark:text-gray-400">{{
                   t("admin.groups.usageToday")
                 }}</span>
-                <span class="ml-1 font-medium text-gray-700 dark:text-gray-300"
+                <span class="font-semibold text-gray-900 dark:text-white"
                   >${{
                     formatCost(usageMap.get(row.id)?.today_cost ?? 0)
                   }}</span
                 >
               </div>
-              <div class="text-gray-500 dark:text-gray-400">
-                <span class="text-gray-400 dark:text-gray-500">{{
+              <div class="flex items-baseline justify-between gap-3">
+                <span class="text-gray-500 dark:text-gray-400">{{
                   t("admin.groups.usageYesterday")
                 }}</span>
-                <span class="ml-1 font-medium text-gray-700 dark:text-gray-300"
+                <span class="text-gray-700 dark:text-gray-300"
                   >${{
                     formatCost(usageMap.get(row.id)?.yesterday_cost ?? 0)
                   }}</span
                 >
               </div>
-              <div class="text-gray-500 dark:text-gray-400">
-                <span class="text-gray-400 dark:text-gray-500">{{
+              <div class="flex items-baseline justify-between gap-3">
+                <span class="text-gray-500 dark:text-gray-400">{{
                   t("admin.groups.usageTotal")
                 }}</span>
-                <span class="ml-1 font-medium text-gray-700 dark:text-gray-300"
+                <span class="text-gray-700 dark:text-gray-300"
                   >${{
                     formatCost(usageMap.get(row.id)?.total_cost ?? 0)
                   }}</span
@@ -404,36 +406,37 @@
           </template>
 
           <template #cell-actions="{ row }">
-            <div class="workspace-row-actions">
+            <div class="workspace-row-actions justify-end lg:justify-start">
               <button
                 @click="handleEdit(row)"
                 class="workspace-row-edit"
+                :title="t('common.edit')"
               >
                 <Icon name="edit" size="sm" />
-                <span class="text-xs">{{ t("common.edit") }}</span>
+                <span class="sr-only">{{ t("common.edit") }}</span>
+              </button>
+              <button
+                v-if="!authStore.isSimpleMode"
+                class="workspace-row-edit disabled:opacity-50"
+                data-testid="group-duplicate"
+                :title="
+                  duplicatingGroupIds.has(row.id)
+                    ? t('admin.groups.duplicating')
+                    : t('admin.groups.duplicate')
+                "
+                :disabled="duplicatingGroupIds.has(row.id)"
+                @click="handleDuplicate(row)"
+              >
+                <Icon name="copy" size="sm" />
+                <span class="sr-only">
+                  {{
+                    duplicatingGroupIds.has(row.id)
+                      ? t("admin.groups.duplicating")
+                      : t("admin.groups.duplicate")
+                  }}
+                </span>
               </button>
               <RowActions>
-                <button
-                  v-if="!authStore.isSimpleMode"
-                  data-testid="group-duplicate"
-                  :title="
-                    duplicatingGroupIds.has(row.id)
-                      ? t('admin.groups.duplicating')
-                      : t('admin.groups.duplicate')
-                  "
-                  :disabled="duplicatingGroupIds.has(row.id)"
-                  @click="handleDuplicate(row)"
-
-                >
-                  <Icon name="copy" size="sm" />
-                  <span class="text-xs">
-                    {{
-                      duplicatingGroupIds.has(row.id)
-                        ? t("admin.groups.duplicating")
-                        : t("admin.groups.duplicate")
-                    }}
-                  </span>
-                </button>
                 <button
                   v-if="!authStore.isSimpleMode && row.platform === 'composite'"
                   data-testid="group-composite-routes"
@@ -4415,6 +4418,7 @@ import type { Column } from "@/components/common/types";
 import AppLayout from "@/components/layout/AppLayout.vue";
 import TablePageLayout from "@/components/layout/TablePageLayout.vue";
 import PageHeader from "@/components/layout/PageHeader.vue";
+import HeaderActions from "@/components/layout/HeaderActions.vue";
 import RowActions from "@/components/common/RowActions.vue";
 import DataTable from "@/components/common/DataTable.vue";
 import Pagination from "@/components/common/Pagination.vue";
@@ -4974,6 +4978,7 @@ const submitting = ref(false);
 const sortSubmitting = ref(false);
 const editingGroup = ref<AdminGroup | null>(null);
 let editRequestID = 0;
+let viewUnmounted = false;
 const deletingGroup = ref<AdminGroup | null>(null);
 const duplicatingGroupIds = reactive(new Set<number>());
 const showRateMultipliersModal = ref(false);
@@ -6392,7 +6397,7 @@ const closeEditModal = () => {
 };
 
 const handleUpdateGroup = async () => {
-  if (!editingGroup.value || !showEditModal.value) return;
+  if (!editingGroup.value || !showEditModal.value || submitting.value) return;
   if (!editForm.name.trim()) {
     appStore.showError(t("admin.groups.nameRequired"));
     return;
@@ -6426,6 +6431,7 @@ const handleUpdateGroup = async () => {
     return;
   }
 
+  const editOwner = editRequestID;
   submitting.value = true;
   try {
     // 转换 fallback_group_id: null -> 0 (后端使用 0 表示清除)
@@ -6566,10 +6572,13 @@ const handleUpdateGroup = async () => {
         }
       : payload;
     await adminAPI.groups.update(editingGroup.value.id, requestData);
+    if (viewUnmounted) return;
     appStore.showSuccess(t("admin.groups.groupUpdated"));
-    closeEditModal();
+    // 保存期间可能已经切换分组，或重新打开同一分组的另一份草稿。
+    if (editOwner === editRequestID) closeEditModal();
     loadGroups();
   } catch (error: any) {
+    if (viewUnmounted) return;
     appStore.showError(
       extractApiErrorMessage(error, t("admin.groups.failedToUpdate")),
     );
@@ -7066,28 +7075,25 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
-  editRequestID++;
+  viewUnmounted = true;
+  abortController?.abort();
+  closeEditModal();
   document.removeEventListener("click", handleClickOutside);
   accountSearchRunner.clearAll();
-  clearAllAccountSearchState();
 });
 </script>
 
 <style scoped>
-.groups-workspace {
-  gap: 12px;
-}
-
 .groups-command-bar {
-  display: grid;
-  grid-template-columns: minmax(220px, 1fr) minmax(300px, 1.3fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding-block: 1px;
 }
 
 .groups-search-row {
   display: flex;
+  flex: 0 1 15rem;
   min-width: 0;
   align-items: center;
   gap: 8px;
@@ -7110,15 +7116,14 @@ onUnmounted(() => {
 }
 
 .groups-filter-panel {
-  display: grid;
+  display: flex;
   min-width: 0;
-  grid-template-columns: repeat(3, minmax(104px, 1fr));
   gap: 8px;
 }
 
 .groups-filter-panel > * {
   min-width: 0;
-  width: 100%;
+  width: 9rem;
 }
 
 .groups-filter-toggle {
@@ -7159,14 +7164,15 @@ onUnmounted(() => {
 
 .groups-actions {
   display: flex;
+  margin-left: auto;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 8px;
 }
 
 .groups-icon-action {
-  width: 40px;
-  min-width: 40px;
+  width: 36px;
+  min-width: 36px;
   padding-inline: 0;
 }
 
@@ -7207,23 +7213,14 @@ onUnmounted(() => {
   color: var(--signal-accent);
 }
 
-@media (max-width: 1279px) {
-  .groups-command-bar {
-    grid-template-columns: minmax(220px, 1fr) minmax(280px, 1.25fr);
-  }
-
-  .groups-actions {
-    grid-column: 1 / -1;
-  }
-}
-
 @media (max-width: 767px) {
-  .groups-workspace {
-    gap: 10px;
+  .groups-search-row,
+  .groups-filter-panel {
+    flex-basis: 100%;
   }
 
-  .groups-command-bar {
-    grid-template-columns: minmax(0, 1fr);
+  .groups-filter-panel > * {
+    width: 100%;
   }
 
   .groups-filter-toggle {
@@ -7238,10 +7235,6 @@ onUnmounted(() => {
 
   .groups-filter-panel-open {
     display: grid;
-  }
-
-  .groups-actions {
-    grid-column: auto;
   }
 
   .groups-actions :is(.btn, button) {
@@ -7260,14 +7253,8 @@ onUnmounted(() => {
     display: none;
   }
 
-  .groups-create-action {
-    margin-left: auto;
-  }
-
   .groups-column-menu {
-    right: auto;
-    left: 0;
-    max-width: calc(100dvw - 16px);
+    max-width: calc(100dvw - 80px);
   }
 }
 
@@ -7282,10 +7269,6 @@ onUnmounted(() => {
 
   .groups-actions {
     gap: 4px;
-  }
-
-  .groups-create-action {
-    padding-inline: 10px;
   }
 }
 

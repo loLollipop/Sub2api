@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-0.5">
+  <div class="account-capacity flex flex-col items-start gap-1">
     <!-- 并发槽位 -->
     <CapacityBadge :color-class="concurrencyClass" :current="currentConcurrency" :max="account.concurrency">
       <Icon name="grid" size="none" class="h-2.5 w-2.5" :stroke-width="2" />
@@ -182,3 +182,16 @@ const showTotalQuota = computed(() =>
   isQuotaEligible.value && props.account.quota_limit != null && props.account.quota_limit > 0
 )
 </script>
+
+<style scoped>
+.account-capacity :deep(> span) {
+  min-height: 22px;
+  gap: 3px;
+  padding: 2px 6px;
+  white-space: nowrap;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  background-color: color-mix(in srgb, currentColor 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 19%, transparent);
+}
+</style>

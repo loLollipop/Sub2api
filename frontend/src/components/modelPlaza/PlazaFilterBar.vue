@@ -268,4 +268,12 @@ function onGroupChange(value: string | number | boolean | null) {
   .plaza-filters-sidebar .plaza-seg-item { min-height: 44px; }
   .plaza-group-option { min-height: 44px; }
 }
+
+.plaza-filters-sidebar .plaza-seg-item[aria-checked='true'],
+.plaza-group-option[aria-checked='true'] {
+  border-color: var(--ui-border);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--ui-primary) 11%, var(--ui-bg));
+  color: var(--ui-primary);
+}
 </style>

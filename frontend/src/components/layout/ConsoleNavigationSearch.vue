@@ -1,7 +1,8 @@
 <template>
-  <button type="button" class="console-search-trigger btn btn-secondary" :class="expanded ? 'console-search-expanded' : 'btn-icon'" :title="t('common.search')" :aria-label="t('common.search')" aria-haspopup="dialog" @click="open = true">
+  <button type="button" class="console-search-trigger btn btn-secondary" aria-keyshortcuts="Control+k Meta+k" :class="expanded ? 'console-search-expanded' : 'btn-icon'" :title="t('common.search')" :aria-label="t('common.search')" aria-haspopup="dialog" @click="open = true">
     <Icon name="search" size="sm" />
-    <span v-if="expanded" class="console-search-hint">{{ t('common.search') }}</span>
+    <span v-if="expanded" class="console-search-hint">{{ t('common.search') }}…</span>
+    <span v-if="expanded" class="search-binding" aria-hidden="true"><kbd>{{ shortcut }}</kbd><kbd>K</kbd></span>
   </button>
   <BaseDialog :show="open" :title="t('common.search')" width="normal" :close-on-click-outside="true" @close="open = false">
     <div class="console-navigation-search">
@@ -23,7 +24,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -41,6 +42,16 @@ const router = useRouter()
 const auth = useAuthStore()
 const app = useAppStore()
 const open = ref(false)
+const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'
+function handleShortcut(event: KeyboardEvent) {
+  if (event.defaultPrevented || event.isComposing || event.shiftKey || event.altKey ||
+      !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return
+  if (document.body.classList.contains('modal-open') || app.mobileOpen) return
+  event.preventDefault()
+  open.value = true
+}
+onMounted(() => document.addEventListener('keydown', handleShortcut))
+onBeforeUnmount(() => document.removeEventListener('keydown', handleShortcut))
 const query = ref('')
 const searchInput = ref<HTMLInputElement | null>(null)
 const { userNavItems, adminNavItems, personalNavItems } = useConsoleNavigation()

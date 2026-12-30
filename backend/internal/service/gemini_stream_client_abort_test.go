@@ -5,6 +5,7 @@ package service
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -95,7 +96,9 @@ func TestGeminiForwardNative_UpstreamReadErrorWithLiveClientStaysError(t *testin
 
 	result, err := svc.ForwardNative(context.Background(), c, geminiVertexAPIKeyTestAccount(""), "gemini-3-flash-preview", "streamGenerateContent", true, reqBody)
 	require.ErrorIs(t, err, io.ErrUnexpectedEOF)
-	require.Nil(t, result)
+	require.NotNil(t, result)
+	require.False(t, result.ClientDisconnect)
+	require.Equal(t, ClaudeUsage{InputTokens: 10, OutputTokens: 5}, result.Usage)
 }
 
 func TestGeminiForwardNative_ClientDisconnectBillsOnlyDeliveredImages(t *testing.T) {
@@ -135,7 +138,9 @@ func TestGeminiCompatForward_ClientDisconnectAfterFinalChunkBillsCollectedUsage(
 		svc, c, _ := newGeminiAbortingStreamService(t, "/v1/messages", reqBody, geminiAbortTextChunk+geminiAbortFinalChunk, false)
 		result, err := svc.Forward(context.Background(), c, geminiVertexAPIKeyTestAccount(""), reqBody)
 		require.ErrorIs(t, err, io.ErrUnexpectedEOF)
-		require.Nil(t, result)
+		require.NotNil(t, result)
+		require.False(t, result.ClientDisconnect)
+		require.Equal(t, ClaudeUsage{InputTokens: 10, OutputTokens: 5}, result.Usage)
 	})
 }
 
@@ -281,4 +286,42 @@ func TestGeminiForwardNative_WriteFailureDoesNotCountUndeliveredImage(t *testing
 			require.Equal(t, 1290, result.Usage.OutputTokens)
 		})
 	}
+}
+
+// An upstream read error is not a client cancellation. Preserve only complete
+// usage frames and never infer image delivery or retry a committed response.
+func TestGeminiChatReadErrorKeepsOnlyCompleteUsage(t *testing.T) {
+	body := []byte(`{"model":"gemini-3-flash-preview","max_tokens":16,"stream":true,"messages":[{"role":"user","content":"hi"}]}`)
+	for _, tc := range []struct {
+		name, stream string
+		want         *ClaudeUsage
+	}{
+		{"incomplete tail", geminiAbortUsageChunk + `data: {"usageMetadata":{"promptTokenCount":999}}`, &ClaudeUsage{InputTokens: 10, OutputTokens: 2}},
+		{"cache only", "data: {\"usageMetadata\":{\"promptTokenCount\":17,\"cachedContentTokenCount\":17}}\n\n", &ClaudeUsage{CacheReadInputTokens: 17}},
+		{"no usage", geminiAbortTextChunk, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svc, c, _ := newGeminiAbortingStreamService(t, "/v1/chat/completions", body, tc.stream, false)
+			got, err := svc.ForwardAsChatCompletions(context.Background(), c, geminiVertexAPIKeyTestAccount(""), body)
+			require.ErrorIs(t, err, io.ErrUnexpectedEOF)
+			var failover *UpstreamFailoverError
+			require.False(t, errors.As(err, &failover))
+			if tc.want == nil {
+				require.Nil(t, got)
+				return
+			}
+			require.NotNil(t, got)
+			require.False(t, got.ClientDisconnect)
+			require.Equal(t, *tc.want, got.Usage)
+			require.Zero(t, got.ImageCount)
+		})
+	}
+}
+
+func TestGeminiCollectReadErrorDiscardsResidual(t *testing.T) {
+	stream := geminiAbortUsageChunk + `data: {"usageMetadata":{"promptTokenCount":999}}`
+	body := &geminiAbortingStreamBody{data: bytes.NewReader([]byte(stream)), abortErr: io.ErrUnexpectedEOF}
+	_, usage, err := collectGeminiSSE(nil, body, false)
+	require.ErrorIs(t, err, io.ErrUnexpectedEOF)
+	require.Equal(t, &ClaudeUsage{InputTokens: 10, OutputTokens: 2}, usage)
 }

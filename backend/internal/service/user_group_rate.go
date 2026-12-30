@@ -7,11 +7,17 @@ import (
 )
 
 // The durable rate column is DECIMAL(10,4).
-const maxUserGroupRateMultiplier = 999999.9999
+const (
+	maxUserGroupRateMultiplier   = 999999.9999
+	userGroupRateMultiplierScale = 1e4
+)
 
 func validateUserGroupRateMultiplier(rate float64) error {
 	if math.IsNaN(rate) || math.IsInf(rate, 0) || rate <= 0 || rate > maxUserGroupRateMultiplier {
 		return fmt.Errorf("rate_multiplier must be finite and greater than 0 and at most %.4f", maxUserGroupRateMultiplier)
+	}
+	if math.Round(rate*userGroupRateMultiplierScale)/userGroupRateMultiplierScale != rate {
+		return fmt.Errorf("rate_multiplier must have at most 4 decimal places")
 	}
 	return nil
 }

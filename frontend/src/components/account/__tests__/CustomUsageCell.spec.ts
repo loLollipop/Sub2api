@@ -26,9 +26,61 @@ describe('upstream balance cell', () => {
     expect(wrapper.text()).toBe('—')
     expect(wrapper.find('button').exists()).toBe(false)
   })
+  it('shows the cached Key quota and a distinct wallet, with read and configure actions', async () => {
+    wrapper = mount(CustomUsageCell, {
+      props: {
+        account,
+        state: { result: {
+          enabled: false, configured: false, source: 'sub2api', balance_scope: 'key_and_wallet',
+          remaining: 0, wallet_balance: 25, unit: 'USD', expires_at: '2026-10-24T00:00:00Z'
+        } }
+      }
+    })
+    expect(wrapper.text()).toContain('Key quota left')
+    expect(wrapper.get('[data-testid="custom-usage-remaining"]').text()).toBe('0 USD')
+    expect(wrapper.get('[data-testid="upstream-wallet-balance"]').text()).toContain('25 USD')
+    expect(wrapper.find('time').attributes('datetime')).toBe('2026-10-24T00:00:00Z')
+    await wrapper.get('[data-testid="upstream-balance-read"]').trigger('click')
+    await wrapper.get('[data-testid="custom-usage-configure"]').trigger('click')
+    expect(wrapper.emitted('refresh')).toHaveLength(1)
+    expect(wrapper.emitted('configure')).toHaveLength(1)
+  })
+  it('shows unlimited Key quota and an unavailable wallet independently', () => {
+    wrapper = mount(CustomUsageCell, {
+      props: { account, state: { result: {
+        enabled: false, configured: false, source: 'sub2api', balance_scope: 'key_and_wallet',
+        unlimited: true, unit: 'USD', error: 'private-token'
+      } } }
+    })
+    expect(wrapper.get('[data-testid="upstream-balance-unlimited"]').text()).toBe('Unlimited')
+    expect(wrapper.get('[data-testid="upstream-wallet-balance"]').text()).toContain('Unavailable')
+    expect(wrapper.text()).toContain('admin.accounts.customUsage.queryFailed')
+    expect(wrapper.text()).not.toContain('private-token')
+  })
+  it('shows a finite wallet balance when the associated Key quota is unlimited', () => {
+    wrapper = mount(CustomUsageCell, {
+      props: { account, state: { result: {
+        enabled: false, configured: false, source: 'sub2api', balance_scope: 'wallet',
+        wallet_balance: 0, unlimited: true, unit: 'USD'
+      } } }
+    })
+    expect(wrapper.text()).toContain('Wallet balance')
+    expect(wrapper.get('[data-testid="custom-usage-remaining"]').text()).toBe('0 USD')
+    expect(wrapper.find('[data-testid="upstream-balance-unlimited"]').exists()).toBe(false)
+  })
+  it('does not offer standard balance reading against an official API domain', () => {
+    wrapper = mount(CustomUsageCell, {
+      props: {
+        account: { ...account, credentials: { base_url: 'https://api.openai.com/v1' } },
+        state: { result: { enabled: false, configured: false, unit: '' } }
+      }
+    })
+    expect(wrapper.find('[data-testid="upstream-balance-read"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="custom-usage-configure"]').exists()).toBe(true)
+  })
   it('opens configuration for unconfigured accounts', async () => {
     wrapper = mount(CustomUsageCell, { props: { account, state: { result: { enabled: false, configured: false, unit: '' } } } })
-    await wrapper.get('button').trigger('click')
+    await wrapper.get('[data-testid="custom-usage-configure"]').trigger('click')
     expect(wrapper.emitted('configure')).toHaveLength(1)
   })
 })

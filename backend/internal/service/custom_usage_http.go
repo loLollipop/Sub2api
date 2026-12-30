@@ -105,9 +105,10 @@ func customUsageValidateURL(raw string) (*url.URL, error) {
 }
 
 type customUsagePrepared struct {
-	config    CustomUsageConfig
-	request   *http.Request
-	sensitive []string
+	config      CustomUsageConfig
+	request     *http.Request
+	sensitive   []string
+	balanceMode customUsageBalanceMode
 }
 
 func prepareCustomUsage(a *Account, c CustomUsageConfig, secrets customUsageSecrets) (customUsagePrepared, error) {
@@ -119,6 +120,9 @@ func prepareCustomUsage(a *Account, c CustomUsageConfig, secrets customUsageSecr
 		return out, err
 	}
 	out.config = c
+	if _, explicit := a.Extra[CustomUsageExtraKey]; explicit {
+		out.balanceMode = customUsageConfiguredBalance
+	}
 	base := strings.TrimRight(strings.TrimSpace(c.BaseURL), "/")
 	if base == "" {
 		base = strings.TrimRight(strings.TrimSpace(a.GetCredential("base_url")), "/")
@@ -244,55 +248,70 @@ func prepareCustomUsage(a *Account, c CustomUsageConfig, secrets customUsageSecr
 }
 
 func parseCustomUsage(body []byte, c CustomUsageConfig, sensitive []string) (CustomUsageResult, error) {
-	var result CustomUsageResult
+	root, err := decodeCustomUsageResponse(body, c, false)
+	if err != nil {
+		return CustomUsageResult{}, err
+	}
+	// Custom token-mode mappings retain the legacy error for an unlimited key.
+	if unlimited, _ := customUsageLookup(root, "data.unlimited_quota"); unlimited == true {
+		return CustomUsageResult{}, errors.New("unlimited_quota")
+	}
+	return extractCustomUsage(root, c, sensitive, false)
+}
+
+func decodeCustomUsageResponse(body []byte, c CustomUsageConfig, allowInactiveKey bool) (map[string]any, error) {
 	dec := json.NewDecoder(bytes.NewReader(body))
 	dec.UseNumber()
 	var root any
 	if err := dec.Decode(&root); err != nil {
-		return result, errCustomUsageResponse
+		return nil, errCustomUsageResponse
 	}
 	var extra any
 	if err := dec.Decode(&extra); !errors.Is(err, io.EOF) {
-		return result, errCustomUsageResponse
+		return nil, errCustomUsageResponse
 	}
 	obj, ok := root.(map[string]any)
 	if !ok {
-		return result, errCustomUsageResponse
+		return nil, errCustomUsageResponse
 	}
 	for _, k := range []string{"success", "isValid", "code"} {
+		if k == "isValid" && allowInactiveKey {
+			continue
+		}
 		if b, ok := obj[k].(bool); ok && !b {
-			return result, errCustomUsageResponse
+			return nil, errCustomUsageResponse
 		}
 	}
 	if code, ok := obj["code"]; ok {
 		switch value := code.(type) {
 		case json.Number:
 			if value.String() != "0" && value.String() != "200" {
-				return result, errCustomUsageResponse
+				return nil, errCustomUsageResponse
 			}
 		case string:
 			if value != "0" && value != "200" && value != "ok" && value != "success" {
-				return result, errCustomUsageResponse
+				return nil, errCustomUsageResponse
 			}
 		}
 	}
 	if status, ok := obj["status"].(string); ok && (status == "error" || status == "failed" || status == "failure") {
-		return result, errCustomUsageResponse
+		return nil, errCustomUsageResponse
 	}
 	if value, exists := obj["error"]; exists && value != nil {
 		if text, ok := value.(string); !ok || text != "" {
-			return result, errCustomUsageResponse
+			return nil, errCustomUsageResponse
 		}
 	}
 	if c.Template == "newapi" {
 		if success, present := obj["success"]; present && success != true {
-			return result, errCustomUsageResponse
+			return nil, errCustomUsageResponse
 		}
 	}
-	// Custom token-mode mappings retain NewAPI's unlimited marker semantics.
-	if unlimited, _ := customUsageLookup(root, "data.unlimited_quota"); unlimited == true {
-		return result, errors.New("unlimited_quota")
-	}
+	return obj, nil
+}
+
+func extractCustomUsage(root map[string]any, c CustomUsageConfig, sensitive []string, allowEmpty bool) (CustomUsageResult, error) {
+	var result CustomUsageResult
 	targets := []struct {
 		spec *CustomUsageNumber
 		dest **float64
@@ -310,6 +329,8 @@ func parseCustomUsage(body []byte, c CustomUsageConfig, sensitive []string) (Cus
 		switch n := v.(type) {
 		case json.Number:
 			value, err = n.Float64()
+		case float64:
+			value = n
 		case string:
 			value, err = strconv.ParseFloat(n, 64)
 		default:
@@ -326,7 +347,7 @@ func parseCustomUsage(body []byte, c CustomUsageConfig, sensitive []string) (Cus
 		}
 		*target.dest = &value
 	}
-	if result.Remaining == nil && result.Used == nil && result.Total == nil {
+	if result.Remaining == nil && result.Used == nil && result.Total == nil && !allowEmpty {
 		return result, errCustomUsageResponse
 	}
 	for _, target := range []struct {
@@ -397,7 +418,22 @@ func (s *CustomUsageService) fetch(ctx context.Context, p customUsagePrepared) C
 		result.Error = "response_too_large"
 		return result
 	}
-	parsed, err := parseCustomUsage(body, p.config, p.sensitive)
+	var parsed CustomUsageResult
+	if p.balanceMode == customUsageLegacyBalance {
+		parsed, err = parseCustomUsage(body, p.config, p.sensitive)
+		// Preserve the original extractor values and errors. Attach scope only
+		// when the relay actually returned the Sub2API balance contract.
+		if err == nil && p.config.Template == "general" {
+			if root, decodeErr := decodeCustomUsageResponse(body, p.config, false); decodeErr == nil {
+				if v, known := parseSub2APIMonitorBalance(root, p); known && strings.EqualFold(v.Unit, parsed.Unit) {
+					parsed.Source, parsed.BalanceScope = v.Source, v.BalanceScope
+					parsed.WalletID, parsed.WalletBalance, parsed.Unlimited = v.WalletID, v.WalletBalance, v.Unlimited
+				}
+			}
+		}
+	} else {
+		parsed, err = parseMonitorBalanceResponse(body, p)
+	}
 	if err != nil {
 		result.Error = "invalid_response"
 		if err.Error() == "unlimited_quota" {

@@ -1,0 +1,126 @@
+/* Both usage pages use the same filters and summary, with different cost visibility. */
+.signal-main .usage-overview {
+  min-width: 0;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-card);
+  background: var(--ui-bg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 3%);
+}
+.signal-main .usage-overview .usage-range-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--ui-border);
+}
+.signal-main .usage-overview .usage-range-label {
+  color: var(--ui-text-toned);
+  font: 500 13px/20px var(--signal-display-font);
+  font-variant-numeric: tabular-nums;
+}
+.signal-main .usage-overview .analytics-toolbar {
+  flex: 0 1 auto;
+  width: auto;
+  gap: 8px;
+  max-width: 100%;
+}
+.signal-main .usage-overview .analytics-toolbar .date-picker-trigger,
+.signal-main .usage-overview .analytics-toolbar .select-trigger,
+.signal-main .usage-overview .analytics-toolbar .analytics-refresh {
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-control);
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  min-height: 32px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 3%);
+}
+.signal-main .usage-overview .analytics-toolbar button:hover:not(:disabled) {
+  border-color: var(--ui-border-accented);
+  background: var(--ui-bg-muted);
+}
+.signal-main .usage-overview .usage-stats-strip > [role="status"] { margin: 0; border: 0; box-shadow: none; }
+.signal-main .usage-overview .usage-metrics {
+  border: 0;
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  background: transparent;
+}
+.signal-main .usage-overview .usage-metric {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  align-content: start;
+  align-items: center;
+  padding: 18px;
+  gap: 4px 8px;
+  border-color: var(--ui-border);
+}
+.signal-main .usage-overview .usage-metric > div:last-child { display: contents; }
+.signal-main .usage-overview .usage-metric .usage-stat-icon {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  margin: 0;
+  padding: 5px;
+  border-radius: 9px;
+  background: var(--ui-bg-muted);
+  color: var(--ui-text-toned);
+  box-shadow: inset 0 0 0 1px var(--ui-border);
+}
+.signal-main .usage-overview .usage-stat-icon > svg { width: 16px; height: 16px; }
+.signal-main .usage-overview .usage-metric-label {
+  font-size: 13px;
+  color: var(--ui-text-toned);
+}
+.signal-main .usage-overview .usage-metric-value {
+  font-size: clamp(21px, 1.7vw, 27px);
+  line-height: 1.18;
+  letter-spacing: -.035em;
+  font-weight: 650;
+  margin-block: 5px 2px;
+}
+.signal-main .usage-overview .usage-metric > div:last-child > p:not(.usage-metric-label) {
+  grid-column: 1/-1;
+  align-self: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.signal-main .usage-overview .usage-metric:has(.usage-metric-cost) {
+  background: color-mix(in oklab, var(--ui-primary) 5%, var(--ui-bg));
+}
+.signal-main .usage-overview .usage-metric-cost,
+.signal-main .usage-overview .usage-metric:has(.usage-metric-cost) .usage-stat-icon { color: var(--ui-primary); }
+.signal-main .usage-overview .usage-metric:has(.usage-metric-cost) .usage-stat-icon {
+  background: color-mix(in oklab, var(--ui-primary) 10%, var(--ui-bg));
+  box-shadow: none;
+}
+.signal-main .usage-overview .usage-metric-note { color: var(--ui-text-muted); }
+.console-signal.top-layout :is(.admin-usage-workbench,.signal-usage) :is(.usage-chart-grid,.signal-usage-chart-grid) > * {
+  border-radius: var(--radius-card);
+  border-color: var(--ui-border);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 3%);
+  min-width: 0;
+}
+.console-signal.top-layout :is(.admin-usage-workbench,.signal-usage) :is(.usage-detail-workspace,.usage-record-workspace) {
+  padding: 0;
+  border-radius: var(--radius-card);
+  background: var(--ui-bg);
+}
+@media (max-width: 1023px) {
+  .signal-main .usage-overview .usage-metric:has(.usage-metric-cost) { border-bottom-left-radius: var(--radius-card); }
+}
+@media (max-width: 639px) {
+  .signal-main .usage-overview .usage-range-card { padding: 12px; gap: 8px; }
+  .signal-main .usage-overview .usage-range-label { font-size: 12px; }
+  .signal-main .usage-overview .analytics-toolbar { width: 100%; gap: 5px; }
+  .signal-main .usage-overview .analytics-toolbar .analytics-date { flex: 1 1 auto; min-width: 0; }
+  .signal-main .usage-overview .analytics-toolbar .analytics-date button { width: 100%; }
+  .signal-main .usage-overview .analytics-toolbar .analytics-granularity { flex: 0 0 auto; }
+  .signal-main .usage-overview .analytics-toolbar button { min-height: 40px; }
+  .signal-main .usage-overview .usage-metric { padding: 13px 12px; gap: 3px 6px; }
+  .signal-main .usage-overview .usage-metric .usage-stat-icon { width: 23px; height: 23px; padding: 3px; }
+  .signal-main .usage-overview .usage-metric-value { font-size: 20px; }
+  .signal-main .usage-overview .usage-metric-label { font-size: 12px; }
+}

@@ -48,6 +48,7 @@ export async function list(
     group?: string
     search?: string
     privacy_mode?: string
+    upstream_host?: string
     lite?: string
     include_scheduler_score?: string
     sort_by?: string
@@ -63,6 +64,31 @@ export async function list(
       page_size: pageSize,
       ...filters
     },
+    signal: options?.signal
+  })
+  return data
+}
+
+export interface AccountUpstreamHostSummary {
+  key: string
+  host: string
+  is_default: boolean
+  account_count: number
+}
+
+export async function listUpstreamHosts(
+  filters?: {
+    platform?: string
+    type?: string
+    status?: string
+    group?: string
+    search?: string
+    privacy_mode?: string
+  },
+  options?: { signal?: AbortSignal }
+): Promise<{ items: AccountUpstreamHostSummary[] }> {
+  const { data } = await apiClient.get<{ items: AccountUpstreamHostSummary[] }>('/admin/accounts/upstream-hosts', {
+    params: filters,
     signal: options?.signal
   })
   return data
@@ -90,6 +116,7 @@ export async function getUpstreamBillingRatesWithEtag(
     group?: string
     search?: string
     privacy_mode?: string
+    upstream_host?: string
     sort_by?: string
     sort_order?: 'asc' | 'desc'
   },
@@ -123,6 +150,7 @@ export async function listWithEtag(
     group?: string
     search?: string
     privacy_mode?: string
+    upstream_host?: string
     lite?: string
     include_scheduler_score?: string
     sort_by?: string
@@ -734,6 +762,7 @@ export async function exportData(options?: {
     group?: string
     privacy_mode?: string
     search?: string
+    upstream_host?: string
     sort_by?: string
     sort_order?: 'asc' | 'desc'
   }
@@ -743,13 +772,14 @@ export async function exportData(options?: {
   if (options?.ids && options.ids.length > 0) {
     params.ids = options.ids.join(',')
   } else if (options?.filters) {
-    const { platform, type, status, group, privacy_mode, search, sort_by, sort_order } = options.filters
+    const { platform, type, status, group, privacy_mode, search, upstream_host, sort_by, sort_order } = options.filters
     if (platform) params.platform = platform
     if (type) params.type = type
     if (status) params.status = status
     if (group) params.group = group
     if (privacy_mode) params.privacy_mode = privacy_mode
     if (search) params.search = search
+    if (upstream_host) params.upstream_host = upstream_host
     if (sort_by) params.sort_by = sort_by
     if (sort_order) params.sort_order = sort_order
   }
@@ -1084,6 +1114,7 @@ export async function refreshOllamaCloudUsage(id: number): Promise<OllamaCloudUs
 export const accountsAPI = {
   list,
   listWithEtag,
+  listUpstreamHosts,
   getUpstreamBillingRatesWithEtag,
   getById,
   create,

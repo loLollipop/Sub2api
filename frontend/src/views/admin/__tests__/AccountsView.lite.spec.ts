@@ -298,12 +298,15 @@ describe('admin AccountsView lite account list', () => {
   })
 
   it('keeps filters usable when browser storage is unavailable', async () => {
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('storage blocked') })
+    const failure = new Error('storage blocked')
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw failure })
     const wrapper = mountView()
     await flushPromises()
     const filters = wrapper.findComponent(AccountTableFilters)
     filters.vm.$emit('update:filters', { ...filters.props('filters'), platform: 'openai', status: 'active' })
     expect(() => filters.vm.$emit('change')).not.toThrow()
+    expect(consoleError.mock.calls).toEqual([['Failed to load saved columns:', failure]])
     expect(filters.props('filters')).toMatchObject({ platform: 'openai', status: 'active' })
     wrapper.unmount()
   })

@@ -36,6 +36,11 @@ type CustomUsageResult struct {
 	UpdatedAt       *time.Time `json:"updated_at,omitempty"`
 	Error           string     `json:"error,omitempty"`
 	Stale           bool       `json:"stale,omitempty"`
+	BalanceScope    string     `json:"balance_scope,omitempty"`
+	WalletBalance   *float64   `json:"wallet_balance,omitempty"`
+	WalletID        string     `json:"-"`
+	Unlimited       bool       `json:"unlimited,omitempty"`
+	Source          string     `json:"source,omitempty"`
 }
 
 // CustomUsageRepository uses the existing atomic JSONB merge, never a whole-row update.
@@ -56,9 +61,9 @@ type customUsageFlight struct {
 	result      CustomUsageResult
 }
 type customUsageEntry struct {
-	saved, preview       customUsageCached
-	lastAttempt, touched time.Time
-	flight               *customUsageFlight
+	saved, preview, monitor customUsageCached
+	lastAttempt, touched    time.Time
+	flight                  *customUsageFlight
 }
 
 // CustomUsageService is admin-only and demand-driven: no background scans or gateway hooks.
@@ -178,6 +183,7 @@ func (s *CustomUsageService) PutConfig(ctx context.Context, id int64, c CustomUs
 	if entry := s.cache[id]; entry != nil {
 		entry.saved = customUsageCached{}
 		entry.preview = customUsageCached{}
+		entry.monitor = customUsageCached{}
 	}
 	s.mu.Unlock()
 	return customUsageConfigView(a, public, secrets, true), nil
@@ -187,10 +193,11 @@ func customUsageEmpty(c CustomUsageConfig, configured bool) CustomUsageResult {
 }
 func customUsageFingerprint(p customUsagePrepared) [32]byte {
 	payload := struct {
-		Config  CustomUsageConfig
-		URL     string
-		Headers http.Header
-	}{Config: p.config}
+		Config      CustomUsageConfig
+		URL         string
+		Headers     http.Header
+		BalanceMode customUsageBalanceMode
+	}{Config: p.config, BalanceMode: p.balanceMode}
 	if p.request != nil {
 		payload.URL = p.request.URL.String()
 		payload.Headers = p.request.Header
@@ -204,8 +211,11 @@ func (s *CustomUsageService) cachedLocked(e *customUsageEntry, p customUsagePrep
 		return r, false
 	}
 	value := e.saved
-	if preview {
+	switch {
+	case preview:
 		value = e.preview
+	case p.balanceMode == customUsageDefaultBalance:
+		value = e.monitor
 	}
 	if value.fingerprint != fingerprint || s.now().Sub(value.at) > customUsageCacheLifetime {
 		return r, false
@@ -264,6 +274,11 @@ func (s *CustomUsageService) Query(ctx context.Context, id int64, force bool, dr
 		empty.Error = "invalid_config"
 		return empty, nil
 	}
+	return s.queryPrepared(ctx, id, force, draft, p)
+}
+
+func (s *CustomUsageService) queryPrepared(ctx context.Context, id int64, force bool, draft *CustomUsageConfig, p customUsagePrepared) (CustomUsageResult, error) {
+	empty := customUsageEmpty(p.config, true)
 	fingerprint := customUsageFingerprint(p)
 	if ctx.Err() != nil {
 		empty.Error = "request_cancelled"
@@ -326,17 +341,9 @@ func (s *CustomUsageService) Query(ctx context.Context, id int64, force bool, dr
 	if err != nil {
 		result = empty
 		result.Error = "account_changed"
-	} else {
-		latest, creds, exists := readCustomUsage(fresh)
-		if draft != nil {
-			latest, creds = mergeCustomUsage(*draft, latest, creds)
-			exists = true
-		}
-		prepared, err := prepareCustomUsage(fresh, latest, creds)
-		if !exists || err != nil || customUsageFingerprint(prepared) != fingerprint {
-			result = empty
-			result.Error = "config_changed"
-		}
+	} else if !customUsageRequestStillCurrent(fresh, draft, p.balanceMode, fingerprint) {
+		result = empty
+		result.Error = "config_changed"
 	}
 	s.mu.Lock()
 	if result.Error != "" && ok && cached.UpdatedAt != nil && result.Error != "account_changed" && result.Error != "config_changed" {
@@ -346,10 +353,13 @@ func (s *CustomUsageService) Query(ctx context.Context, id int64, force bool, dr
 		result.Stale = true
 	}
 	value := customUsageCached{fingerprint: fingerprint, result: result, at: s.now()}
-	if draft == nil {
-		e.saved = value
-	} else {
+	switch {
+	case draft != nil:
 		e.preview = value
+	case p.balanceMode == customUsageDefaultBalance:
+		e.monitor = value
+	default:
+		e.saved = value
 	}
 	f.result = result
 	e.flight = nil
@@ -359,8 +369,32 @@ func (s *CustomUsageService) Query(ctx context.Context, id int64, force bool, dr
 	return result, nil
 }
 
+func customUsageRequestStillCurrent(a *Account, draft *CustomUsageConfig, mode customUsageBalanceMode, fingerprint [32]byte) bool {
+	if mode == customUsageDefaultBalance {
+		p, _ := prepareMonitorBalance(a)
+		return p.request != nil && customUsageFingerprint(p) == fingerprint
+	}
+	latest, creds, exists := readCustomUsage(a)
+	if draft != nil {
+		latest, creds = mergeCustomUsage(*draft, latest, creds)
+		exists = true
+	}
+	p, err := prepareCustomUsage(a, latest, creds)
+	return exists && err == nil && customUsageFingerprint(p) == fingerprint
+}
+
 // Batch performs one account read, returns only cache, and never issues upstream HTTP.
 func (s *CustomUsageService) Batch(ctx context.Context, ids []int64) (map[int64]CustomUsageResult, error) {
+	return s.batchBalances(ctx, ids, false)
+}
+
+// BalanceDisplayBatch shares the latest valid read with the monitor without
+// changing the original cache contract or issuing any upstream requests.
+func (s *CustomUsageService) BalanceDisplayBatch(ctx context.Context, ids []int64) (map[int64]CustomUsageResult, error) {
+	return s.batchBalances(ctx, ids, true)
+}
+
+func (s *CustomUsageService) batchBalances(ctx context.Context, ids []int64, display bool) (map[int64]CustomUsageResult, error) {
 	if s == nil || s.repo == nil {
 		return nil, ErrUpstreamBillingProbeUnavailable
 	}
@@ -415,6 +449,12 @@ func (s *CustomUsageService) Batch(ctx context.Context, ids []int64) (map[int64]
 			r = value
 		} else {
 			r.Stale = true
+		}
+		if _, explicit := a.Extra[CustomUsageExtraKey]; display && !explicit {
+			latest := s.MonitorBalance(a)
+			if latest.UpdatedAt != nil && (r.UpdatedAt == nil || !latest.UpdatedAt.Before(*r.UpdatedAt)) {
+				r = latest
+			}
 		}
 		items[a.ID] = r
 	}

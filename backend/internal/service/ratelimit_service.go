@@ -296,7 +296,8 @@ const (
 // 自定义错误码开启时覆盖后续所有逻辑（包括临时不可调度）。
 func (s *RateLimitService) CheckErrorPolicy(ctx context.Context, account *Account, statusCode int, responseBody []byte, requestedModel ...string) ErrorPolicyResult {
 	ctx = withTempUnschedulableModel(ctx, requestedModel)
-	if isUpstreamBillingAccountFrozen(responseBody) || isUpstreamUsageLimitExhausted(responseBody) {
+	if isUpstreamBillingAccountFrozen(responseBody) || isUpstreamUsageLimitExhausted(responseBody) ||
+		syncedKeyBalanceExhausted(account, statusCode, responseBody) {
 		return ErrorPolicyMatched
 	}
 	if account.IsCustomErrorCodesEnabled() {
@@ -361,6 +362,10 @@ func (s *RateLimitService) HandleUpstreamError(ctx context.Context, account *Acc
 	// 同请求内与 fastpath 调用点的重复触发由方法内去重吸收。
 	s.maybeHandleOpenAITeamLinkedError(ctx, account, statusCode, responseBody)
 	if s.disableIfUpstreamBillingAccountFrozen(ctx, account, responseBody) {
+		return true
+	}
+	if syncedKeyBalanceExhausted(account, statusCode, responseBody) {
+		s.pauseSyncedKeyForBalance(ctx, account)
 		return true
 	}
 	if s.disableIfUpstreamUsageLimitExhausted(ctx, account, responseBody) {
@@ -1368,6 +1373,24 @@ func (s *RateLimitService) handle429(ctx context.Context, account *Account, head
 	slog.Info("account_rate_limited", "account_id", account.ID, "reset_at", resetAt)
 }
 
+type modelRateLimitExtendingRepository interface {
+	SetModelRateLimitIfLater(ctx context.Context, id int64, scope string, resetAt time.Time, reason ...string) error
+}
+
+// Only inferred cooldowns are monotonic. An authoritative reset and explicit
+// recovery keep their existing semantics, including shortening a stale window.
+func (s *RateLimitService) setModel429(ctx context.Context, account *Account, scope string, resetAt time.Time, reason string, inferred bool) error {
+	if inferred {
+		if current := account.modelRateLimitResetAt(scope); current != nil && !resetAt.After(*current) {
+			return nil
+		}
+		if repo, ok := s.accountRepo.(modelRateLimitExtendingRepository); ok {
+			return repo.SetModelRateLimitIfLater(ctx, account.ID, scope, resetAt, reason)
+		}
+	}
+	return s.accountRepo.SetModelRateLimit(ctx, account.ID, scope, resetAt, reason)
+}
+
 func (s *RateLimitService) apply429FallbackRateLimit(ctx context.Context, account *Account, reason string) {
 	cooldown, enabled := s.get429FallbackCooldown(ctx, account)
 	if !enabled {
@@ -1377,8 +1400,17 @@ func (s *RateLimitService) apply429FallbackRateLimit(ctx context.Context, accoun
 
 	resetAt := time.Now().Add(cooldown)
 	slog.Warn("rate_limit_429_fallback_used", "account_id", account.ID, "platform", account.Platform, "reason", reason, "using_default", cooldown.String())
+	if current := account.RateLimitResetAt; current != nil && !resetAt.After(*current) {
+		s.notifyAccountSchedulingBlocked(account, *current, "429_fallback")
+		return
+	}
 	s.notifyAccountSchedulingBlocked(account, resetAt, "429_fallback")
-	if err := s.accountRepo.SetRateLimited(ctx, account.ID, resetAt); err != nil {
+	set := s.accountRepo.SetRateLimited
+	if repo, ok := s.accountRepo.(rateLimitExtendingRepository); ok {
+		// The local snapshot may predate another instance's longer reset.
+		set = repo.SetRateLimitedIfLater
+	}
+	if err := set(ctx, account.ID, resetAt); err != nil {
 		slog.Warn("rate_limit_set_failed", "account_id", account.ID, "error", err)
 	}
 }
@@ -1608,7 +1640,7 @@ func (s *RateLimitService) persistAnthropicFableCreditsRequired(ctx context.Cont
 		resetAt = now.Add(cooldown)
 	}
 
-	if err := s.accountRepo.SetModelRateLimit(ctx, account.ID, anthropicFableRateLimitKey, resetAt, anthropicFableCreditsRequiredReason); err != nil {
+	if err := s.setModel429(ctx, account, anthropicFableRateLimitKey, resetAt, anthropicFableCreditsRequiredReason, !ok); err != nil {
 		slog.Warn("anthropic_fable_credits_required_rate_limit_set_failed",
 			"account_id", account.ID,
 			"scope", anthropicFableRateLimitKey,
@@ -2373,8 +2405,8 @@ func (s *RateLimitService) HandleOpenAIImageRateLimit(ctx context.Context, accou
 		return false
 	}
 
-	resetAt := openAIImageRateLimitResetAt(headers, responseBody)
-	if err := s.accountRepo.SetModelRateLimit(ctx, account.ID, openAIImageGenerationRateLimitKey, resetAt, openAIImageRateLimitReason); err != nil {
+	resetAt, inferred := openAIImageRateLimitResetAt(headers, responseBody)
+	if err := s.setModel429(ctx, account, openAIImageGenerationRateLimitKey, resetAt, openAIImageRateLimitReason, inferred); err != nil {
 		slog.Warn("openai_image_rate_limit_set_model_rate_limit_failed", "account_id", account.ID, "scope", openAIImageGenerationRateLimitKey, "error", err)
 		return true
 	}
@@ -2404,7 +2436,8 @@ func (s *RateLimitService) HandleOpenAICodexSparkRateLimit(ctx context.Context, 
 	if disposition != openAIOAuth429Quota5h && disposition != openAIOAuth429Quota7d {
 		resetAt = nil
 	}
-	if resetAt == nil || !resetAt.After(now) {
+	inferred := resetAt == nil || !resetAt.After(now)
+	if inferred {
 		cooldown, ok := s.get429FallbackCooldown(ctx, account)
 		if !ok || cooldown <= 0 {
 			cooldown = time.Duration(defaultRateLimit429CooldownSeconds) * time.Second
@@ -2412,7 +2445,7 @@ func (s *RateLimitService) HandleOpenAICodexSparkRateLimit(ctx context.Context, 
 		reset := now.Add(cooldown)
 		resetAt = &reset
 	}
-	if err := s.accountRepo.SetModelRateLimit(ctx, account.ID, modelKey, *resetAt, openAICodexSparkRateLimitReason); err != nil {
+	if err := s.setModel429(ctx, account, modelKey, *resetAt, openAICodexSparkRateLimitReason, inferred); err != nil {
 		slog.Warn("openai_codex_spark_model_rate_limit_set_failed", "account_id", account.ID, "model", modelKey, "error", err)
 	}
 	slog.Info("openai_codex_spark_model_rate_limited", "account_id", account.ID, "model", modelKey, "reset_at", *resetAt)
@@ -2475,23 +2508,23 @@ func isOpenAIImageRateLimitError(statusCode int, body []byte) bool {
 	return false
 }
 
-func openAIImageRateLimitResetAt(headers http.Header, body []byte) time.Time {
+func openAIImageRateLimitResetAt(headers http.Header, body []byte) (reset time.Time, inferred bool) {
 	now := time.Now()
 	if resetAt := parseRetryAfterResetTime(headers, now); resetAt != nil && resetAt.After(now) {
-		return *resetAt
+		return *resetAt, false
 	}
 	if resetAt := calculateOpenAI429ResetTime(headers); resetAt != nil && resetAt.After(now) {
-		return *resetAt
+		return *resetAt, false
 	}
 	if resetUnix := parseOpenAIRateLimitResetTime(body); resetUnix != nil {
 		if resetAt := time.Unix(*resetUnix, 0); resetAt.After(now) {
-			return resetAt
+			return resetAt, false
 		}
 	}
 	if cooldown := parseOpenAIImageTryAgainCooldown(body); cooldown > 0 {
-		return now.Add(cooldown)
+		return now.Add(cooldown), false
 	}
-	return now.Add(openAIImageRateLimitDefaultCooldown)
+	return now.Add(openAIImageRateLimitDefaultCooldown), true
 }
 
 func parseRetryAfterResetTime(headers http.Header, now time.Time) *time.Time {

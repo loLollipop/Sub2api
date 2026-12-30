@@ -1,6 +1,7 @@
 <template>
   <AppLayout>
     <TablePageLayout>
+      <template #header><PageHeader :title="t('admin.proxies.title')" :count="pagination.total" /></template>
       <template #filters>
         <div class="proxy-toolbar">
           <!-- Left: Search + Filters -->
@@ -82,10 +83,12 @@
             <button @click="showExportDataDialog = true" class="btn btn-secondary">
               {{ selectedCount > 0 ? t('admin.proxies.dataExportSelected') : t('admin.proxies.dataExport') }}
             </button>
-            <button @click="showCreateModal = true" class="btn btn-primary">
-              <Icon name="plus" size="md" />
-              {{ t('admin.proxies.createProxy') }}
-            </button>
+            <HeaderActions>
+              <button @click="showCreateModal = true" class="btn btn-primary">
+                <Icon name="plus" size="md" />
+                {{ t('admin.proxies.createProxy') }}
+              </button>
+            </HeaderActions>
           </div>
         </div>
       </template>
@@ -951,6 +954,8 @@ import type { Proxy, ProxyAccountSummary, ProxyProtocol, ProxyQualityCheckResult
 import type { Column } from '@/components/common/types'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import TablePageLayout from '@/components/layout/TablePageLayout.vue'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import HeaderActions from '@/components/layout/HeaderActions.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import Pagination from '@/components/common/Pagination.vue'
 import BaseDialog from '@/components/common/BaseDialog.vue'

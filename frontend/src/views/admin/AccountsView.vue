@@ -18,10 +18,34 @@
                 @refresh="handleManualRefresh"
                 @create="showCreate = true"
               >
-                <template #after>
-                  <button type="button" class="btn btn-secondary accounts-compact-action" @click="openBulkEditFiltered">
-                    <Icon name="edit" size="sm" /><span class="hidden md:inline">{{ t('admin.accounts.bulkEdit.submit') }}</span><span class="sr-only md:hidden">{{ t('admin.accounts.bulkEdit.submit') }}</span>
+                <template #before>
+                  <button
+                    type="button"
+                    class="btn btn-secondary accounts-compact-action"
+                    :title="t('admin.accounts.bulkEdit.submit')"
+                    @click="openBulkEditFiltered"
+                  >
+                    <Icon name="edit" size="sm" />
+                    <span class="sr-only md:not-sr-only">{{ t('admin.accounts.bulkEdit.submit') }}</span>
                   </button>
+                </template>
+                <template #after>
+              <button
+                type="button"
+                class="btn btn-secondary accounts-compact-action"
+                :class="{ 'text-primary-600 dark:text-primary-400': groupByUpstream }"
+                :title="t('admin.accounts.upstreamGrouping.toggleHint')"
+                :aria-pressed="groupByUpstream"
+                data-test="group-by-upstream"
+                @click="toggleUpstreamGrouping"
+              >
+                <Icon name="grid" size="sm" />
+                <span class="sr-only md:not-sr-only">{{ t('admin.accounts.upstreamGrouping.toggle') }}</span>
+              </button>
+              <button type="button" @click="$router.push('/admin/upstream-monitor')" class="btn btn-secondary accounts-compact-action" :title="t('admin.accounts.upstreamGrouping.monitor')">
+                <Icon name="chartBar" size="sm" />
+                <span class="sr-only md:not-sr-only">{{ t('admin.accounts.upstreamGrouping.monitor') }}</span>
+              </button>
               <!-- Auto Refresh Dropdown -->
               <div class="relative" ref="autoRefreshDropdownRef">
                 <button
@@ -31,18 +55,15 @@
                     showAccountToolsDropdown = false
                   "
                   class="btn btn-secondary accounts-compact-action"
+                  :class="{ 'accounts-square-action': !autoRefreshEnabled }"
                   :title="t('admin.accounts.autoRefresh')"
                   :aria-label="t('admin.accounts.autoRefresh')"
                   aria-haspopup="menu"
                   :aria-expanded="showAutoRefreshDropdown"
                 >
-                  <Icon name="refresh" size="sm" :class="[autoRefreshEnabled ? 'animate-spin' : '']" />
-                  <span class="hidden md:inline">
-                    {{
-                      autoRefreshEnabled
-                        ? t('admin.accounts.autoRefreshCountdown', { seconds: autoRefreshCountdown })
-                        : t('admin.accounts.autoRefresh')
-                    }}
+                  <Icon name="clock" size="sm" :class="{ 'text-primary-500': autoRefreshEnabled }" />
+                  <span v-if="autoRefreshEnabled" class="hidden tabular-nums md:inline">
+                    {{ t('admin.accounts.autoRefreshCountdown', { seconds: autoRefreshCountdown }) }}
                   </span>
                 </button>
                 <div
@@ -84,15 +105,13 @@
                   ref="accountToolsTriggerRef"
                   type="button"
                   @click="toggleAccountToolsDropdown"
-                  class="btn btn-secondary accounts-compact-action"
+                  class="btn btn-secondary accounts-compact-action accounts-square-action"
                   :title="t('admin.accounts.moreActions')"
                   :aria-label="t('admin.accounts.moreActions')"
                   aria-haspopup="menu"
                   :aria-expanded="showAccountToolsDropdown"
                 >
-                  <Icon name="more" size="sm" class="md:mr-1.5" />
-                  <span class="hidden md:inline">{{ t('admin.accounts.moreActions') }}</span>
-                  <Icon name="chevronDown" size="xs" class="ml-1 hidden md:inline" />
+                  <Icon name="more" size="sm" />
                 </button>
                 <Teleport to="body">
                   <div
@@ -223,11 +242,26 @@
           @select-all-results="handleSelectAllResults"
           @toggle-schedulable="handleBulkToggleSchedulable"
         />
+        <AccountUpstreamControls
+          v-if="groupByUpstream || activeUpstreamHost"
+          :grouped="groupByUpstream"
+          :active-host="activeUpstreamHost"
+          :groups="upstreamGroups"
+          :shown="accounts.length"
+          :total="pagination.total"
+          :all-collapsed="allUpstreamGroupsCollapsed"
+          :busy="loading"
+          :filters="upstreamCatalogFilters"
+          :refresh-key="upstreamCatalogRefreshKey"
+          @locate="setUpstreamHostFilter"
+          @toggle-all="toggleAllUpstreamGroups"
+        />
         <div ref="accountTableRef" class="accounts-table-stage" :aria-busy="loading" :inert="loading && accounts.length > 0 ? true : undefined">
         <DataTable
           ref="dataTableRef"
           :columns="cols"
-          :data="accounts"
+          :data="visibleAccounts"
+          :row-groups="upstreamRows"
           :loading="loading && accounts.length === 0"
           row-key="id"
           :server-side-sort="true"
@@ -239,6 +273,35 @@
           :overscan="5"
           :virtualize-threshold="20"
         >
+          <template #row-group="{ groupKey }">
+            <div
+              v-if="upstreamGroupsByKey.get(groupKey)"
+              class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-gray-50 px-3 py-2 text-xs dark:bg-dark-800"
+              :data-upstream-key="groupKey"
+            >
+              <button
+                type="button"
+                class="flex min-w-0 items-center gap-2 truncate font-semibold text-gray-900 dark:text-gray-100"
+                :aria-expanded="!collapsedUpstreamGroups.has(groupKey)"
+                @click="toggleUpstreamGroup(groupKey)"
+              >
+                <Icon name="chevronDown" size="sm" :class="{ '-rotate-90': collapsedUpstreamGroups.has(groupKey) }" />
+                <span class="truncate">{{ upstreamHostLabel(groupKey) }}</span>
+              </button>
+              <span class="text-gray-600 dark:text-gray-300">{{ t('admin.accounts.upstreamGrouping.accountCount', { count: upstreamGroupsByKey.get(groupKey)?.accounts.length }) }}</span>
+              <span class="text-emerald-700 dark:text-emerald-300">{{ t('admin.accounts.upstreamGrouping.healthyCount', { count: upstreamGroupsByKey.get(groupKey)?.activeCount }) }}</span>
+              <span v-if="upstreamGroupsByKey.get(groupKey)?.issueCount" class="text-amber-700 dark:text-amber-300">
+                {{ t('admin.accounts.upstreamGrouping.issueCount', { count: upstreamGroupsByKey.get(groupKey)?.issueCount }) }}
+              </span>
+              <button
+                type="button"
+                class="btn btn-secondary px-2 py-1 text-xs"
+                @click="setUpstreamHostFilter(activeUpstreamHost === groupKey ? '' : groupKey)"
+              >
+                {{ t(activeUpstreamHost === groupKey ? 'admin.accounts.upstreamGrouping.clearFilter' : 'admin.accounts.upstreamGrouping.onlyThisUpstream') }}
+              </button>
+            </div>
+          </template>
           <template #header-select>
             <input
               type="checkbox"
@@ -249,48 +312,54 @@
             />
           </template>
           <template #cell-select="{ row }">
-            <input type="checkbox" :checked="isSelected(row.id)" @change="toggleSel(row.id)" class="rounded border-gray-300 text-primary-600 focus:ring-primary-500" />
+            <input type="checkbox" :checked="isSelected(row.id)" @change="toggleSel(row.id)" class="h-4 w-4 cursor-pointer rounded border-gray-300 text-primary-600 focus:ring-primary-500" />
           </template>
           <template #cell-id="{ value }">
             <span class="font-mono text-xs text-gray-500 dark:text-gray-400">#{{ value }}</span>
           </template>
           <template #cell-name="{ row, value }">
-            <div class="flex flex-col">
+            <div class="account-row-identity">
               <HelpTooltip
                 v-if="accountHomepageUrl(row)"
                 :content="accountHomepageUrl(row)"
                 width-class="w-max max-w-sm break-all"
-                class="-ml-1 self-start"
+                class="!ml-0 max-w-full self-start"
               >
                 <template #trigger>
                   <a
                     :href="accountHomepageUrl(row)"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="border-b border-dotted border-gray-300 font-medium text-gray-900 dark:border-dark-600 dark:text-white"
+                    :title="value"
+                    class="block max-w-[168px] truncate border-b border-dotted border-gray-300 font-medium text-gray-900 hover:border-primary-500 hover:text-primary-600 dark:border-dark-600 dark:text-white dark:hover:text-primary-400"
                   >
                     {{ value }}
                   </a>
                 </template>
               </HelpTooltip>
-              <span v-else class="font-medium text-gray-900 dark:text-white">{{ value }}</span>
-              <span
-                v-if="accountDisplayEmail(row)"
-                class="text-xs text-gray-500 dark:text-gray-400 truncate max-w-[200px]"
-                :title="accountDisplayEmail(row) + (row.parent_chatgpt_account_id ? ' · ' + row.parent_chatgpt_account_id : '')"
-              >
-                {{ accountDisplayEmail(row) }}
+              <span v-else :title="value" class="truncate font-medium text-gray-900 dark:text-white">{{ value }}</span>
+              <div v-if="!isColumnVisible('id') || accountDisplayEmail(row)" class="flex min-w-0 items-center gap-1 text-[11px] leading-4 text-gray-500 dark:text-gray-400">
+                <span v-if="!isColumnVisible('id')" class="shrink-0 font-mono tabular-nums">#{{ row.id }}</span>
+                <span v-if="!isColumnVisible('id') && accountDisplayEmail(row)" aria-hidden="true">·</span>
+                <span
+                  v-if="accountDisplayEmail(row)"
+                  class="truncate"
+                  :title="accountDisplayEmail(row) + (row.parent_chatgpt_account_id ? ' · ' + row.parent_chatgpt_account_id : '')"
+                >{{ accountDisplayEmail(row) }}</span>
+              </div>
+              <span v-if="!isColumnVisible('expires_at') && isExpired(row.expires_at)" class="text-xs text-amber-700 dark:text-amber-400" :title="formatExpiresAt(row.expires_at)">
+                {{ t('admin.accounts.expired') }}
               </span>
             </div>
           </template>
           <template #cell-notes="{ value }">
-            <span v-if="value" :title="value" class="block max-w-xs truncate text-sm text-gray-600 dark:text-gray-300">{{ value }}</span>
+            <span v-if="value" :title="value" class="block max-w-[180px] truncate text-[13px] text-gray-600 dark:text-gray-300">{{ value }}</span>
             <span v-else class="text-sm text-gray-400 dark:text-dark-500">-</span>
           </template>
           <template #cell-platform_type="{ row }">
             <div class="flex min-w-0 flex-col gap-1">
               <div class="flex flex-wrap items-center gap-1">
-                <PlatformTypeBadge :platform="row.platform" :type="row.type"
+                <PlatformTypeBadge class="account-platform" :platform="row.platform" :type="row.type"
                   :auth-mode="getOpenAIAuthMode(row)"
                   :plan-type="getAccountPlanType(row)"
                   :privacy-mode="row.extra?.privacy_mode || row.parent_privacy_mode"
@@ -319,13 +388,13 @@
             <AccountCapacityCell :account="row" />
           </template>
           <template #cell-status="{ row }">
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-start">
               <AccountStatusIndicator :account="row" @show-temp-unsched="handleShowTempUnsched" />
             </div>
           </template>
           <template #cell-schedulable="{ row }">
-            <button @click="handleToggleSchedulable(row)" :disabled="togglingSchedulable === row.id" class="relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:focus:ring-offset-dark-800" :class="[row.schedulable ? 'bg-primary-500 hover:bg-primary-600' : 'bg-gray-200 hover:bg-gray-300 dark:bg-dark-600 dark:hover:bg-dark-500']" :title="row.schedulable ? t('admin.accounts.schedulableEnabled') : t('admin.accounts.schedulableDisabled')">
-              <span class="pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out" :class="[row.schedulable ? 'translate-x-4' : 'translate-x-0']" />
+            <button @click="handleToggleSchedulable(row)" :disabled="togglingSchedulable === row.id" class="relative inline-flex h-[18px] w-8 flex-shrink-0 align-middle cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:focus:ring-offset-dark-800" :class="[row.schedulable ? 'bg-primary-500 hover:bg-primary-600' : 'bg-gray-200 hover:bg-gray-300 dark:bg-dark-600 dark:hover:bg-dark-500']" :title="row.schedulable ? t('admin.accounts.schedulableEnabled') : t('admin.accounts.schedulableDisabled')">
+              <span class="pointer-events-none inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out" :class="[row.schedulable ? 'translate-x-3.5' : 'translate-x-0']" />
             </button>
           </template>
           <template #cell-today_stats="{ row }">
@@ -336,7 +405,7 @@
             />
           </template>
           <template #cell-groups="{ row }">
-            <AccountGroupsCell :groups="accountGroupsForRow(row)" :max-display="4" />
+            <AccountGroupsCell :groups="accountGroupsForRow(row)" :max-display="3" />
           </template>
           <template #header-usage="{ column }">
             <div class="flex items-center">
@@ -371,7 +440,7 @@
           <template #cell-proxy="{ row }">
             <div class="flex flex-col gap-1">
               <div v-if="row.proxy" class="flex items-center gap-2">
-                <span class="text-sm text-gray-700 dark:text-gray-300">{{ row.proxy.name }}</span>
+                <span class="text-[13px] tabular-nums text-gray-700 dark:text-gray-300">{{ row.proxy.name }}</span>
                 <span v-if="row.proxy.country_code" class="text-xs text-gray-500 dark:text-gray-400">
                   ({{ row.proxy.country_code }})
                 </span>
@@ -390,7 +459,7 @@
             </div>
           </template>
           <template #cell-rate_multiplier="{ row }">
-            <span class="inline-flex items-center gap-1 text-sm font-mono text-gray-700 dark:text-gray-300">
+            <span class="inline-flex items-center gap-1 text-xs font-mono tabular-nums text-gray-700 dark:text-gray-300">
               <span>{{ formatMultiplier(row.rate_multiplier ?? 1) }}x</span>
               <span
                 v-if="row.extra?.upstream_billing_rate_sync_enabled === true"
@@ -422,7 +491,7 @@
             />
           </template>
           <template #cell-priority="{ value }">
-            <span class="text-sm text-gray-700 dark:text-gray-300">{{ value }}</span>
+            <span class="text-[13px] tabular-nums text-gray-700 dark:text-gray-300">{{ value }}</span>
           </template>
           <template #header-scheduler_score="{ column }">
             <div class="flex items-center">
@@ -448,24 +517,24 @@
             <span v-else class="text-sm text-gray-400 dark:text-dark-500">-</span>
           </template>
           <template #cell-last_used_at="{ value }">
-            <span class="text-sm text-gray-500 dark:text-dark-400">{{ formatRelativeTime(value) }}</span>
+            <span class="whitespace-nowrap text-xs tabular-nums text-gray-500 dark:text-dark-400">{{ formatRelativeTime(value) }}</span>
           </template>
           <template #cell-created_at="{ value }">
-            <span class="text-sm text-gray-500 dark:text-dark-400">{{ formatDateTime(value) }}</span>
+            <span class="block max-w-24 whitespace-normal text-[11px] leading-4 tabular-nums text-gray-500 dark:text-dark-400">{{ formatDateTime(value) }}</span>
           </template>
           <template #cell-expires_at="{ row, value }">
             <div class="flex flex-col items-start gap-1">
-              <span class="text-sm text-gray-500 dark:text-dark-400">{{ formatExpiresAt(value) }}</span>
+              <span class="whitespace-nowrap text-xs tabular-nums text-gray-500 dark:text-dark-400">{{ formatExpiresAt(value) }}</span>
               <div v-if="isExpired(value) || (row.auto_pause_on_expired && value)" class="flex items-center gap-1">
                 <span
                   v-if="isExpired(value)"
-                  class="inline-flex items-center rounded-md bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
+                  class="inline-flex items-center rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
                 >
                   {{ t('admin.accounts.expired') }}
                 </span>
                 <span
                   v-if="row.auto_pause_on_expired && value"
-                  class="inline-flex items-center rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+                  class="inline-flex items-center rounded-md bg-emerald-100 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
                 >
                   {{ t('admin.accounts.autoPauseOnExpired') }}
                 </span>
@@ -473,9 +542,28 @@
             </div>
           </template>
           <template #cell-actions="{ row }">
-            <div class="workspace-row-actions">
-              <button type="button" @click="handleEdit(row)" class="workspace-row-edit"><Icon name="edit" size="sm" />{{ t('common.edit') }}</button>
-              <button type="button" @click="openMenu(row, $event)" @keydown.down.prevent="openMenu(row, $event)" class="row-actions-trigger" :aria-label="t('common.more')" :title="t('common.more')" aria-haspopup="menu" :aria-expanded="menu.show && menu.acc?.id === row.id"><Icon name="more" size="sm" /></button>
+            <div class="workspace-row-actions account-row-actions">
+              <button
+                type="button"
+                class="workspace-row-edit"
+                :title="t('common.edit')"
+                @click="handleEdit(row)"
+              >
+                <Icon name="edit" size="sm" />
+                <span class="sr-only">{{ t('common.edit') }}</span>
+              </button>
+              <button
+                type="button"
+                class="row-actions-trigger"
+                :aria-label="t('common.more')"
+                :title="t('common.more')"
+                aria-haspopup="menu"
+                :aria-expanded="menu.show && menu.acc?.id === row.id"
+                @click="openMenu(row, $event)"
+                @keydown.down.prevent="openMenu(row, $event)"
+              >
+                <Icon name="more" size="sm" />
+              </button>
             </div>
           </template>
         </DataTable>
@@ -485,7 +573,11 @@
     </TablePageLayout>
     <CreateAccountModal v-if="showCreate" :show="showCreate" :proxies="proxies" :groups="groups" @close="showCreate = false" @created="reload" />
     <EditAccountModalShell v-if="showEdit && editDetailLoading" :show="showEdit" @close="closeEdit" />
-    <EditAccountModal v-else-if="showEdit" :show="showEdit" :account="edAcc" :proxies="proxies" :groups="groups" @close="closeEdit" @updated="handleAccountUpdated" />
+    <EditAccountModal
+      v-else-if="showEdit" :show="showEdit" :account="edAcc" :proxies="proxies" :groups="groups"
+      :allow-group-rates="!authStore.isSimpleMode" @close="closeEdit" @updated="handleAccountUpdated"
+      @group-rates-updated="applyGroupRates" @reload-groups="reloadAccountGroups"
+    />
     <ReAuthAccountModal v-if="showReAuth" :show="showReAuth" :account="reAuthAcc" @close="closeReAuthModal" @reauthorized="handleAccountUpdated" />
     <AccountTestModal v-if="showTest" :show="showTest" :account="testingAcc" @close="closeTestModal" />
     <AccountBatchTestModal v-if="showBatchTest" :show="showBatchTest" :accounts="batchTestAccounts" @close="closeBatchTestModal" />
@@ -538,7 +630,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted, onUnmounted, toRaw, watch, defineAsyncComponent } from 'vue'
+import { ref, reactive, computed, nextTick, onMounted, onUnmounted, toRaw, watch, defineAsyncComponent } from 'vue'
 import { useIntervalFn } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
@@ -558,6 +650,7 @@ import HelpTooltip from '@/components/common/HelpTooltip.vue'
 import Pagination from '@/components/common/Pagination.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import AccountTableActions from '@/components/admin/account/AccountTableActions.vue'
+import AccountUpstreamControls from '@/components/admin/account/AccountUpstreamControls.vue'
 import AccountTableFilters from '@/components/admin/account/AccountTableFilters.vue'
 import AccountBulkActionsBar from '@/components/admin/account/AccountBulkActionsBar.vue'
 import AccountActionMenu from '@/components/admin/account/AccountActionMenu.vue'
@@ -574,6 +667,7 @@ import UpstreamBillingRateCell from '@/components/account/UpstreamBillingRateCel
 import PlatformTypeBadge from '@/components/common/PlatformTypeBadge.vue'
 import Icon from '@/components/icons/Icon.vue'
 import { fetchAllAccountIds } from '@/utils/accountSelection'
+import { groupAccountsByUpstream, resolveAccountUpstreamKey, UPSTREAM_DEFAULT_GROUP_KEY } from '@/utils/accountUpstreamGroup'
 
 // 弹窗只在点开时才需要：异步组件 + 模板里的 v-if 一起用，才能既拆出
 // AccountsView 的 829KB 主块，又不让它们在页面挂载时就预取。
@@ -718,7 +812,9 @@ const accountToolsDropdownStyle = computed(() => ({
   width: `${accountToolsDropdownPosition.width}px`
 }))
 const hiddenColumns = reactive<Set<string>>(new Set())
-const DEFAULT_HIDDEN_COLUMNS = ['today_stats', 'proxy', 'notes', 'scheduler_score', 'rate_multiplier']
+// Existing saved layouts are loaded unchanged. Fresh layouts keep the cost,
+// balance and priority columns in view, with the ID under the account name.
+const DEFAULT_HIDDEN_COLUMNS = ['id', 'today_stats', 'proxy', 'notes', 'scheduler_score', 'rate_multiplier', 'last_used_at', 'expires_at']
 const HIDDEN_COLUMNS_KEY = 'account-hidden-columns'
 // One-time migration: hide scheduler score for existing admins too, because showing it opt-ins to heavy backend scoring.
 const HIDDEN_COLUMNS_VERSION_KEY = 'account-hidden-columns-version'
@@ -1194,6 +1290,36 @@ const {
   }
 })
 
+const UPSTREAM_GROUPING_STORAGE_KEY = 'account-group-by-upstream'
+const groupByUpstream = ref(false)
+try {
+  groupByUpstream.value = localStorage.getItem(UPSTREAM_GROUPING_STORAGE_KEY) === '1'
+} catch {
+  // Grouping remains available without browser storage.
+}
+const collapsedUpstreamGroups = reactive(new Set<string>())
+const activeUpstreamHost = computed<string>(() => params.upstream_host || '')
+const upstreamGroups = computed(() => groupByUpstream.value ? groupAccountsByUpstream(accounts.value, upstreamBillingNow.value) : [])
+const upstreamGroupsByKey = computed(() => new Map(upstreamGroups.value.map(group => [group.key, group])))
+const upstreamRows = computed(() => groupByUpstream.value
+  ? upstreamGroups.value.map(group => ({ key: group.key, length: collapsedUpstreamGroups.has(group.key) ? 0 : group.accounts.length }))
+  : undefined)
+const visibleAccounts = computed(() => groupByUpstream.value
+  ? upstreamGroups.value.flatMap(group => collapsedUpstreamGroups.has(group.key) ? [] : group.accounts)
+  : accounts.value)
+const allUpstreamGroupsCollapsed = computed(() => upstreamGroups.value.length > 0
+  && upstreamGroups.value.every(group => collapsedUpstreamGroups.has(group.key)))
+const upstreamHostLabel = (key: string) => key === UPSTREAM_DEFAULT_GROUP_KEY ? t('admin.accounts.upstreamGrouping.defaultHost') : key
+const upstreamCatalogRefreshKey = ref(0)
+const upstreamCatalogFilters = computed(() => ({
+  platform: params.platform || undefined,
+  type: params.type || undefined,
+  status: params.status || undefined,
+  group: params.group || undefined,
+  search: params.search?.trim() || undefined,
+  privacy_mode: params.privacy_mode || undefined
+}))
+
 const customUsageAccount = ref<AccountListItem | null>(null)
 const customUsagePageKey = computed(() => JSON.stringify([pagination.page, pagination.page_size, params]))
 const customUsageActive = computed(() => !loading.value && customUsageAccount.value === null && !hiddenColumns.has('custom_usage'))
@@ -1223,7 +1349,7 @@ const {
   selectVisible: selectCurrentPage,
   batchUpdate
 } = useTableSelection<AccountListItem>({
-  rows: accounts,
+  rows: visibleAccounts,
   getId: (account) => account.id
 })
 
@@ -1241,6 +1367,65 @@ const clearSelection = () => {
   selectingAllResults.value = false
   selectedAllResultIDs.value = null
   clearSelectedIds()
+}
+
+const toggleUpstreamGrouping = () => {
+  groupByUpstream.value = !groupByUpstream.value
+  collapsedUpstreamGroups.clear()
+  try {
+    localStorage.setItem(UPSTREAM_GROUPING_STORAGE_KEY, groupByUpstream.value ? '1' : '0')
+  } catch {
+    // Grouping remains available without browser storage.
+  }
+}
+
+const collapseUpstreamGroups = (keys: string[]) => {
+  // Cancel in-flight selection snapshots and remove the rows about to be hidden.
+  selectionRequestVersion.value++
+  selectingAllResults.value = false
+  selectedAllResultIDs.value = null
+  const hiddenIds = keys.flatMap(key => upstreamGroupsByKey.value.get(key)?.accounts.map(account => account.id) ?? [])
+  removeSelectedAccounts(hiddenIds)
+  if (menu.acc && hiddenIds.includes(menu.acc.id)) menu.show = false
+  for (const key of keys) collapsedUpstreamGroups.add(key)
+}
+
+const toggleUpstreamGroup = (key: string) => {
+  if (collapsedUpstreamGroups.delete(key)) return
+  collapseUpstreamGroups([key])
+}
+
+const toggleAllUpstreamGroups = () => {
+  if (allUpstreamGroupsCollapsed.value) collapsedUpstreamGroups.clear()
+  else collapseUpstreamGroups(upstreamGroups.value.map(group => group.key))
+}
+
+const setUpstreamHostFilter = async (host: string) => {
+  if (loading.value) return
+  const previousHost = activeUpstreamHost.value
+  if (host !== previousHost) {
+    const previousPage = pagination.page
+    if (host) params.upstream_host = host
+    else delete params.upstream_host
+    clearSelection()
+    try {
+      await runReload(false)
+    } catch (error) {
+      if (previousHost) params.upstream_host = previousHost
+      else delete params.upstream_host
+      pagination.page = previousPage
+      console.error('Failed to filter accounts by upstream:', error)
+      appStore.showError(t('common.error'))
+      return
+    }
+  }
+  if (host) {
+    collapsedUpstreamGroups.delete(host)
+    await nextTick()
+    const group = Array.from(accountTableRef.value?.querySelectorAll<HTMLElement>('[data-upstream-key]') ?? [])
+      .find(element => element.dataset.upstreamKey === host)
+    group?.scrollIntoView?.({ block: 'nearest' })
+  }
 }
 
 const selectPage = () => {
@@ -1280,14 +1465,17 @@ const load = async (options: AccountLoadOptions = {}) => {
   if (options.refreshTodayStats !== false) await refreshTodayStatsBatch()
 }
 
-const reload = async () => {
+const runReload = async (refreshUpstreamCatalog = true) => {
   syncAccountListDerivedParams()
   hasPendingListSync.value = false
   resetAutoRefreshCache()
   pendingTodayStatsRefresh.value = false
   await baseReload()
+  if (refreshUpstreamCatalog) upstreamCatalogRefreshKey.value++
   await refreshTodayStatsBatch()
 }
+
+const reload = () => runReload()
 
 const buildUpstreamBillingRateFilters = () => {
   const rawParams = toRaw(params) as Record<string, unknown>
@@ -1298,6 +1486,7 @@ const buildUpstreamBillingRateFilters = () => {
     group: typeof rawParams.group === 'string' ? rawParams.group : '',
     search: typeof rawParams.search === 'string' ? rawParams.search : '',
     privacy_mode: typeof rawParams.privacy_mode === 'string' ? rawParams.privacy_mode : '',
+    ...(activeUpstreamHost.value ? { upstream_host: activeUpstreamHost.value } : {}),
     sort_by: sortState.sort_by,
     sort_order: sortState.sort_order
   }
@@ -1309,6 +1498,7 @@ const sameAccountIDOrder = (left: number[], right: number[]) =>
 const upstreamBillingRateContextKey = () => JSON.stringify({
   page: pagination.page,
   pageSize: pagination.page_size,
+  upstreamHost: activeUpstreamHost.value,
   filters: buildUpstreamBillingRateFilters()
 })
 
@@ -1571,6 +1761,7 @@ const refreshAccountsIncrementally = async () => {
   syncAccountListDerivedParams()
   autoRefreshFetching.value = true
   try {
+    const requestContext = JSON.stringify([pagination.page, pagination.page_size, params])
     const result = await adminAPI.accounts.listWithEtag(
       pagination.page,
       pagination.page_size,
@@ -1588,6 +1779,7 @@ const refreshAccountsIncrementally = async () => {
       { etag: autoRefreshETag.value }
     )
 
+    if (loading.value || requestContext !== JSON.stringify([pagination.page, pagination.page_size, params])) return
     if (result.etag) {
       autoRefreshETag.value = result.etag
     }
@@ -1608,7 +1800,8 @@ const refreshAccountsIncrementally = async () => {
 }
 
 const handleManualRefresh = async () => {
-  await Promise.all([load(), loadUpstreamBillingProbeGlobalState()])
+  await Promise.all([load(), loadUpstreamBillingProbeGlobalState(), reloadAccountGroups()])
+  upstreamCatalogRefreshKey.value++
   // Force usage cells to refetch /usage on explicit user refresh.
   usageManualRefreshToken.value += 1
 }
@@ -1942,14 +2135,15 @@ const allColumns = computed(() => {
   if (!authStore.isSimpleMode) {
     c.push({ key: 'groups', label: t('admin.accounts.columns.groups'), sortable: false })
   }
-  c.push({ key: 'usage', label: t('admin.accounts.columns.usageWindows'), sortable: false })
-  c.push({ key: 'custom_usage', label: t('admin.accounts.customUsage.column'), sortable: false })
+  // Preserve the usage/balance pair and keep both rate columns next to it.
   c.push(
+    { key: 'usage', label: t('admin.accounts.columns.usageWindows'), sortable: false },
+    { key: 'custom_usage', label: t('admin.accounts.customUsage.column'), sortable: false },
+    { key: 'rate_multiplier', label: t('admin.accounts.columns.billingRateMultiplier'), sortable: true },
+    { key: 'upstream_billing_rate', label: t('admin.accounts.columns.upstreamBillingRate'), sortable: true },
     { key: 'proxy', label: t('admin.accounts.columns.proxy'), sortable: false },
     { key: 'priority', label: t('admin.accounts.columns.priority'), sortable: true },
     { key: 'scheduler_score', label: t('admin.accounts.columns.schedulerScore'), sortable: false },
-    { key: 'rate_multiplier', label: t('admin.accounts.columns.billingRateMultiplier'), sortable: true },
-    { key: 'upstream_billing_rate', label: t('admin.accounts.columns.upstreamBillingRate'), sortable: true },
     { key: 'last_used_at', label: t('admin.accounts.columns.lastUsed'), sortable: true },
     { key: 'created_at', label: t('admin.accounts.columns.createdAt'), sortable: true },
     { key: 'expires_at', label: t('admin.accounts.columns.expiresAt'), sortable: true },
@@ -2223,13 +2417,14 @@ const buildBulkEditFilterSnapshot = () => {
     group: typeof rawParams.group === 'string' ? rawParams.group : '',
     search: typeof rawParams.search === 'string' ? rawParams.search : '',
     privacy_mode: typeof rawParams.privacy_mode === 'string' ? rawParams.privacy_mode : '',
+    ...(activeUpstreamHost.value ? { upstream_host: activeUpstreamHost.value } : {}),
     sort_by: typeof rawParams.sort_by === 'string' ? rawParams.sort_by : '',
     sort_order: sortOrder
   }
 }
 
 const handleSelectAllResults = async () => {
-  if (selectingAllResults.value || pagination.total === 0) return
+  if (loading.value || selectingAllResults.value || pagination.total === 0) return
 
   const requestVersion = ++selectionRequestVersion.value
   const filters = buildBulkEditFilterSnapshot()
@@ -2271,9 +2466,25 @@ const openBulkEditSelected = () => {
 }
 
 const openBulkEditFiltered = async () => {
+  if (loading.value) return
   const filters = buildBulkEditFilterSnapshot()
+  const selectionVersion = selectionRequestVersion.value
   const preview = await adminAPI.accounts.list(1, 100, filters)
   const { selectedPlatforms, selectedTypes } = collectSelectionMetadata(preview.items)
+  if (filters.upstream_host) {
+    // Older bulk mutation endpoints do not understand upstream_host.
+    try {
+      const ids = await fetchAllAccountIds((page, size, query) => adminAPI.accounts.list(page, size, query), filters)
+      if (selectionVersion !== selectionRequestVersion.value || ids.length === 0) return
+      bulkEditTarget.value = { mode: 'selected', accountIds: ids, selectedPlatforms, selectedTypes }
+      showBulkEdit.value = true
+    } catch (error) {
+      console.error('Failed to resolve upstream account IDs:', error)
+      appStore.showError(t('admin.accounts.bulkActions.selectAllFailed'))
+    }
+    return
+  }
+  if (selectionVersion !== selectionRequestVersion.value) return
   bulkEditTarget.value = {
     mode: 'filtered',
     filters,
@@ -2300,6 +2511,7 @@ const buildAccountQueryFilters = () => ({
   group: params.group || '',
   privacy_mode: params.privacy_mode || '',
   search: params.search || '',
+  ...(activeUpstreamHost.value ? { upstream_host: activeUpstreamHost.value } : {}),
   sort_by: sortState.sort_by,
   sort_order: sortState.sort_order
 })
@@ -2307,6 +2519,7 @@ const accountMatchesCurrentFilters = (account: Account) => {
   const filters = buildAccountQueryFilters()
   if (filters.platform && account.platform !== filters.platform) return false
   if (filters.type && account.type !== filters.type) return false
+  if (filters.upstream_host && resolveAccountUpstreamKey(account) !== filters.upstream_host) return false
   if (filters.status) {
     const now = Date.now()
     const rateLimitResetAt = account.rate_limit_reset_at ? new Date(account.rate_limit_reset_at).getTime() : Number.NaN
@@ -2415,6 +2628,24 @@ const handleProbeUpstreamBilling = async (account: Account) => {
     appStore.showError(extractApiErrorMessage(error, t('admin.accounts.upstreamBilling.probeFailed')))
   } finally {
     probingUpstreamBilling.delete(account.id)
+  }
+}
+let groupReload = 0
+const applyGroupRates = (changes: { id: number, next: number }[]) => {
+  groupReload++
+  const prices = new Map(changes.map(change => [change.id, change.next]))
+  groups.value = groups.value.map(group => {
+    const price = prices.get(group.id)
+    return price == null ? group : { ...group, rate_multiplier: price }
+  })
+}
+const reloadAccountGroups = async () => {
+  const revision = ++groupReload
+  try {
+    const catalog = await adminAPI.groups.getAll()
+    if (revision === groupReload) groups.value = catalog
+  } catch (error) {
+    appStore.showError(extractApiErrorMessage(error, t('common.error')))
   }
 }
 const handleAccountUpdated = (updatedAccount: Account) => {
@@ -2788,8 +3019,56 @@ onUnmounted(() => {
 }
 
 .accounts-compact-action {
-  min-width: 40px;
+  min-width: var(--account-control-size);
+  height: var(--account-control-size);
   padding-inline: 10px;
+  white-space: nowrap;
+}
+
+.accounts-square-action {
+  width: var(--account-control-size);
+  padding-inline: 0;
+}
+
+.account-row-identity {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 168px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.account-platform {
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.account-platform :deep(> div > span) {
+  min-height: 22px;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+
+.account-platform :deep(> div > span + span) {
+  border-inline-start: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+}
+
+.account-row-actions {
+  justify-content: flex-end;
+  gap: 0;
+}
+
+.account-row-actions > button {
+  width: 32px;
+  padding-inline: 0;
+}
+
+.account-row-actions :deep(svg) {
+  width: 15px;
+  height: 15px;
 }
 
 .accounts-table-stage {
@@ -2882,6 +3161,11 @@ onUnmounted(() => {
 @media (max-width: 767px) {
   .accounts-workspace {
     gap: 10px;
+  }
+
+  .account-row-actions > button {
+    min-height: 40px;
+    width: 40px;
   }
 
   .accounts-compact-action {

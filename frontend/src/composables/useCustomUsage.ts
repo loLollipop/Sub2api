@@ -1,12 +1,34 @@
 import { computed, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
 import type { AccountListItem } from '@/types'
-import { getCachedUsage, getConfig, queryUsage, type CustomUsageConfig, type CustomUsageResult } from '@/api/admin/customUsage'
+import { getCachedUsage, getConfig, queryUsage, refreshUpstreamBalance, type CustomUsageConfig, type CustomUsageResult } from '@/api/admin/customUsage'
 import { supportsCustomUsage } from '@/utils/customUsage'
 
 export interface CustomUsageRowState { result?: CustomUsageResult; loading?: boolean; error?: boolean }
 type Schedule = Pick<CustomUsageConfig, 'enabled' | 'interval_minutes'>
-type Job = { id: number; kind: 'config' | 'query'; force?: boolean; revision: number; version: number }
+type Job = { id: number; kind: 'config' | 'query' | 'balance'; force?: boolean; revision: number; version: number }
 const MAX_CONCURRENT = 2
+const officialAPIDomains = [
+  'anthropic.com', 'googleapis.com', 'x.ai', 'grok.com', 'openai.com', 'ollama.com',
+  'moonshot.cn', 'kimi.com', 'bigmodel.cn', 'deepseek.com', 'commandcode.ai', 'cline.bot'
+]
+
+export function canReadUpstreamBalance(
+  account: AccountListItem,
+  result: CustomUsageResult | undefined
+): boolean {
+  if (!result || result.configured || result.error === 'unsupported_account' ||
+      result.error === 'account_not_found' || !supportsCustomUsage(account) ||
+      account.parent_account_id || account.credentials_status?.has_api_key === false) return false
+
+  try {
+    const url = new URL(String(account.credentials?.base_url).trim())
+    const host = url.hostname.replace(/\.$/, '')
+    return (url.protocol === 'https:' || url.protocol === 'http:') && !url.username && !url.password &&
+      !officialAPIDomains.some(domain => host === domain || host.endsWith('.' + domain))
+  } catch {
+    return false
+  }
+}
 
 export function useCustomUsage(rows: Ref<AccountListItem[]>, active: Ref<boolean>, pageKey: Ref<string>) {
   const states = ref<Record<number, CustomUsageRowState>>({})
@@ -41,7 +63,7 @@ export function useCustomUsage(rows: Ref<AccountListItem[]>, active: Ref<boolean
   function enqueue(id: number, kind: Job['kind'], force = false) {
     if (!canRun(id) || controllers.has(id) || queue.has(id)) return
     queue.set(id, { id, kind, force, revision, version: versions.get(id) ?? 0 })
-    if (kind === 'query') patch(id, { loading: true, error: false })
+    if (kind !== 'config') patch(id, { loading: true, error: false })
     pump()
   }
   function pump() {
@@ -70,6 +92,16 @@ export function useCustomUsage(rows: Ref<AccountListItem[]>, active: Ref<boolean
         schedules.set(id, { enabled: config.enabled, interval_minutes: config.interval_minutes })
         // A cached item can be older than the persisted configuration.
         if (states.value[id]?.result) states.value[id].result!.enabled = config.enabled
+      } else if (job.kind === 'balance') {
+        const result = await refreshUpstreamBalance(id, controller.signal)
+        if (!current()) return
+        const previous = states.value[id]?.result
+        const hasValue = result.remaining != null || result.wallet_balance != null || result.unlimited
+        if (result.error && !hasValue && previous?.updated_at) {
+          patch(id, { result: { ...previous, error: result.error, stale: previous.stale || result.stale }, error: false })
+        } else {
+          patch(id, { result, error: false })
+        }
       } else {
         attempts.set(id, Date.now())
         const result = await queryUsage(id, { force: job.force }, controller.signal)
@@ -151,6 +183,8 @@ export function useCustomUsage(rows: Ref<AccountListItem[]>, active: Ref<boolean
     const result = states.value[id]?.result
     if (!result) { cached.delete(id); scheduleCache(); return }
     if (result.enabled && result.configured) enqueue(id, 'query', true)
+    const account = eligible.value.get(id)
+    if (account && canReadUpstreamBalance(account, result)) enqueue(id, 'balance')
   }
   function configSaved(id: number, config: Schedule) {
     versions.set(id, (versions.get(id) ?? 0) + 1)

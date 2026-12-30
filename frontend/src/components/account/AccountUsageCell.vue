@@ -41,7 +41,7 @@
           {{ usageInfo.error }}
         </div>
         <!-- 5h Window -->
-        <UsageProgressBar
+        <UsageProgressBar class="account-window"
           v-if="usageInfo.five_hour"
           label="5h"
           :utilization="usageInfo.five_hour.utilization"
@@ -51,7 +51,7 @@
         />
 
         <!-- 7d Window (OAuth only) -->
-        <UsageProgressBar
+        <UsageProgressBar class="account-window"
           v-if="usageInfo.seven_day"
           label="7d"
           :utilization="usageInfo.seven_day.utilization"
@@ -60,7 +60,7 @@
         />
 
         <!-- 7d Sonnet Window (OAuth only) -->
-        <UsageProgressBar
+        <UsageProgressBar class="account-window"
           v-if="usageInfo.seven_day_sonnet"
           label="7d S"
           :utilization="usageInfo.seven_day_sonnet.utilization"
@@ -69,7 +69,7 @@
         />
 
         <!-- 7d Fable Window (7d_oi) -->
-        <UsageProgressBar
+        <UsageProgressBar class="account-window"
           v-if="usageInfo.seven_day_fable"
           label="7d F"
           :utilization="usageInfo.seven_day_fable.utilization"
@@ -88,11 +88,11 @@
         while usage is still loading survives the usage response. The local query
         button shares its row once usage data exists.
       -->
-      <ClaudeResetCreditsCell :account="account" class="mt-1" @redeemed="loadActiveUsage">
+      <ClaudeResetCreditsCell :account="account" class="account-window-actions mt-1" @redeemed="loadActiveUsage">
         <template v-if="usageInfo" #pre-actions>
           <span
             v-if="usageInfo.source === 'passive'"
-            class="text-[9px] text-gray-400 dark:text-gray-500 italic"
+            class="text-[10px] text-gray-500 dark:text-gray-400"
           >
             {{ t('admin.accounts.usageWindow.passiveSampled') }}
           </span>
@@ -137,7 +137,7 @@
         </div>
       </div>
       <div v-if="hasOpenAIUsageFallback" class="space-y-1">
-        <UsageProgressBar
+        <UsageProgressBar class="account-window"
           v-if="usageInfo?.five_hour"
           label="5h"
           :utilization="usageInfo.five_hour.utilization"
@@ -146,7 +146,7 @@
           :show-now-when-idle="true"
           color="indigo"
         />
-        <UsageProgressBar
+        <UsageProgressBar class="account-window"
           v-if="usageInfo?.seven_day"
           label="7d"
           :utilization="usageInfo.seven_day.utilization"
@@ -161,7 +161,7 @@
           refresh button is rendered via the pre-actions slot so the user sees a
           single row of related buttons instead of two stacked rows.
         -->
-        <OpenAIQuotaResetCell :account="account" @account-updated="handleQuotaResetAccountUpdated">
+        <OpenAIQuotaResetCell class="account-window-actions" :account="account" @account-updated="handleQuotaResetAccountUpdated">
           <template #pre-actions>
             <button
               type="button"
@@ -206,7 +206,7 @@
         <OpenAIQuotaResetCell
           v-if="account.type === 'oauth'"
           :account="account"
-          class="mt-1"
+          class="account-window-actions mt-1"
           @account-updated="handleQuotaResetAccountUpdated"
         />
       </div>
@@ -300,7 +300,7 @@
       <!-- Usage data from API -->
       <div v-else-if="hasAntigravityQuotaFromAPI" class="space-y-1">
         <!-- Gemini 3 Pro -->
-        <UsageProgressBar
+        <UsageProgressBar class="account-window"
           v-if="antigravity3ProUsageFromAPI !== null"
           :label="t('admin.accounts.usageWindow.gemini3Pro')"
           :utilization="antigravity3ProUsageFromAPI.utilization"
@@ -309,7 +309,7 @@
         />
 
         <!-- Gemini 3 Flash -->
-        <UsageProgressBar
+        <UsageProgressBar class="account-window"
           v-if="antigravity3FlashUsageFromAPI !== null"
           :label="t('admin.accounts.usageWindow.gemini3Flash')"
           :utilization="antigravity3FlashUsageFromAPI.utilization"
@@ -318,7 +318,7 @@
         />
 
         <!-- Gemini 3 Image -->
-        <UsageProgressBar
+        <UsageProgressBar class="account-window"
           v-if="antigravity3ImageUsageFromAPI !== null"
           :label="t('admin.accounts.usageWindow.gemini3Image')"
           :utilization="antigravity3ImageUsageFromAPI.utilization"
@@ -327,7 +327,7 @@
         />
 
         <!-- Claude -->
-        <UsageProgressBar
+        <UsageProgressBar class="account-window"
           v-if="antigravityClaudeUsageFromAPI !== null"
           :label="t('admin.accounts.usageWindow.claude')"
           :utilization="antigravityClaudeUsageFromAPI.utilization"
@@ -382,7 +382,7 @@
       <div v-else-if="usageInfo" class="space-y-1">
         <!-- Free: only rolling 24h soft-gate bar. Paid: 7d + 30d + prepaid money. -->
         <template v-if="grokIsFree">
-          <UsageProgressBar
+          <UsageProgressBar class="account-window"
             v-if="grokFreeTokenBar"
             label="24h"
             :title="t('admin.accounts.usageWindow.grokFreeQuota24hHint', { limit: formatCompactNumber(grokFreeTokenBar.limit) })"
@@ -396,7 +396,7 @@
           </div>
         </template>
         <template v-else>
-          <UsageProgressBar
+          <UsageProgressBar class="account-window"
             v-if="grokWeeklyBillingBar"
             label="7d"
             :utilization="grokWeeklyBillingBar.utilization"
@@ -405,7 +405,7 @@
             :show-now-when-idle="true"
             color="indigo"
           />
-          <UsageProgressBar
+          <UsageProgressBar class="account-window"
             v-if="grokMonthlyBillingBar"
             label="30d"
             :utilization="grokMonthlyBillingBar.utilization"
@@ -515,21 +515,21 @@
         <AccountTodayStatsCell v-if="showGeminiTodayStats" inline :stats="todayStats" :loading="todayStatsLoading" />
         <!-- Vertex 设置了配额上限：显示配额进度条 -->
         <template v-if="showGeminiTodayStats">
-          <UsageProgressBar
+          <UsageProgressBar class="account-window"
             v-if="quotaDailyBar"
             label="1d"
             :utilization="quotaDailyBar.utilization"
             :resets-at="quotaDailyBar.resetsAt"
             color="indigo"
           />
-          <UsageProgressBar
+          <UsageProgressBar class="account-window"
             v-if="quotaWeeklyBar"
             label="7d"
             :utilization="quotaWeeklyBar.utilization"
             :resets-at="quotaWeeklyBar.resetsAt"
             color="emerald"
           />
-          <UsageProgressBar
+          <UsageProgressBar class="account-window"
             v-if="quotaTotalBar"
             label="total"
             :utilization="quotaTotalBar.utilization"
@@ -548,7 +548,7 @@
         </div>
         <!-- Gemini: show daily usage bars when available -->
         <div v-else-if="geminiUsageAvailable" class="space-y-1">
-          <UsageProgressBar
+          <UsageProgressBar class="account-window"
             v-for="bar in geminiUsageBars"
             :key="bar.key"
             :label="bar.label"
@@ -557,7 +557,7 @@
             :window-stats="bar.windowStats"
             :color="bar.color"
           />
-          <p class="mt-1 text-[9px] leading-tight text-gray-400 dark:text-gray-500 italic">
+          <p class="mt-1 text-[10px] leading-tight text-gray-500 dark:text-gray-400">
             * {{ t('admin.accounts.gemini.quotaPolicy.simulatedNote') || 'Simulated quota' }}
           </p>
         </div>
@@ -588,21 +588,21 @@
       <AccountTodayStatsCell inline :stats="todayStats" :loading="todayStatsLoading" />
 
       <!-- API Key accounts with quota limits: show progress bars -->
-      <UsageProgressBar
+      <UsageProgressBar class="account-window"
         v-if="quotaDailyBar"
         label="1d"
         :utilization="quotaDailyBar.utilization"
         :resets-at="quotaDailyBar.resetsAt"
         color="indigo"
       />
-      <UsageProgressBar
+      <UsageProgressBar class="account-window"
         v-if="quotaWeeklyBar"
         label="7d"
         :utilization="quotaWeeklyBar.utilization"
         :resets-at="quotaWeeklyBar.resetsAt"
         color="emerald"
       />
-      <UsageProgressBar
+      <UsageProgressBar class="account-window"
         v-if="quotaTotalBar"
         label="total"
         :utilization="quotaTotalBar.utilization"
@@ -1684,3 +1684,69 @@ onUnmounted(() => {
   desktopViewportMediaQuery = null
 })
 </script>
+
+<style scoped>
+/* UsageProgressBar keeps the meter on its last row, after optional window figures. */
+.account-window {
+  font-variant-numeric: tabular-nums;
+}
+
+.account-window :deep(> div:not(:last-child) > div) {
+  max-width: 196px;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.account-window :deep(> div:not(:last-child) > div > span) {
+  padding: 0;
+  background-color: transparent;
+  white-space: nowrap;
+}
+
+.account-window :deep(> div:last-child > span) {
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.account-window :deep(> div:last-child > span:first-child),
+.account-window :deep(> div:last-child > span.text-gray-400) {
+  background-color: transparent;
+  color: var(--signal-muted, #71717a);
+}
+
+.account-window :deep(> div:last-child > div) {
+  width: 40px;
+  height: 4px;
+}
+
+.account-window :deep(> div:last-child .bg-green-500) {
+  background-color: var(--signal-accent, #2563eb);
+}
+
+.account-window-actions :deep(> div:first-child) {
+  gap: 2px;
+}
+
+.account-window-actions :deep(> div:first-child > button) {
+  gap: 4px;
+  min-height: 24px;
+  padding-inline: 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.account-window-actions :deep(> div:first-child > button.text-blue-600:not(:hover)) {
+  color: var(--signal-text, inherit);
+}
+
+.account-window-actions :deep(> div:first-child > button > svg) {
+  width: 13px;
+  height: 13px;
+}
+</style>

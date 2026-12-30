@@ -105,6 +105,9 @@ func main() {
 				rate = fmt.Sprintf("%.4f", *v.AccountRate)
 			}
 			flags := make([]string, 0, 2)
+			if v.ProbeApplied && v.StoredAccountRate != nil {
+				flags = append(flags, fmt.Sprintf("上游时段已计入，存储基价=%.4f", *v.StoredAccountRate))
+			}
 			if v.RejectedUnderMinD {
 				flags = append(flags, "最低有效D下拒绝")
 			}

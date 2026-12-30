@@ -1,8 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
+import { getLocale, loadLocaleMessages } from '@/i18n'
 import type { AdminGroup } from '@/types'
 import GroupsView from '../GroupsView.vue'
+
+// 平台选项直接读取全局翻译，组件的 useI18n 模拟不会为它加载语言包。
+beforeAll(() => loadLocaleMessages(getLocale()))
 
 const {
   listGroups,

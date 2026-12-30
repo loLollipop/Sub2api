@@ -1,0 +1,440 @@
+/* Local presentation for settings, administration and the standalone monitor. */
+.admin-settings-workspace,
+.admin-tools-workspace {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.admin-settings-workspace {
+  max-width: 72rem;
+  margin-inline: auto;
+}
+
+.settings-toolbar {
+  position: sticky;
+  top: var(--shell-height, 4rem);
+  z-index: var(--z-sticky);
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding-block: var(--space-1);
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--app-page-bg);
+}
+
+.settings-navigation {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.settings-toolbar-save {
+  flex: none;
+}
+
+.settings-toolbar .settings-save-button {
+  min-height: 32px;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-control);
+  font-size: 13px;
+}
+
+.settings-content {
+  display: grid;
+  gap: var(--space-5);
+  width: min(100%, 52rem);
+  margin: var(--space-5) auto 0;
+}
+
+.settings-tab-content {
+  min-width: 0;
+}
+
+.settings-tab-content > * + * {
+  margin-top: var(--space-5);
+}
+
+.admin-tools-workspace .admin-tools-heading {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.admin-tools-workspace .admin-tools-heading .workspace-page-description {
+  flex: 1 1 20rem;
+  max-width: 76ch;
+}
+
+.admin-tools-heading :is(.btn, .plugins-heading-actions > .btn) {
+  min-height: 32px;
+  padding-block: var(--space-1);
+  border-radius: var(--radius-control);
+  font-size: 13px;
+}
+
+.admin-tools-help {
+  color: var(--ui-text-toned);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.admin-tools-notice {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-card);
+  background: var(--ui-bg-muted);
+  color: var(--ui-text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.admin-tools-notice--warning {
+  border-color: color-mix(in oklab, var(--ui-warning) 30%, var(--ui-border));
+  background: color-mix(in oklab, var(--ui-warning) 10%, var(--ui-bg));
+  color: var(--ui-warning);
+}
+
+.admin-tools-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-chip);
+  background: var(--ui-bg);
+  color: var(--ui-text-toned);
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+
+.admin-tools-empty {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  padding: var(--space-6);
+  min-height: 14rem;
+  border: 1px dashed var(--ui-border-accented);
+  border-radius: var(--radius-card);
+  text-align: center;
+}
+
+.plugins-list,
+.risk-overview,
+.risk-records-filters {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--admin-tool-column)), 1fr));
+}
+
+.plugins-list { --admin-tool-column: 27rem; }
+.risk-overview { --admin-tool-column: 12rem; }
+.risk-records-filters { --admin-tool-column: 10rem; }
+
+.plugins-list .plugin-card {
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.plugin-card-heading,
+.plugin-card-body,
+.risk-records-toolbar {
+  padding: var(--space-4);
+}
+
+.plugin-card-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.plugin-card-body {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+}
+
+.plugin-card-body > div,
+.risk-records-filters > *,
+.risk-records,
+.backup-section {
+  min-width: 0;
+}
+
+.risk-engine-badge {
+  justify-self: start;
+}
+
+.risk-stat {
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-card);
+  background: var(--ui-bg);
+}
+
+.risk-records-toolbar {
+  display: grid;
+  gap: var(--space-3);
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.admin-tools-table-scroll {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.backup-section {
+  padding: var(--space-4);
+}
+
+.backup-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--ui-border);
+}
+
+@media (max-width: 639px) {
+  .settings-toolbar { gap: var(--space-2); }
+  .settings-toolbar .settings-save-button { min-height: 36px; }
+  .admin-tools-workspace .admin-tools-heading .workspace-page-actions { width: 100%; }
+  .risk-records-toolbar,
+  .plugin-card-heading,
+  .plugin-card-body {
+    padding: var(--space-3);
+  }
+}
+
+/* Monitoring uses the same surfaces with and without the app shell. */
+.ops-fullscreen {
+  min-height: 100dvh;
+  padding: 0 clamp(12px, 2vw, 24px) var(--space-6);
+  background: var(--app-page-bg);
+  color: var(--ui-text);
+}
+
+.ops-workspace {
+  container-type: inline-size;
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+  padding-bottom: var(--space-6);
+}
+
+.ops-fullscreen-bar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--app-page-bg);
+}
+
+.ops-fullscreen-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ui-text-highlighted);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.ops-fullscreen-title svg { flex: none; color: var(--ui-primary); }
+
+.ops-error-notice {
+  border-color: color-mix(in oklab, var(--ui-error) 25%, var(--ui-border));
+  background: color-mix(in oklab, var(--ui-error) 8%, var(--ui-bg));
+  color: var(--ui-error);
+}
+
+.ops-dashboard-panel,
+.ops-metric {
+  min-width: 0;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-card);
+}
+
+.ops-dashboard-panel { background: var(--ui-bg); }
+
+.ops-dashboard-panel :is(h2, h3) {
+  color: var(--ui-text-highlighted);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.ops-dashboard-overview,
+.ops-dashboard-skeleton {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.ops-dashboard-overview { padding: clamp(12px, 2vw, 20px); }
+
+.ops-dashboard-skeleton .animate-pulse {
+  max-width: 100%;
+  background: var(--ui-bg-elevated);
+}
+
+.ops-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.ops-toolbar-status,
+.ops-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ops-toolbar-status {
+  color: var(--ui-text-toned);
+  font-size: 12px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ops-toolbar-actions .ops-toolbar-filter {
+  flex: 1 0 min(100%, 8rem);
+  width: 8rem;
+  min-width: 0;
+}
+
+.ops-toolbar-actions .ops-toolbar-filter--range { width: 10rem; }
+
+.ops-workspace .ops-toolbar :is(.ops-toolbar-button, .select-trigger),
+.ops-fullscreen-bar .btn {
+  min-height: 32px;
+  padding-block: var(--space-1);
+  border-color: var(--ui-border);
+  border-radius: var(--radius-control);
+  background: var(--ui-bg);
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.ops-workspace .ops-toolbar :is(.ops-toolbar-button, .select-trigger):hover,
+.ops-fullscreen-bar .btn:hover {
+  border-color: var(--ui-border-accented);
+  background: var(--ui-bg-elevated);
+}
+
+.ops-toolbar-button--icon { width: 32px; padding-inline: 0; }
+
+.ops-overview-grid,
+.ops-health-grid,
+.ops-kpi-grid,
+.ops-system-grid,
+.ops-chart-grid {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.ops-overview-grid,
+.ops-health-grid,
+.ops-chart-grid { grid-template-columns: minmax(0, 1fr); }
+
+.ops-kpi-grid,
+.ops-system-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+
+.ops-health-panel { container: ops-health / inline-size; }
+.ops-health-grid { align-items: center; height: 100%; }
+
+.ops-window-option {
+  min-height: 22px;
+  padding-inline: var(--space-2);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-chip);
+  background: var(--ui-bg);
+  color: var(--ui-text-toned);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.ops-window-option:hover,
+.ops-window-option[aria-pressed="true"] {
+  border-color: color-mix(in oklab, var(--ui-primary) 35%, var(--ui-border));
+  background: color-mix(in oklab, var(--ui-primary) 10%, var(--ui-bg));
+  color: var(--ui-primary);
+}
+
+.ops-metric {
+  padding: var(--space-3);
+  background: var(--ui-bg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ops-system-metrics {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--ui-border);
+}
+
+.ops-chart-slot { height: 340px; min-width: 0; }
+.ops-chart-slot--concurrency { min-height: 340px; height: auto; }
+.ops-chart-grid--analysis > * { min-height: 16rem; }
+
+@container ops-health (min-width: 25rem) {
+  .ops-health-grid { grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); }
+  .ops-health-grid > .ops-health-score {
+    padding-right: var(--space-3);
+    border-right: 1px solid var(--ui-border);
+  }
+}
+
+@container (min-width: 40rem) {
+  .ops-chart-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ops-chart-slot--throughput { grid-column: span 2; }
+}
+
+@container (min-width: 56rem) {
+  .ops-chart-grid--analysis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@container (min-width: 64rem) {
+  .ops-overview-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .ops-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@container (min-width: 70rem) {
+  .ops-chart-grid--main { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (max-width: 639px) {
+  .ops-toolbar-actions { width: 100%; }
+  .ops-chart-slot { height: 300px; }
+  .ops-chart-slot--concurrency { height: auto; min-height: 300px; }
+}

@@ -335,7 +335,7 @@ const promptForModel = (modelId: string) => {
   return ''
 }
 
-const buildRequestBody = (modelId: string, _account?: BatchTestAccount) => {
+const buildRequestBody = (modelId: string, _account?: BatchTestAccount, imageGeneration = false) => {
   const requestBody: {
     model_id: string
     prompt: string
@@ -344,7 +344,7 @@ const buildRequestBody = (modelId: string, _account?: BatchTestAccount) => {
     audio_data_url?: string
   } = {
     model_id: modelId,
-    prompt: promptForModel(modelId)
+    prompt: imageGeneration ? testPrompt.value.trim() : promptForModel(modelId)
   }
   if (isOpenAIAccount.value) {
     requestBody.mode = testMode.value

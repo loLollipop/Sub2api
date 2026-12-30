@@ -25,6 +25,13 @@ vi.mock('file-saver', () => ({
 
 import UseKeyModal from '../UseKeyModal.vue'
 
+const dialogOptions = {
+  stubs: {
+    BaseDialog: { template: '<div><slot /><slot name="footer" /></div>' },
+    Icon: { template: '<span />' }
+  }
+}
+
 function readBlobAsText(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
@@ -41,11 +48,14 @@ describe('UseKeyModal', () => {
     ['minimax', 'codex'], ['composite', 'codex'],
   ])('generates supported Codex config keys for %s/%s across shells and catalogs', async (platform, client) => {
     const wrapper = mount(UseKeyModal, {
-      props: { show: true, apiKey: 'fixture-key', baseUrl: 'https://example.com/v1', platform },
-      global: { stubs: { BaseDialog: { template: '<div><slot /><slot name="footer" /></div>' }, Icon: { template: '<span />' } } },
+      props: { initialClient: 'codex', show: true, apiKey: 'fixture-key', baseUrl: 'https://example.com/v1', platform },
+      global: dialogOptions,
     })
-    const vm = wrapper.vm as unknown as { activeClientTab: string; activeTab: string; codexModelCatalogMode: string }
-    vm.activeClientTab = client
+    const vm = wrapper.vm as unknown as { activeTab: string; codexModelCatalogMode: string }
+    if (client === 'codex-ws') {
+      await wrapper.get('[data-testid="codex-options"]').trigger('click')
+      await wrapper.get('[data-testid="codex-websocket"]').setValue(true)
+    }
     for (const shell of ['unix', 'windows']) {
       for (const catalog of ['remote', 'file']) {
         vm.activeTab = shell
@@ -71,8 +81,8 @@ describe('UseKeyModal', () => {
 
   it('shows only the native System One request for TypeSafe', () => {
     const wrapper = mount(UseKeyModal, {
-      props: { show: true, apiKey: 'ts-local-test', baseUrl: 'https://example.com/v1', platform: 'typesafe' },
-      global: { stubs: { BaseDialog: { template: '<div><slot /><slot name="footer" /></div>' }, Icon: { template: '<span />' } } }
+      props: { initialClient: 'typesafe', show: true, apiKey: 'ts-local-test', baseUrl: 'https://example.com/v1', platform: 'typesafe' },
+      global: dialogOptions
     })
     const code = wrapper.findAll('pre code').map((block) => block.text()).join('\n')
     expect(code).toContain('https://example.com/v1/systemone')
@@ -80,31 +90,39 @@ describe('UseKeyModal', () => {
     expect(code).not.toContain('ANTHROPIC')
     expect(code).not.toContain('model_provider')
     expect(code).not.toContain('chat/completions')
-    expect(wrapper.text()).not.toContain('keys.useKeyModal.cliTabs.codexCli')
+    expect(wrapper.find('nav[aria-label="Client"]').exists()).toBe(false)
   })
   afterEach(() => {
     vi.unstubAllGlobals()
     saveAsMock.mockClear()
   })
 
+  it.each(['claude', 'gemini', 'opencode'] as const)('keeps the Antigravity prefix exactly once for %s', client => {
+    const wrapper = mount(UseKeyModal, {
+      props: {
+        initialClient: client, show: true, apiKey: 'sk-mock-private',
+        baseUrl: 'https://example.com/proxy/antigravity/v1', platform: 'antigravity'
+      },
+      global: dialogOptions
+    })
+    const config = wrapper.findAll('pre code').map(block => block.text()).join('\n')
+    expect(config).toContain('https://example.com/proxy/antigravity')
+    expect(config).not.toContain('/antigravity/antigravity')
+    expect(config).not.toContain('/v1/antigravity')
+    expect(config).not.toContain('sk-mock-private')
+    wrapper.unmount()
+  })
+
   it('omits the attribution override from every standard Claude Code setup form', async () => {
     const wrapper = mount(UseKeyModal, {
       props: {
+        initialClient: 'claude',
         show: true,
         apiKey: 'sk-anthropic-test',
         baseUrl: 'https://example.com/v1',
         platform: 'anthropic'
       },
-      global: {
-        stubs: {
-          BaseDialog: {
-            template: '<div><slot /><slot name="footer" /></div>'
-          },
-          Icon: {
-            template: '<span />'
-          }
-        }
-      }
+      global: dialogOptions
     })
 
     for (const [shell, trafficSetting] of [
@@ -112,14 +130,9 @@ describe('UseKeyModal', () => {
       ['Windows CMD', 'set CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1'],
       ['PowerShell', '$env:CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1']
     ]) {
-      if (shell !== 'macOS / Linux') {
-        const shellTab = wrapper.findAll('button').find(
-          (button) => button.text().trim() === shell
-        )
-        expect(shellTab).toBeDefined()
-        await shellTab!.trigger('click')
-        await nextTick()
-      }
+      const shellTab = wrapper.findAll('button').find(button => button.text().trim() === shell)
+      expect(shellTab).toBeDefined()
+      await shellTab!.trigger('click')
 
       const codeBlocks = wrapper.findAll('pre code').map((code) => code.text())
       const allCode = codeBlocks.join('\n')
@@ -135,27 +148,14 @@ describe('UseKeyModal', () => {
   it('renders Grok Build and OpenCode setup for Grok groups', async () => {
     const wrapper = mount(UseKeyModal, {
       props: {
+        initialClient: 'grok',
         show: true,
         apiKey: 'sk-grok-test',
         baseUrl: 'https://example.com/v1',
         platform: 'grok'
       },
-      global: {
-        stubs: {
-          BaseDialog: {
-            template: '<div><slot /><slot name="footer" /></div>'
-          },
-          Icon: {
-            template: '<span />'
-          }
-        }
-      }
+      global: dialogOptions
     })
-
-    const grokTab = wrapper.findAll('button').find((button) =>
-      button.text().includes('keys.useKeyModal.cliTabs.grokCli')
-    )
-    expect(grokTab).toBeDefined()
 
     const allCode = wrapper.findAll('pre code').map((code) => code.text()).join('\n')
     expect(allCode).toContain('GROK_MODELS_BASE_URL')
@@ -183,7 +183,7 @@ describe('UseKeyModal', () => {
     expect(allCode).toMatch(/\[model\."grok-4\.5"\][\s\S]*?context_window = 500000/)
     expect(allCode).toMatch(/\[model\."grok-build-0\.1"\][\s\S]*?context_window = 256000/)
     // Prefer env_key; hardcode api_key only as commented alternative
-    expect(allCode).not.toMatch(/^api_key = "sk-grok-test"$/m)
+    expect(allCode).not.toMatch(/^api_key = /m)
 
     const modelBlocks = allCode
       .split(/(?=^\[model\.)/m)
@@ -202,19 +202,14 @@ describe('UseKeyModal', () => {
     await nextTick()
     expect(wrapper.text().toLowerCase()).toContain('%userprofile%\\.grok\\config.toml')
 
-    const opencodeTab = wrapper.findAll('button').find((button) =>
-      button.text().includes('keys.useKeyModal.cliTabs.opencode')
-    )
-    expect(opencodeTab).toBeDefined()
-    await opencodeTab!.trigger('click')
-    await nextTick()
+    await wrapper.setProps({ initialClient: 'opencode' })
 
     const parsed = JSON.parse(wrapper.find('pre code').text())
     expect(parsed.provider.grok.npm).toBe('@ai-sdk/openai-compatible')
     expect(parsed.provider.grok.name).toBe('Grok via Sub2API')
     expect(parsed.provider.grok.options).toEqual({
       baseURL: 'https://example.com/v1',
-      apiKey: 'sk-grok-test'
+      apiKey: '••••••••'
     })
     expect(parsed.provider.grok.models['grok-4.5']).toBeDefined()
     expect(parsed.provider.grok.models['grok-4.5'].limit.context).toBe(500000)
@@ -228,33 +223,19 @@ describe('UseKeyModal', () => {
     copyToClipboardMock.mockClear()
     const wrapper = mount(UseKeyModal, {
       props: {
+        initialClient: 'claude',
         show: true,
         apiKey: 'sk-grok-claude-test',
         baseUrl: 'https://example.com/v1',
         platform: 'grok'
       },
-      global: {
-        stubs: {
-          BaseDialog: {
-            template: '<div><slot /><slot name="footer" /></div>'
-          },
-          Icon: {
-            template: '<span />'
-          }
-        }
-      }
+      global: dialogOptions
     })
 
-    const claudeTab = wrapper.findAll('button').find((button) =>
-      button.text().includes('keys.useKeyModal.cliTabs.claudeCode')
-    )
-    expect(claudeTab).toBeDefined()
-    await claudeTab!.trigger('click')
-    await nextTick()
-
+    await wrapper.findAll('button').find(button => button.text().trim() === 'macOS / Linux')!.trigger('click')
     let codeBlocks = wrapper.findAll('pre code').map((code) => code.text())
     expect(codeBlocks.join('\n')).toContain('ANTHROPIC_BASE_URL="https://example.com"')
-    expect(codeBlocks.join('\n')).toContain('ANTHROPIC_AUTH_TOKEN="sk-grok-claude-test"')
+    expect(codeBlocks.join('\n')).toContain('ANTHROPIC_AUTH_TOKEN="••••••••"')
     const unixConfig = codeBlocks.find((content) => content.startsWith('export ANTHROPIC_BASE_URL'))
     expect(unixConfig).toBeDefined()
     for (const name of [
@@ -278,8 +259,8 @@ describe('UseKeyModal', () => {
     expect(parsedSettings.env).not.toHaveProperty('CLAUDE_CODE_ATTRIBUTION_HEADER')
     expect(wrapper.text()).toContain('keys.useKeyModal.claudeSettingsHint')
     expect(wrapper.text()).toContain('keys.useKeyModal.grok.claudeNote')
-    expect(wrapper.find('nav[aria-label="Client"]').classes()).toContain('min-w-max')
-    expect(wrapper.find('nav[aria-label="Client"]').element.parentElement?.classList.contains('overflow-x-auto')).toBe(true)
+    expect(wrapper.find('nav[aria-label="Client"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('sk-grok-claude-test')
 
     const cmdTab = wrapper.findAll('button').find(
       (button) => button.text().trim() === 'Windows CMD'
@@ -331,29 +312,14 @@ describe('UseKeyModal', () => {
   it('renders Codex custom provider setup through the Grok Responses gateway', async () => {
     const wrapper = mount(UseKeyModal, {
       props: {
+        initialClient: 'codex',
         show: true,
         apiKey: 'sk-grok-codex-test',
         baseUrl: 'https://example.com/v1',
         platform: 'grok'
       },
-      global: {
-        stubs: {
-          BaseDialog: {
-            template: '<div><slot /><slot name="footer" /></div>'
-          },
-          Icon: {
-            template: '<span />'
-          }
-        }
-      }
+      global: dialogOptions
     })
-
-    const codexTab = wrapper.findAll('button').find((button) =>
-      button.text().includes('keys.useKeyModal.cliTabs.codexCli')
-    )
-    expect(codexTab).toBeDefined()
-    await codexTab!.trigger('click')
-    await nextTick()
 
     let codeBlocks = wrapper.findAll('pre code').map((code) => code.text())
     const configToml = codeBlocks.find((content) => content.includes('[model_providers.sub2api]'))
@@ -370,7 +336,7 @@ describe('UseKeyModal', () => {
     expect(configToml).toContain('grok-imagine-image')
     expect(configToml).toContain('grok-imagine-video')
     // Hardcoded bearer is only a commented fallback when env cannot be set.
-    expect(configToml).toMatch(/# experimental_bearer_token = "sk-grok-codex-test"/)
+    expect(configToml).toMatch(/# experimental_bearer_token = "••••••••"/)
     expect(configToml).not.toContain('supports_websockets = true')
     expect(configToml).not.toContain('responses_websockets_v2')
     expect(configToml).toContain('[features]\napi_key_model_discovery = true\n\n# Optional:')
@@ -393,27 +359,19 @@ describe('UseKeyModal', () => {
 
     codeBlocks = wrapper.findAll('pre code').map((code) => code.text())
     expect(wrapper.text().toLowerCase()).toContain('%userprofile%\\.codex\\config.toml'.toLowerCase())
-    expect(codeBlocks.join('\n')).toContain('experimental_bearer_token = "sk-grok-codex-test"')
+    expect(codeBlocks.join('\n')).toContain('experimental_bearer_token = "••••••••"')
   })
 
   it('keeps legacy OpenAI Codex config as the default', () => {
     const wrapper = mount(UseKeyModal, {
       props: {
+        initialClient: 'codex',
         show: true,
         apiKey: 'sk-test',
         baseUrl: 'https://example.com/v1',
         platform: 'openai'
       },
-      global: {
-        stubs: {
-          BaseDialog: {
-            template: '<div><slot /><slot name="footer" /></div>'
-          },
-          Icon: {
-            template: '<span />'
-          }
-        }
-      }
+      global: dialogOptions
     })
 
     const codeBlocks = wrapper.findAll('pre code').map((code) => code.text())
@@ -434,7 +392,7 @@ describe('UseKeyModal', () => {
     expect(configToml).not.toContain('responses_websockets_v2')
     expect(configToml).toContain('[features]\napi_key_model_discovery = true\ngoals = true')
     expect(configToml).not.toContain('model_reasoning_effort = "xhigh"')
-    expect(codeBlocks).toContain('{\n  "OPENAI_API_KEY": "sk-test"\n}')
+    expect(codeBlocks).toContain('{\n  "OPENAI_API_KEY": "••••••••"\n}')
     expect(wrapper.text()).toContain('auth.json')
     expect(wrapper.find('[data-testid="codex-api-key-restart-notice"]').exists()).toBe(false)
   })
@@ -442,23 +400,16 @@ describe('UseKeyModal', () => {
   it('renders API Key Mode authorization in OpenAI Codex config', async () => {
     const wrapper = mount(UseKeyModal, {
       props: {
+        initialClient: 'codex',
         show: true,
         apiKey: 'sk-test',
         baseUrl: 'https://example.com/v1',
         platform: 'openai'
       },
-      global: {
-        stubs: {
-          BaseDialog: {
-            template: '<div><slot /><slot name="footer" /></div>'
-          },
-          Icon: {
-            template: '<span />'
-          }
-        }
-      }
+      global: dialogOptions
     })
 
+    await wrapper.get('[data-testid="codex-options"]').trigger('click')
     const apiKeyMode = wrapper.get('[data-testid="codex-auth-mode-api-key"]')
     await apiKeyMode.trigger('click')
     await nextTick()
@@ -469,13 +420,13 @@ describe('UseKeyModal', () => {
     expect(apiKeyMode.attributes('aria-checked')).toBe('true')
     expect(configToml).toBeDefined()
     expect(configToml).toContain('requires_openai_auth = false')
-    expect(configToml).toContain('experimental_bearer_token = "sk-test"')
+    expect(configToml).toContain('experimental_bearer_token = "••••••••"')
     expect(configToml).toContain('http_headers = { "x-openai-actor-authorization" = "local-image-extension" }')
     expect(configToml).toContain('model_catalog_url = "https://example.com/v1/models"')
     expect(configToml).not.toContain('model_catalog_json')
     expect(configToml).not.toContain('env_key')
     expect(configToml).not.toContain('image_generation')
-    expect(codeBlocks).not.toContain('{\n  "OPENAI_API_KEY": "sk-test"\n}')
+    expect(codeBlocks).not.toContain('{\n  "OPENAI_API_KEY": "••••••••"\n}')
     expect(wrapper.text()).not.toContain('auth.json')
 
     const restartNotice = wrapper.get('[data-testid="codex-api-key-restart-notice"]')
@@ -495,30 +446,17 @@ describe('UseKeyModal', () => {
   it('keeps legacy OpenAI Codex WebSocket config as the default', async () => {
     const wrapper = mount(UseKeyModal, {
       props: {
+        initialClient: 'codex',
         show: true,
         apiKey: 'sk-test',
         baseUrl: 'https://example.com/v1',
         platform: 'openai'
       },
-      global: {
-        stubs: {
-          BaseDialog: {
-            template: '<div><slot /><slot name="footer" /></div>'
-          },
-          Icon: {
-            template: '<span />'
-          }
-        }
-      }
+      global: dialogOptions
     })
 
-    const wsTab = wrapper.findAll('button').find((button) =>
-      button.text().includes('keys.useKeyModal.cliTabs.codexCliWs')
-    )
-
-    expect(wsTab).toBeDefined()
-    await wsTab!.trigger('click')
-    await nextTick()
+    await wrapper.get('[data-testid="codex-options"]').trigger('click')
+    await wrapper.get('[data-testid="codex-websocket"]').setValue(true)
 
     const codeBlocks = wrapper.findAll('pre code').map((code) => code.text())
     const configToml = codeBlocks.find((content) => content.includes('supports_websockets = true'))
@@ -536,39 +474,27 @@ describe('UseKeyModal', () => {
     expect(configToml).not.toContain('image_generation')
     expect(configToml).toContain('supports_websockets = true')
     expect(configToml).toContain('[features]\napi_key_model_discovery = true\nresponses_websockets_v2 = true\ngoals = true')
-    expect(codeBlocks).toContain('{\n  "OPENAI_API_KEY": "sk-test"\n}')
+    expect(codeBlocks).toContain('{\n  "OPENAI_API_KEY": "••••••••"\n}')
     expect(wrapper.text()).toContain('auth.json')
   })
 
   it('preserves API Key Mode when switching to OpenAI Codex WebSocket config', async () => {
     const wrapper = mount(UseKeyModal, {
       props: {
+        initialClient: 'codex',
         show: true,
         apiKey: 'sk-test',
         baseUrl: 'https://example.com/v1',
         platform: 'openai'
       },
-      global: {
-        stubs: {
-          BaseDialog: {
-            template: '<div><slot /><slot name="footer" /></div>'
-          },
-          Icon: {
-            template: '<span />'
-          }
-        }
-      }
+      global: dialogOptions
     })
 
+    await wrapper.get('[data-testid="codex-options"]').trigger('click')
     const apiKeyMode = wrapper.get('[data-testid="codex-auth-mode-api-key"]')
     await apiKeyMode.trigger('click')
 
-    const wsTab = wrapper.findAll('button').find((button) =>
-      button.text().includes('keys.useKeyModal.cliTabs.codexCliWs')
-    )
-    expect(wsTab).toBeDefined()
-    await wsTab!.trigger('click')
-    await nextTick()
+    await wrapper.get('[data-testid="codex-websocket"]').setValue(true)
 
     const codeBlocks = wrapper.findAll('pre code').map((code) => code.text())
     const configToml = codeBlocks.find((content) => content.includes('supports_websockets = true'))
@@ -578,41 +504,35 @@ describe('UseKeyModal', () => {
     expect(wrapper.get('[data-testid="codex-auth-mode-api-key"]').attributes('aria-checked')).toBe('true')
     expect(configToml).toBeDefined()
     expect(configToml).toContain('requires_openai_auth = false')
-    expect(configToml).toContain('experimental_bearer_token = "sk-test"')
+    expect(configToml).toContain('experimental_bearer_token = "••••••••"')
     expect(configToml).toContain('http_headers = { "x-openai-actor-authorization" = "local-image-extension" }')
     expect(configToml).not.toContain('env_key')
     expect(configToml).not.toContain('image_generation')
     expect(configToml).toContain('supports_websockets = true')
     expect(configToml).toContain('[features]\napi_key_model_discovery = true\nresponses_websockets_v2 = true\ngoals = true')
-    expect(codeBlocks).not.toContain('{\n  "OPENAI_API_KEY": "sk-test"\n}')
+    expect(codeBlocks).not.toContain('{\n  "OPENAI_API_KEY": "••••••••"\n}')
     expect(wrapper.text()).not.toContain('auth.json')
   })
 
   it('resets Codex authentication mode when the modal reopens or platform changes', async () => {
     const wrapper = mount(UseKeyModal, {
       props: {
+        initialClient: 'codex',
         show: true,
         apiKey: 'sk-test',
         baseUrl: 'https://example.com/v1',
         platform: 'openai'
       },
-      global: {
-        stubs: {
-          BaseDialog: {
-            template: '<div><slot /><slot name="footer" /></div>'
-          },
-          Icon: {
-            template: '<span />'
-          }
-        }
-      }
+      global: dialogOptions
     })
 
+    await wrapper.get('[data-testid="codex-options"]').trigger('click')
     await wrapper.get('[data-testid="codex-auth-mode-api-key"]').trigger('click')
     await wrapper.setProps({ show: false })
     await wrapper.setProps({ show: true })
     await nextTick()
 
+    await wrapper.get('[data-testid="codex-options"]').trigger('click')
     expect(wrapper.get('[data-testid="codex-auth-mode-legacy"]').attributes('aria-checked')).toBe('true')
     expect(wrapper.findAll('pre code').map((code) => code.text()).join('\n')).toContain('requires_openai_auth = true')
 
@@ -621,6 +541,7 @@ describe('UseKeyModal', () => {
     await wrapper.setProps({ platform: 'openai' })
     await nextTick()
 
+    await wrapper.get('[data-testid="codex-options"]').trigger('click')
     expect(wrapper.get('[data-testid="codex-auth-mode-legacy"]').attributes('aria-checked')).toBe('true')
     expect(wrapper.findAll('pre code').map((code) => code.text()).join('\n')).not.toContain('x-openai-actor-authorization')
   })
@@ -628,30 +549,14 @@ describe('UseKeyModal', () => {
   it('renders GPT-5.4 mini entry in OpenCode config', async () => {
     const wrapper = mount(UseKeyModal, {
       props: {
+        initialClient: 'opencode',
         show: true,
         apiKey: 'sk-test',
         baseUrl: 'https://example.com/v1',
         platform: 'openai'
       },
-      global: {
-        stubs: {
-          BaseDialog: {
-            template: '<div><slot /><slot name="footer" /></div>'
-          },
-          Icon: {
-            template: '<span />'
-          }
-        }
-      }
+      global: dialogOptions
     })
-
-    const opencodeTab = wrapper.findAll('button').find((button) =>
-      button.text().includes('keys.useKeyModal.cliTabs.opencode')
-    )
-
-    expect(opencodeTab).toBeDefined()
-    await opencodeTab!.trigger('click')
-    await nextTick()
 
     const codeBlock = wrapper.find('pre code')
     expect(codeBlock.exists()).toBe(true)
@@ -662,29 +567,14 @@ describe('UseKeyModal', () => {
   it('renders GPT-5.6 and GPT-6 Astra capabilities in OpenCode config', async () => {
     const wrapper = mount(UseKeyModal, {
       props: {
+        initialClient: 'opencode',
         show: true,
         apiKey: 'sk-test',
         baseUrl: 'https://example.com/v1',
         platform: 'openai'
       },
-      global: {
-        stubs: {
-          BaseDialog: {
-            template: '<div><slot /><slot name="footer" /></div>'
-          },
-          Icon: {
-            template: '<span />'
-          }
-        }
-      }
+      global: dialogOptions
     })
-
-    const opencodeTab = wrapper.findAll('button').find((button) =>
-      button.text().includes('keys.useKeyModal.cliTabs.opencode')
-    )
-    expect(opencodeTab).toBeDefined()
-    await opencodeTab!.trigger('click')
-    await nextTick()
 
     const parsed = JSON.parse(wrapper.find('pre code').text())
     const models = parsed.provider.openai.models
@@ -724,13 +614,9 @@ describe('UseKeyModal', () => {
 
   it('exports Claude 5.5 models on the Anthropic provider with adaptive defaults', async () => {
     const wrapper = mount(UseKeyModal, {
-      props: { show: true, apiKey: 'sk-test', baseUrl: 'https://example.com/v1', platform: 'anthropic' },
-      global: { stubs: { BaseDialog: { template: '<div><slot /><slot name="footer" /></div>' }, Icon: { template: '<span />' } } }
+      props: { initialClient: 'opencode', show: true, apiKey: 'sk-test', baseUrl: 'https://example.com/v1', platform: 'anthropic' },
+      global: dialogOptions
     })
-    const tab = wrapper.findAll('button').find(button => button.text().includes('keys.useKeyModal.cliTabs.opencode'))
-    expect(tab).toBeDefined()
-    await tab!.trigger('click')
-    await nextTick()
     const models = JSON.parse(wrapper.find('pre code').text()).provider.anthropic.models
     expect(models['claude-opus-5-5'].name).toBe('Claude Opus 5.5')
     expect(models['claude-opus-5-5'].limit).toEqual({ context: 1000000, output: 128000 })
@@ -759,13 +645,9 @@ describe('UseKeyModal', () => {
     ['claude-mythos-5-2', 'Claude Mythos 5.2']
   ])('exports %s on Anthropic with adaptive thinking and all supported effort levels', async (model, name) => {
     const wrapper = mount(UseKeyModal, {
-      props: { show: true, apiKey: 'sk-test', baseUrl: 'https://example.com/v1', platform: 'anthropic' },
-      global: { stubs: { BaseDialog: { template: '<div><slot /><slot name="footer" /></div>' }, Icon: { template: '<span />' } } }
+      props: { initialClient: 'opencode', show: true, apiKey: 'sk-test', baseUrl: 'https://example.com/v1', platform: 'anthropic' },
+      global: dialogOptions
     })
-    const tab = wrapper.findAll('button').find(button => button.text().includes('keys.useKeyModal.cliTabs.opencode'))
-    expect(tab).toBeDefined()
-    await tab!.trigger('click')
-    await nextTick()
     const config = JSON.parse(wrapper.find('pre code').text()).provider.anthropic.models[model]
     expect(wrapper.text()).toContain('keys.useKeyModal.opencode.mythosEligibilityHint')
     expect(config.name).toBe(name)
@@ -784,30 +666,14 @@ describe('UseKeyModal', () => {
   it('renders Claude Fable 5 OpenCode config with adaptive thinking', async () => {
     const wrapper = mount(UseKeyModal, {
       props: {
+        initialClient: 'opencode',
         show: true,
         apiKey: 'sk-test',
         baseUrl: 'https://example.com/v1',
         platform: 'antigravity'
       },
-      global: {
-        stubs: {
-          BaseDialog: {
-            template: '<div><slot /><slot name="footer" /></div>'
-          },
-          Icon: {
-            template: '<span />'
-          }
-        }
-      }
+      global: dialogOptions
     })
-
-    const opencodeTab = wrapper.findAll('button').find((button) =>
-      button.text().includes('keys.useKeyModal.cliTabs.opencode')
-    )
-
-    expect(opencodeTab).toBeDefined()
-    await opencodeTab!.trigger('click')
-    await nextTick()
 
     const claudeConfig = wrapper.findAll('pre code')
       .map((code) => code.text())
@@ -859,29 +725,14 @@ describe('UseKeyModal', () => {
 
     const wrapper = mount(UseKeyModal, {
       props: {
+        initialClient: 'codex',
         show: true,
         apiKey: 'sk-composite-test',
         baseUrl: 'https://example.com/v1',
         platform: 'composite'
       },
-      global: {
-        stubs: {
-          BaseDialog: {
-            template: '<div><slot /><slot name="footer" /></div>'
-          },
-          Icon: {
-            template: '<span />'
-          }
-        }
-      }
+      global: dialogOptions
     })
-
-    const codexTab = wrapper.findAll('button').find((button) =>
-      button.text().includes('keys.useKeyModal.cliTabs.codexCli')
-    )
-    expect(codexTab).toBeDefined()
-    await codexTab!.trigger('click')
-    await nextTick()
 
     const unixConfig = wrapper.findAll('pre code')
       .map((code) => code.text())
@@ -941,29 +792,14 @@ describe('UseKeyModal', () => {
     async (platform) => {
       const wrapper = mount(UseKeyModal, {
         props: {
+          initialClient: 'codex',
           show: true,
           apiKey: `sk-${platform}-test`,
           baseUrl: 'https://example.com/v1',
           platform
         },
-        global: {
-          stubs: {
-            BaseDialog: {
-              template: '<div><slot /><slot name="footer" /></div>'
-            },
-            Icon: {
-              template: '<span />'
-            }
-          }
-        }
+        global: dialogOptions
       })
-
-      const codexTab = wrapper.findAll('button').find((button) =>
-        button.text().includes('keys.useKeyModal.cliTabs.codexCli')
-      )
-      expect(codexTab).toBeDefined()
-      await codexTab!.trigger('click')
-      await nextTick()
 
       expect(wrapper.find('[data-testid="codex-model-catalog"]').exists()).toBe(true)
       const config = wrapper.findAll('pre code')
@@ -1001,28 +837,15 @@ describe('UseKeyModal', () => {
 
     const wrapper = mount(UseKeyModal, {
       props: {
+        initialClient: 'codex',
         show: true,
         apiKey: 'sk-composite-test',
         baseUrl: 'https://example.com/v1',
         platform: 'composite'
       },
-      global: {
-        stubs: {
-          BaseDialog: {
-            template: '<div><slot /><slot name="footer" /></div>'
-          },
-          Icon: {
-            template: '<span />'
-          }
-        }
-      }
+      global: dialogOptions
     })
 
-    const codexTab = wrapper.findAll('button').find((button) =>
-      button.text().includes('keys.useKeyModal.cliTabs.codexCli')
-    )
-    expect(codexTab).toBeDefined()
-    await codexTab!.trigger('click')
     await wrapper.get('[data-testid="codex-model-catalog-fetch"]').trigger('click')
     await flushPromises()
 
@@ -1051,21 +874,13 @@ describe('UseKeyModal', () => {
 
     const wrapper = mount(UseKeyModal, {
       props: {
+        initialClient: 'codex',
         show: true,
         apiKey: 'sk-openai-test',
         baseUrl: 'https://example.com/v1',
         platform: 'openai'
       },
-      global: {
-        stubs: {
-          BaseDialog: {
-            template: '<div><slot /><slot name="footer" /></div>'
-          },
-          Icon: {
-            template: '<span />'
-          }
-        }
-      }
+      global: dialogOptions
     })
 
     await wrapper.get('[data-testid="codex-model-catalog-fetch"]').trigger('click')
@@ -1083,25 +898,18 @@ describe('UseKeyModal', () => {
     vi.stubGlobal('fetch', fetchMock)
     const wrapper = mount(UseKeyModal, {
       props: {
+        initialClient: 'codex',
         show: true,
         apiKey: 'sk-openai-test',
         baseUrl: 'https://example.com/v1',
         platform: 'openai'
       },
-      global: {
-        stubs: {
-          BaseDialog: {
-            template: '<div><slot /><slot name="footer" /></div>'
-          },
-          Icon: {
-            template: '<span />'
-          }
-        }
-      }
+      global: dialogOptions
     })
 
-    for (const transport of ['keys.useKeyModal.cliTabs.codexCli', 'keys.useKeyModal.cliTabs.codexCliWs']) {
-      await wrapper.findAll('button').find((button) => button.text().trim() === transport)!.trigger('click')
+    await wrapper.get('[data-testid="codex-options"]').trigger('click')
+    for (const ws of [false, true]) {
+      await wrapper.get('[data-testid="codex-websocket"]').setValue(ws)
       for (const os of ['macOS / Linux', 'Windows']) {
         await wrapper.findAll('button').find((button) => button.text().trim() === os)!.trigger('click')
         const configToml = wrapper.findAll('pre code')
@@ -1145,17 +953,13 @@ describe('UseKeyModal', () => {
       }))
       const wrapper = mount(UseKeyModal, {
         props: {
+          initialClient: 'codex',
           show: true,
           apiKey: 'sk-test',
           baseUrl: 'https://example.com/v1',
           platform: 'openai'
         },
-        global: {
-          stubs: {
-            BaseDialog: { template: '<div><slot /><slot name="footer" /></div>' },
-            Icon: { template: '<span />' }
-          }
-        }
+        global: dialogOptions
       })
 
       await wrapper.get('[data-testid="codex-model-catalog-fetch"]').trigger('click')

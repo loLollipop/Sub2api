@@ -1,8 +1,10 @@
 /* Component surfaces for the accepted console shell. Business/status colors stay local. */
 :is(.console-signal.top-layout, body:has(.console-signal.top-layout) > .modal-overlay, body:has(.console-signal.top-layout) > .dialog-overlay) {
-  --console-panel: color-mix(in srgb, var(--signal-surface) 92%, transparent);
+  --console-panel: var(--signal-surface);
+  --console-radius: 14px;
+  --control-radius: 9px;
   --console-inset: color-mix(in srgb, var(--signal-surface) 48%, var(--signal-raised));
-  --console-edge: color-mix(in srgb, var(--signal-line) 82%, transparent);
+  --console-edge: var(--signal-line);
   --console-panel-shadow: 0 1px 2px #18233404;
 }
 .dark :is(.console-signal.top-layout, body:has(.console-signal.top-layout) > .modal-overlay, body:has(.console-signal.top-layout) > .dialog-overlay) {
@@ -12,7 +14,7 @@
 /* Embedded charts retain their component-specific surfaces. */
 .console-signal.top-layout .signal-main :is(.card, .glass-card, .card-glass, .stat-card):not(:where(.signal-trend .card, .signal-usage-metrics > .card)) {
   border: 1px solid var(--console-edge);
-  border-radius: 12px;
+  border-radius: var(--console-radius);
   background: var(--console-panel);
   box-shadow: var(--console-panel-shadow);
   backdrop-filter: none;
@@ -42,13 +44,13 @@
 /* Workspace controls use a single scale, without changing header tools or status buttons. */
 .console-signal.top-layout .signal-main :is(.btn:where(:not(.btn-sm, .btn-md, .btn-lg, .btn-icon)), .select-trigger, .date-picker-trigger) {
   min-height: 36px;
-  border-radius: 8px;
+  border-radius: var(--control-radius);
   font-size: 13px;
   line-height: 20px;
 }
 .console-signal.top-layout .signal-main .btn:where(:not(.btn-sm, .btn-md, .btn-lg, .btn-icon)) { padding-block: 7px; }
 .console-signal.top-layout .signal-main :is(.input:not(textarea), .select-trigger) { min-height: 36px; }
-.console-signal.top-layout .signal-main .input { font-size: 13px; line-height: 20px; border-radius: 8px; }
+.console-signal.top-layout .signal-main .input { font-size: 13px; line-height: 20px; border-radius: var(--control-radius); }
 .console-signal.top-layout .signal-main :is(.input-label, .input-hint) { font-size: 12px; line-height: 19px; }
 .console-signal.top-layout .signal-main .btn-secondary { border-color: var(--signal-line); }
 .console-signal.top-layout .signal-main .select-trigger:not(.select-trigger-open):not(.select-trigger-error):not(:focus):not(:where(.analytics-toolbar *)),
@@ -72,7 +74,23 @@
   border-radius: 0;
   background: transparent;
 }
-.console-signal.top-layout .signal-main .table-page-layout { gap: 14px; }
+.console-signal.top-layout .signal-main .table-page-layout { gap: 12px; }
+.console-signal.top-layout .signal-main .workspace-page-title h1 { font-weight: 600; }
+.console-signal.top-layout .signal-main :is(.layout-heading, .layout-actions) .btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-inline: 13px;
+  min-height: 34px;
+  border-radius: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.console-signal.top-layout .signal-main .layout-filters .btn-secondary:not(:disabled):hover {
+  background: var(--signal-hover);
+  border-color: var(--signal-control-line);
+}
 .console-signal.top-layout .signal-main .users-filter-row:empty { display: none; }
 .console-signal.top-layout .signal-main .users-context-actions { border-top: 0; padding-top: 0; }
 .console-signal.top-layout .signal-main .users-command-bar .users-action-zone { gap: 10px; }
@@ -81,29 +99,52 @@
 /* Table density, row selection and mobile cards are shared across both roles. */
 .console-signal.top-layout .signal-main .table-page-layout .table-scroll-container {
   border: 1px solid var(--console-edge);
-  border-radius: 12px;
+  border-radius: var(--console-radius);
   background: var(--signal-surface);
   box-shadow: none;
 }
-.console-signal.top-layout .signal-main .table-wrapper { border: 1px solid var(--console-edge); border-radius: 12px; background: var(--signal-surface); }
+.console-signal.top-layout .signal-main .table-wrapper { border: 1px solid var(--console-edge); border-radius: var(--console-radius); background: var(--signal-surface); }
 .console-signal.top-layout .signal-main :is(.table-scroll-container, .accounts-table-stage) .table-wrapper { border: 0; border-radius: 0; }
 .console-signal.top-layout .signal-main :is(.usage-detail-workspace, .usage-record-workspace) .table-wrapper { border: 0; border-radius: 0; }
-.console-signal.top-layout .signal-main .table-wrapper :is(th, td) { padding-block: 9px; font-size: 13px; }
-.console-signal.top-layout .signal-main .table-wrapper .table-header :is(th, .sticky-header-cell) {
-  background: var(--signal-inset);
-  color: var(--signal-muted);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0;
+/* Respect DataTable's adaptive horizontal spacing and sticky column offsets. */
+.console-signal.top-layout .signal-main .table-wrapper :is(th, td) {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
-.console-signal.top-layout .signal-main .table-wrapper .table-body td { border-color: var(--signal-divider); }
+.console-signal.top-layout .signal-main .table-wrapper :is(th, td).px-2 { padding-inline: 6px; }
+.console-signal.top-layout .signal-main .table-wrapper :is(th, td).px-3 { padding-inline: 10px; }
+.console-signal.top-layout .signal-main .table-wrapper .table-header :is(th, .sticky-header-cell) {
+  padding-block: 9px;
+  background: color-mix(in srgb, var(--signal-inset) 64%, var(--signal-surface));
+  color: var(--signal-text);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  border-bottom-color: var(--console-edge);
+}
+.console-signal.top-layout .signal-main .table-wrapper .table-header th[aria-sort]:not([aria-sort=none]) {
+  color: var(--signal-accent);
+}
+.console-signal.top-layout .signal-main .table-wrapper .table-body td {
+  padding-block: 11px;
+  border-color: var(--signal-divider);
+}
+.console-signal.top-layout .signal-main .table-wrapper .table-body > tr + tr {
+  border-color: var(--signal-divider);
+}
+.console-signal.top-layout .signal-main .table-wrapper .table-body tr:focus-within:not(:has(:checked)) {
+  background: var(--signal-hover);
+}
+.console-signal.top-layout .signal-main .table-wrapper .table-body tr:focus-within:not(:has(:checked)) .sticky-col {
+  background: var(--signal-hover);
+}
 .console-signal.top-layout .signal-main .data-table-card { border-color: var(--console-edge); border-radius: 12px; background: var(--signal-surface); box-shadow: none; }
 .console-signal.top-layout .signal-main .data-table-card:has(input[data-test='select-row']:checked) { border-color: var(--signal-accent); background: var(--signal-accent-soft); }
-.console-signal.top-layout .signal-main .data-table-card [data-field] > span { font-size: 11px; letter-spacing: 0; color: var(--signal-muted); }
-.console-signal.top-layout .signal-main .table-pagination { border-top: 0; padding-top: 10px; font-size: 12px; }
+.console-signal.top-layout .signal-main .data-table-card [data-field] > span { font-size: 12px; letter-spacing: 0; color: var(--signal-muted); }
+.console-signal.top-layout .signal-main .table-pagination { border-top: 0; padding-top: 0; font-size: 12px; }
 .console-signal.top-layout .signal-main .table-pagination :is(p, span) { font-size: 12px; }
 .console-signal.top-layout .signal-main .table-pagination button:not(.btn) { min-height: 32px; min-width: 32px; border-radius: 7px; font-size: 12px; }
-.console-signal.top-layout .signal-main .table-pagination button[aria-current='page'] { border-color: var(--signal-line); background: var(--signal-accent-soft); box-shadow: none; }
+.console-signal.top-layout .signal-main .table-pagination button[aria-current='page'] { border-color: var(--signal-accent); background: var(--signal-accent); color: var(--signal-on-accent); box-shadow: none; }
 .console-signal.top-layout .signal-main .layout-pagination:last-child { border-top: 0; }
 
 /* Common actions keep the primary task visible without stretching every row. */
@@ -144,7 +185,7 @@
 .console-signal.top-layout .signal-main .signal-account-section {
   padding: 18px;
   border: 1px solid var(--console-edge);
-  border-radius: 12px;
+  border-radius: var(--console-radius);
   background: var(--console-panel);
   box-shadow: var(--console-panel-shadow);
 }

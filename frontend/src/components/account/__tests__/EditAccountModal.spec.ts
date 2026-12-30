@@ -2,7 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 
-const { updateAccountMock, checkMixedChannelRiskMock, authIsSimpleMode, webSearchConfigMock } = vi.hoisted(() => ({
+const { updateAccountMock, checkMixedChannelRiskMock, authIsSimpleMode, webSearchConfigMock, getGroupMock, changePricesMock, getRateAccountMock } = vi.hoisted(() => ({
+  getRateAccountMock: vi.fn(),
+  getGroupMock: vi.fn(),
+  changePricesMock: vi.fn(),
   updateAccountMock: vi.fn(),
   checkMixedChannelRiskMock: vi.fn(),
   authIsSimpleMode: { value: true },
@@ -27,7 +30,9 @@ vi.mock('@/stores/auth', () => ({
 
 vi.mock('@/api/admin', () => ({
   adminAPI: {
+    groups: { getById: getGroupMock, updateAccountGroupRates: changePricesMock },
     accounts: {
+      getById: getRateAccountMock,
       update: updateAccountMock,
       checkMixedChannelRisk: checkMixedChannelRiskMock
     },
@@ -1973,5 +1978,260 @@ describe('EditAccountModal OpenAI 自动使用重置卡', () => {
       api_protocol: 'responses'
     })
     wrapper.unmount()
+  })
+})
+
+describe('editing group prices with an account', () => {
+  const shared = { id: 7, name: 'Shared', status: 'active', platform: 'openai', rate_multiplier: 0.25, account_count: 3,
+    profit_control_enabled: true, profit_min_margin: 0.3, profit_safety_buffer: 0.02 }
+  const other = { ...shared, id: 8, name: 'Other', account_count: 1 }
+  async function openEditor(sync = false) {
+    const account = buildAccount()
+    account.group_ids = [7, 8]
+    account.rate_multiplier = 0.15
+    account.extra = { upstream_billing_probe_enabled: sync, upstream_billing_rate_sync_enabled: sync }
+    updateAccountMock.mockReset().mockResolvedValue(account)
+    checkMixedChannelRiskMock.mockReset().mockResolvedValue({ has_risk: false })
+    getGroupMock.mockReset().mockImplementation(async id => id === 7 ? shared : other)
+    changePricesMock.mockReset().mockResolvedValue(undefined)
+    const wrapper = mountModal(account)
+    await wrapper.setProps({ groups: [shared, other] as any, allowGroupRates: true })
+    await flushPromises()
+    return wrapper
+  }
+  describe('target gross margin', () => {
+    const cleanups: Array<() => void> = []
+    beforeEach(() => {
+      localStorage.clear()
+      getRateAccountMock.mockReset()
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+      for (const cleanup of cleanups.splice(0)) cleanup()
+      localStorage.clear()
+    })
+
+    it('applies one suggested rate as a draft and keeps the existing confirmation step', async () => {
+      const w = await openEditor()
+      expect(w.get<HTMLInputElement>('[data-testid="group-target-7"]').element.value).toBe('40')
+      expect(w.get('[data-testid="group-suggestion-7"]').text()).toContain('0.25×')
+      expect(w.get('[data-testid="group-apply-7"]').attributes('disabled')).toBeDefined()
+      await w.get('[data-testid="account-rate-multiplier"]').setValue('0.18')
+      expect(w.get('[data-testid="group-suggestion-7"]').text()).toContain('0.30×')
+      expect(w.get<HTMLInputElement>('[data-testid="group-rate-input-7"]').element.value).toBe('0.25')
+      await w.get('[data-testid="group-apply-7"]').trigger('click')
+      expect(w.get<HTMLInputElement>('[data-testid="group-rate-input-7"]').element.value).toBe('0.3')
+      expect(w.get<HTMLInputElement>('[data-testid="group-rate-input-8"]').element.value).toBe('0.25')
+      expect(updateAccountMock).not.toHaveBeenCalled()
+      expect(changePricesMock).not.toHaveBeenCalled()
+      await w.get('form').trigger('submit')
+      await flushPromises()
+      expect(w.get('[data-testid="group-rate-review"]').text()).toContain('0.25× → 0.3×')
+      expect(changePricesMock).not.toHaveBeenCalled()
+      await w.get('[data-testid="group-rate-confirm"]').trigger('click')
+      await flushPromises()
+      expect(changePricesMock).toHaveBeenCalledWith(1, 0.18, [{ group_id: 7, expected_rate: 0.25, rate_multiplier: 0.3 }])
+      w.unmount()
+    })
+
+    it('remembers valid targets per group without silently replacing manual prices', async () => {
+      const w = await openEditor()
+      await w.get('[data-testid="group-rate-input-7"]').setValue('0.41')
+      await w.get('[data-testid="group-target-7"]').setValue('37.5')
+      expect(w.get('[data-testid="group-suggestion-7"]').text()).toContain('0.24×')
+      expect(w.get<HTMLInputElement>('[data-testid="group-rate-input-7"]').element.value).toBe('0.41')
+      await w.get('[data-testid="group-target-7"]').setValue('100')
+      expect(w.find('[data-testid="group-apply-7"]').exists()).toBe(false)
+      w.unmount()
+      const reopened = await openEditor()
+      expect(reopened.get<HTMLInputElement>('[data-testid="group-target-7"]').element.value).toBe('37.5')
+      expect(reopened.get<HTMLInputElement>('[data-testid="group-target-8"]').element.value).toBe('40')
+      await reopened.get('[data-testid="account-rate-multiplier"]').setValue('0')
+      expect(reopened.find('[data-testid="group-apply-7"]').exists()).toBe(false)
+      expect(changePricesMock).not.toHaveBeenCalled()
+      reopened.unmount()
+    })
+
+    it('continues to calculate if storage is unavailable', async () => {
+      const getItemSpy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('storage blocked') })
+      cleanups.push(() => getItemSpy.mockRestore())
+      const setItemSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('storage blocked') })
+      cleanups.push(() => setItemSpy.mockRestore())
+      const w = await openEditor()
+      await w.get('[data-testid="group-target-7"]').setValue('50')
+      expect(w.get('[data-testid="group-suggestion-7"]').text()).toContain('0.30×')
+      w.unmount()
+    })
+
+    it('refreshes synced cost while editing, requires re-application on cost change and stops on close', async () => {
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+      const visibility = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+      cleanups.push(() => visibility.mockRestore())
+      getRateAccountMock.mockImplementation(async () => ({
+        id: 1, rate_multiplier: 0.18, extra: { upstream_billing_probe_enabled: true, upstream_billing_rate_sync_enabled: true }
+      }))
+      const w = await openEditor(true)
+      await w.get('[data-testid="group-target-7"]').setValue('50')
+      await w.get('[data-testid="group-apply-7"]').trigger('click')
+      await w.get('[data-testid="group-rate-input-8"]').setValue('0.41')
+      await vi.advanceTimersByTimeAsync(60_000)
+      await flushPromises()
+      expect(getRateAccountMock).toHaveBeenCalledWith(1)
+      expect(w.get('[data-testid="group-suggestion-7"]').text()).toContain('0.36×')
+      expect(w.get('[data-testid="group-rate-row-7"]').text()).toContain('groupRates.costChanged')
+      expect(w.get<HTMLInputElement>('[data-testid="group-rate-input-8"]').element.value).toBe('0.41')
+      await w.get('form').trigger('submit')
+      await flushPromises()
+      expect(updateAccountMock).not.toHaveBeenCalled()
+      await w.get('[data-testid="group-apply-7"]').trigger('click')
+      await w.get('form').trigger('submit')
+      await flushPromises()
+      await w.get('[data-testid="group-rate-confirm"]').trigger('click')
+      await flushPromises()
+      expect(updateAccountMock.mock.calls[0][1]).not.toHaveProperty('rate_multiplier')
+      expect(changePricesMock).toHaveBeenCalledWith(1, 0.18, [
+        { group_id: 7, expected_rate: 0.25, rate_multiplier: 0.36 },
+        { group_id: 8, expected_rate: 0.25, rate_multiplier: 0.41 }
+      ])
+      w.unmount()
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(getRateAccountMock).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  it('shows the current cost and group prices, then saves only confirmed changes', async () => {
+    const w = await openEditor()
+    expect(w.get('[data-testid="account-group-rates"]').text()).toContain('0.15×')
+    expect(w.get('[data-testid="group-rate-row-7"]').text()).toContain('groupRates.shared')
+    expect(w.get<HTMLInputElement>('[data-testid="group-rate-input-8"]').element.value).toBe('0.25')
+    await w.get('[data-testid="account-rate-multiplier"]').setValue('0.18')
+    expect(w.get('[data-testid="group-rate-row-7"]').text()).toContain('groupRates.overLimit')
+    await w.get('[data-testid="group-rate-input-7"]').setValue('0.30')
+    expect(w.get('[data-testid="group-rate-row-7"]').text()).not.toContain('groupRates.overLimit')
+    await w.get('form').trigger('submit')
+    await flushPromises()
+    expect(w.get('[data-testid="group-rate-review"]').text()).toContain('0.25× → 0.3×')
+    expect(w.get('[data-testid="group-rate-review"]').text()).not.toContain('Other')
+    expect(updateAccountMock).not.toHaveBeenCalled()
+    expect(changePricesMock).not.toHaveBeenCalled()
+    await w.get('[data-testid="group-rate-cancel"]').trigger('click')
+    expect(updateAccountMock).not.toHaveBeenCalled()
+    await w.get('form').trigger('submit')
+    await flushPromises()
+    await w.get('[data-testid="group-rate-confirm"]').trigger('click')
+    await flushPromises()
+    expect(updateAccountMock).toHaveBeenCalledTimes(1)
+    expect(updateAccountMock.mock.calls[0][1].rate_multiplier).toBe(0.18)
+    expect(changePricesMock).toHaveBeenCalledWith(1, 0.18, [{ group_id: 7, expected_rate: 0.25, rate_multiplier: 0.3 }])
+    expect(w.emitted('groupRatesUpdated')).toHaveLength(1)
+    expect(w.emitted('close')).toHaveLength(1)
+    expect(shared.rate_multiplier).toBe(0.25)
+    w.unmount()
+  })
+  it('keeps only the remaining group when editing an account assignment', async () => {
+    const w = await openEditor()
+    await w.get('[data-testid="group-rate-input-8"]').setValue('0.35')
+    await w.get('[data-testid="set-shadow-group"]').trigger('click')
+    expect(w.find('[data-testid="group-rate-input-8"]').exists()).toBe(false)
+    await w.get('[data-testid="group-rate-input-7"]').setValue('0.32')
+    getGroupMock.mockResolvedValueOnce({ ...shared, account_count: 1 })
+    await w.get('form').trigger('submit')
+    await flushPromises()
+    expect(getGroupMock).toHaveBeenCalledTimes(1)
+    expect(w.get('[data-testid="group-rate-review"]').text()).toContain('groupRates.single')
+    await w.get('[data-testid="group-rate-confirm"]').trigger('click')
+    await flushPromises()
+    expect(changePricesMock).toHaveBeenCalledWith(1, 0.15, [{ group_id: 7, expected_rate: 0.25, rate_multiplier: 0.32 }])
+    w.unmount()
+  })
+  it('hides group prices when group rate management is disabled', async () => {
+    const w = await openEditor()
+    await w.setProps({ allowGroupRates: false })
+    expect(w.find('[data-testid="account-group-rates"]').exists()).toBe(false)
+    w.unmount()
+  })
+  it('does not touch group rates for cost-only edits or reverted drafts', async () => {
+    const w = await openEditor()
+    await w.get('[data-testid="group-rate-input-7"]').setValue('0.31')
+    await w.get('[data-testid="group-rate-toggle-7"]').trigger('click')
+    await w.get('[data-testid="account-rate-multiplier"]').setValue('0')
+    await w.get('form').trigger('submit')
+    await flushPromises()
+    expect(updateAccountMock.mock.calls[0][1].rate_multiplier).toBe(0)
+    expect(getGroupMock).not.toHaveBeenCalled()
+    expect(changePricesMock).not.toHaveBeenCalled()
+    w.unmount()
+  })
+  it('preserves auto-sync and retries the group batch without re-saving the account', async () => {
+    const w = await openEditor(true)
+    changePricesMock.mockRejectedValueOnce({ status: 503 })
+    await w.get('[data-testid="group-rate-input-7"]').setValue('0.3')
+    await w.get('[data-testid="group-rate-input-8"]').setValue('0.4')
+    await w.get('form').trigger('submit')
+    await flushPromises()
+    await w.get('[data-testid="group-rate-confirm"]').trigger('click')
+    await flushPromises()
+    expect(updateAccountMock.mock.calls[0][1]).not.toHaveProperty('rate_multiplier')
+    expect(updateAccountMock.mock.calls[0][1].upstream_billing_rate_sync_enabled).toBe(true)
+    expect(w.get('[data-testid="group-rate-review"]').text()).toContain('groupRates.retryHint')
+    expect(w.emitted('close')).toBeUndefined()
+    await w.get('[data-testid="group-rate-confirm"]').trigger('click')
+    await flushPromises()
+    expect(updateAccountMock).toHaveBeenCalledTimes(1)
+    expect(changePricesMock).toHaveBeenCalledTimes(2)
+    expect(changePricesMock).toHaveBeenLastCalledWith(1, 0.15, [
+      { group_id: 7, expected_rate: 0.25, rate_multiplier: 0.3 },
+      { group_id: 8, expected_rate: 0.25, rate_multiplier: 0.4 }
+    ])
+    expect(w.emitted('close')).toHaveLength(1)
+    w.unmount()
+  })
+  it('blocks invalid rates and conflicts before any account writes', async () => {
+    const w = await openEditor()
+    await w.get('[data-testid="group-rate-input-7"]').setValue('0')
+    await w.get('form').trigger('submit')
+    await flushPromises()
+    expect(getGroupMock).not.toHaveBeenCalled()
+    getGroupMock.mockResolvedValue({ ...shared, rate_multiplier: 0.28 })
+    await w.get('[data-testid="group-rate-input-7"]').setValue('0.33')
+    await w.get('form').trigger('submit')
+    await flushPromises()
+    expect(w.emitted('reloadGroups')).toHaveLength(1)
+    expect(updateAccountMock).not.toHaveBeenCalled()
+    expect(changePricesMock).not.toHaveBeenCalled()
+    w.unmount()
+  })
+  it('never writes a group on account failure', async () => {
+    const w = await openEditor()
+    updateAccountMock.mockRejectedValueOnce({ message: 'failed' })
+    await w.get('[data-testid="group-rate-input-7"]').setValue('0.4')
+    await w.get('form').trigger('submit')
+    await flushPromises()
+    await w.get('[data-testid="group-rate-confirm"]').trigger('click')
+    await flushPromises()
+    expect(updateAccountMock).toHaveBeenCalledTimes(1)
+    expect(changePricesMock).not.toHaveBeenCalled()
+    expect(w.emitted('close')).toBeUndefined()
+    w.unmount()
+  })
+  it('prevents retries on version conflict and discards drafts on reopen', async () => {
+    const w = await openEditor()
+    await w.get('[data-testid="group-rate-input-7"]').setValue('0.35')
+    await w.setProps({ show: false })
+    await w.setProps({ show: true })
+    expect(w.get<HTMLInputElement>('[data-testid="group-rate-input-7"]').element.value).toBe('0.25')
+    changePricesMock.mockRejectedValueOnce({ status: 409 })
+    await w.get('[data-testid="group-rate-input-8"]').setValue('0.33')
+    await w.get('form').trigger('submit')
+    await flushPromises()
+    await w.get('[data-testid="group-rate-confirm"]').trigger('click')
+    await flushPromises()
+    expect(w.get('[data-testid="group-rate-review"]').text()).toContain('groupRates.conflict')
+    expect(w.find('[data-testid="group-rate-confirm"]').exists()).toBe(false)
+    await w.get('[data-testid="group-rate-cancel"]').trigger('click')
+    expect(w.emitted('updated')).toHaveLength(1)
+    expect(w.emitted('reloadGroups')).toHaveLength(1)
+    expect(w.emitted('close')).toHaveLength(1)
+    w.unmount()
   })
 })

@@ -1,20 +1,20 @@
 <template>
-  <div class="flex items-center gap-2">
+  <div class="account-state flex flex-wrap items-start gap-1.5">
     <!-- Rate Limit Display (429) - Two-line layout -->
-    <div v-if="isRateLimited" class="flex flex-col items-center gap-1">
+    <div v-if="isRateLimited" class="flex flex-col items-start gap-0.5">
       <span class="badge text-xs badge-warning">{{ t('admin.accounts.status.rateLimited') }}</span>
-      <span class="text-[11px] text-gray-400 dark:text-gray-500">{{ rateLimitResumeText }}</span>
+      <span class="whitespace-nowrap text-[11px] leading-4 tabular-nums text-gray-500 dark:text-gray-400">{{ rateLimitResumeText }}</span>
     </div>
 
     <!-- Overload Display (529) - Two-line layout -->
-    <div v-else-if="isOverloaded" class="flex flex-col items-center gap-1">
+    <div v-else-if="isOverloaded" class="flex flex-col items-start gap-0.5">
       <span class="badge text-xs badge-danger">{{ t('admin.accounts.status.overloaded') }}</span>
-      <span class="text-[11px] text-gray-400 dark:text-gray-500">{{ overloadCountdown }}</span>
+      <span class="whitespace-nowrap text-[11px] leading-4 tabular-nums text-gray-500 dark:text-gray-400">{{ overloadCountdown }}</span>
     </div>
 
     <!-- Main Status Badge (shown when not rate limited/overloaded) -->
     <template v-else>
-      <div v-if="isTempUnschedulable" class="flex flex-col items-center gap-1">
+      <div v-if="isTempUnschedulable" class="flex flex-col items-start gap-0.5">
         <button
           type="button"
           :class="['badge text-xs', statusClass, 'cursor-pointer']"
@@ -23,7 +23,7 @@
         >
           {{ statusText }}
         </button>
-        <span class="max-w-[180px] text-center text-[11px] leading-4 text-gray-500 dark:text-gray-400">
+        <span class="max-w-[144px] whitespace-normal text-[11px] leading-4 text-gray-500 dark:text-gray-400">
           {{ tempUnschedRecoveryText }}
         </span>
       </div>
@@ -33,7 +33,7 @@
     </template>
 
     <!-- Error Info Indicator -->
-    <div v-if="hasError && account.error_message" class="group/error relative">
+    <div v-if="hasError && account.error_message" class="group/error relative mt-0.5">
       <Icon name="questionCircleRounded" size="none" class="h-4 w-4 cursor-help text-red-500 transition-colors hover:text-red-600 dark:text-red-400 dark:hover:text-red-300" :stroke-width="2" />
       <!-- Tooltip - 向下显示 -->
       <div
@@ -50,9 +50,9 @@
     </div>
 
     <!-- Rate Limit Indicator (429) -->
-    <div v-if="isRateLimited" class="group relative">
+    <div v-if="isRateLimited" class="group relative inline-flex">
       <span
-        class="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+        class="inline-flex h-[22px] items-center gap-1 rounded-md border border-amber-600/50 px-1.5 text-[11px] font-medium tabular-nums text-amber-700 dark:text-amber-400"
       >
         <Icon name="exclamationTriangle" size="xs" :stroke-width="2" />
         429
@@ -83,7 +83,7 @@
         <!-- 积分已用尽 -->
         <span
           v-if="item.kind === 'credits_exhausted'"
-          class="inline-flex items-center gap-1 rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400"
+          class="inline-flex h-[22px] items-center gap-1 rounded-md border border-red-600/50 px-1.5 text-[11px] font-medium tabular-nums text-red-700 dark:text-red-400"
         >
           <Icon name="exclamationTriangle" size="xs" :stroke-width="2" />
           {{ t('admin.accounts.status.creditsExhausted') }}
@@ -92,7 +92,7 @@
         <!-- 正在走积分（模型限流但积分可用）-->
         <span
           v-else-if="item.kind === 'credits_active'"
-          class="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+          class="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
         >
           <span>⚡</span>
           {{ formatScopeName(item.model) }}
@@ -101,7 +101,7 @@
         <!-- 普通模型限流 -->
         <span
           v-else
-          class="inline-flex items-center gap-1 rounded bg-purple-100 px-1.5 py-0.5 text-xs font-medium text-purple-700 dark:bg-purple-900/30 dark:text-purple-400"
+          class="inline-flex items-center gap-1 rounded bg-purple-100 px-1.5 py-0.5 text-[11px] font-medium text-purple-700 dark:bg-purple-900/30 dark:text-purple-400"
         >
           <Icon name="exclamationTriangle" size="xs" :stroke-width="2" />
           {{ formatScopeName(item.model) }}
@@ -126,9 +126,9 @@
     </div>
 
     <!-- Overload Indicator (529) -->
-    <div v-if="isOverloaded" class="group relative">
+    <div v-if="isOverloaded" class="group relative inline-flex">
       <span
-        class="inline-flex items-center gap-1 rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400"
+        class="inline-flex items-center gap-1 rounded bg-red-100 px-1.5 py-0.5 text-[11px] font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400"
       >
         <Icon name="exclamationTriangle" size="xs" :stroke-width="2" />
         529
@@ -349,3 +349,32 @@ const handleTempUnschedClick = () => {
   emit('show-temp-unsched', props.account)
 }
 </script>
+
+<style scoped>
+.account-state .badge {
+  min-height: 22px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 11%, transparent);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.account-state .badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.account-state .badge-success::before {
+  background-color: #10b981;
+}
+
+.account-state .badge-warning::before {
+  background-color: #f59e0b;
+}
+</style>

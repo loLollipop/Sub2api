@@ -3,7 +3,7 @@ import { defineComponent, nextTick, ref } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { useCustomUsage } from '../useCustomUsage'
 import type { AccountListItem } from '@/types'
-const api = vi.hoisted(() => ({ getCachedUsage: vi.fn(), getConfig: vi.fn(), queryUsage: vi.fn() }))
+const api = vi.hoisted(() => ({ getCachedUsage: vi.fn(), getConfig: vi.fn(), queryUsage: vi.fn(), refreshUpstreamBalance: vi.fn() }))
 vi.mock('@/api/admin/customUsage', () => api)
 const rows = ref<AccountListItem[]>([])
 const active = ref(true)
@@ -42,6 +42,54 @@ describe('visible custom usage refresh', () => {
     expect(api.getConfig).not.toHaveBeenCalled()
     expect(api.queryUsage).toHaveBeenCalledTimes(1)
     expect(api.queryUsage).toHaveBeenCalledWith(1, { force: false }, expect.any(AbortSignal))
+  })
+  it('uses standard snapshots from the batch and probes only on explicit refresh', async () => {
+    const snapshot = {
+      enabled: false, configured: false, unit: 'USD', source: 'sub2api',
+      balance_scope: 'key_quota', remaining: 7, updated_at: '2026-09-24T00:00:00Z'
+    }
+    api.getCachedUsage.mockResolvedValue({ items: { 1: snapshot } })
+    api.refreshUpstreamBalance.mockResolvedValue({ ...snapshot, remaining: 5 })
+    start(); await visible([1]); await vi.advanceTimersByTimeAsync(600000)
+    expect(hook.states.value[1].result?.remaining).toBe(7)
+    expect(api.getConfig).not.toHaveBeenCalled()
+    expect(api.queryUsage).not.toHaveBeenCalled()
+    expect(api.refreshUpstreamBalance).not.toHaveBeenCalled()
+    hook.refresh(1); hook.refresh(1); await flushPromises()
+    expect(api.refreshUpstreamBalance).toHaveBeenCalledTimes(1)
+    expect(api.refreshUpstreamBalance).toHaveBeenCalledWith(1, expect.any(AbortSignal))
+    expect(hook.states.value[1]).toMatchObject({ loading: false, result: { remaining: 5 } })
+
+    api.refreshUpstreamBalance.mockRejectedValue({ message: 'private-key' })
+    hook.refresh(1); await flushPromises()
+    expect(hook.states.value[1]).toMatchObject({ error: true, loading: false, result: { remaining: 5 } })
+    expect(JSON.stringify(hook.states.value[1])).not.toContain('private-key')
+  })
+  it('keeps the last read balance when a standard refresh returns only an error', async () => {
+    const snapshot = {
+      enabled: false, configured: false, unit: 'USD', source: 'sub2api',
+      remaining: 7, updated_at: '2026-09-24T00:00:00Z'
+    }
+    api.getCachedUsage.mockResolvedValue({ items: { 1: snapshot } })
+    api.refreshUpstreamBalance.mockResolvedValue({
+      enabled: false, configured: false, unit: '', source: 'standard_usage', error: 'upstream_balance_failed'
+    })
+    start(); await visible([1])
+    hook.refresh(1); await flushPromises()
+    expect(hook.states.value[1]).toMatchObject({ loading: false, result: { ...snapshot, error: 'upstream_balance_failed' } })
+  })
+  it('does not let a late standard refresh overwrite a newly saved custom query', async () => {
+    api.getCachedUsage.mockResolvedValue({ items: { 1: { enabled: false, configured: false, unit: '' } } })
+    let resolve!: (value: unknown) => void
+    api.refreshUpstreamBalance.mockReturnValue(new Promise(done => { resolve = done }))
+    start(); await visible([1])
+    hook.refresh(1)
+    const signal = api.refreshUpstreamBalance.mock.calls[0][1] as AbortSignal
+    hook.configSaved(1, { enabled: true, interval_minutes: 0 })
+    expect(signal.aborted).toBe(true)
+    resolve({ configured: false, remaining: 99 }); await flushPromises()
+    expect(hook.states.value[1]).toMatchObject({ loading: false, result: { configured: true } })
+    expect(hook.states.value[1].result?.remaining).toBeUndefined()
   })
   it('loads cached snapshots in chunks of at most 50', async () => {
     api.getCachedUsage.mockImplementation(async (ids: number[]) => ({ items: Object.fromEntries(ids.map(id => [id, { ...result, enabled: false }])) }))

@@ -318,6 +318,10 @@ func (s *OpenAIGatewayService) shouldFailoverOpenAIUpstreamResponse(account *Acc
 	if statusCode == http.StatusRequestTimeout {
 		return true
 	}
+	if s != nil && s.accountRepo != nil && statusCode == http.StatusBadRequest &&
+		syncedKeyBalanceExhausted(account, statusCode, upstreamBody) {
+		return true
+	}
 	class := ClassifyUpstreamFailure(statusCode, nil, upstreamBody, nil)
 	if class.Kind == UpstreamFailureModelMissing {
 		// A bare forwarding service has no account-selection owner to consume a

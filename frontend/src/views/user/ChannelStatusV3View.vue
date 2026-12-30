@@ -1,34 +1,43 @@
 <template>
   <AppLayout>
     <div class="signal-channel-page signal-channel-v3 space-y-5 pb-12">
-      <section class="signal-channel-command glass-card overflow-hidden p-0">
-        <header class="flex flex-wrap items-start justify-between gap-4 border-b border-gray-100 px-5 py-4 dark:border-dark-700 sm:px-6">
+      <section class="signal-channel-command p-0">
+        <header class="signal-command-header">
           <div class="min-w-0">
-            <h1 class="page-title flex items-center gap-2 text-xl font-black text-gray-900 dark:text-white">
-              <span class="grid h-8 w-8 place-items-center rounded-xl bg-primary-50 text-primary-500 dark:bg-primary-900/30 dark:text-primary-300"><Icon name="chart" size="sm" /></span>
+            <h1 class="signal-command-title">
+              <span class="signal-channel-mark"><Icon name="chart" size="sm" /></span>
               {{ t('channelMonitorV3.title') }}
             </h1>
-            <div class="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+            <div class="signal-command-meta">
               <span class="h-2 w-2 rounded-full" :class="refreshing ? 'bg-gray-400' : 'bg-emerald-500'" />
               <span>{{ snapshot ? t('channelMonitorV3.updatedTo', { time: formatTime(snapshot.coverage.data_through) }) : t('common.loading') }}</span>
               <span v-if="snapshot && !snapshot.coverage.coverage_complete" class="badge badge-warning">{{ t('channelMonitorV3.partialCoverage') }}</span>
             </div>
           </div>
-          <button class="btn btn-secondary btn-icon h-8 w-8 rounded-lg" type="button" :disabled="loading || refreshing" :title="t('common.refresh')" @click="reload(false)"><Icon name="refresh" size="sm" :class="refreshing ? 'animate-spin' : ''" /></button>
+          <button class="btn btn-secondary btn-icon" type="button" :disabled="loading || refreshing" :title="t('common.refresh')" :aria-label="t('common.refresh')" @click="reload(false)"><Icon name="refresh" size="sm" :class="refreshing ? 'animate-spin' : ''" /></button>
         </header>
         <div class="signal-channel-range flex flex-wrap items-center gap-2 px-4 py-3 sm:px-5">
-          <button v-for="option in ranges" :key="option.value" type="button" class="tab !px-2.5 !py-1 text-xs" :class="filter.range === option.value ? 'tab-active' : ''" @click="setRange(option.value)">{{ option.label }}</button>
-          <span class="mx-1 hidden h-5 w-px bg-gray-200 dark:bg-dark-700 sm:block" />
-          <span class="text-xs text-gray-500 dark:text-gray-400">{{ t('channelMonitorV3.description') }}</span>
-          <span v-if="snapshotSummary" class="ml-auto text-xs font-medium tabular-nums text-gray-500 dark:text-gray-400">{{ snapshotSummary }}</span>
+          <div class="tabs inline-flex" role="group" :aria-label="t('channelMonitorV2.timeRange')">
+            <button
+              v-for="option in ranges"
+              :key="option.value"
+              type="button"
+              class="tab !px-2.5 !py-1 text-xs"
+              :class="filter.range === option.value ? 'tab-active' : ''"
+              :aria-pressed="filter.range === option.value"
+              @click="setRange(option.value)"
+            >{{ option.label }}</button>
+          </div>
+          <span class="signal-channel-range-description">{{ t('channelMonitorV3.description') }}</span>
+          <span v-if="snapshotSummary" class="signal-channel-summary">{{ snapshotSummary }}</span>
         </div>
       </section>
 
-      <div v-if="loading && rows.length === 0" class="signal-channel-loading-grid grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-        <div v-for="i in 8" :key="i" class="h-72 animate-pulse bg-white/60 dark:bg-dark-800" />
+      <div v-if="loading && rows.length === 0" class="signal-channel-section-grid signal-channel-loading-grid">
+        <div v-for="i in 8" :key="i" class="h-72 animate-pulse" />
       </div>
       <EmptyState v-else-if="rows.length === 0" :title="t('channelMonitorV3.emptyTitle')" :description="t('channelMonitorV3.emptyDescription')" />
-      <div v-else class="channel-status-board space-y-8" data-testid="channel-status-board">
+      <div v-else class="channel-status-board" data-testid="channel-status-board">
         <section
           v-for="(block, index) in layoutBlocks"
           :key="channelStatusLayoutBlockKey(block, index)"
@@ -40,7 +49,7 @@
               {{ providerLabel(block.platform) }}
               <span class="rounded-full bg-gray-100 px-1.5 py-px font-mono text-[10px] font-medium text-gray-500 dark:bg-dark-700 dark:text-gray-400">{{ block.rows.length }}</span>
             </h2>
-            <div class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            <div class="signal-channel-section-grid">
               <ChannelMonitorV3Card
                 v-for="row in block.rows"
                 :key="row.group_id ?? `${row.platform}:${row.group_name ?? ''}`"
@@ -55,7 +64,7 @@
           </template>
           <div
             v-else
-            class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+            class="signal-channel-section-grid"
           >
             <div
               v-for="item in block.items"

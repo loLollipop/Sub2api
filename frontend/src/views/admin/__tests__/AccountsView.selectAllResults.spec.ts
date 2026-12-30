@@ -5,6 +5,7 @@ import AccountsView from '../AccountsView.vue'
 
 const {
   listAccounts,
+  listUpstreamHosts,
   listWithEtag,
   batchRefresh,
   getBatchTodayStats,
@@ -14,6 +15,7 @@ const {
   showError
 } = vi.hoisted(() => ({
   listAccounts: vi.fn(),
+  listUpstreamHosts: vi.fn(),
   listWithEtag: vi.fn(),
   batchRefresh: vi.fn(),
   getBatchTodayStats: vi.fn(),
@@ -27,6 +29,7 @@ vi.mock('@/api/admin', () => ({
   adminAPI: {
     accounts: {
       list: listAccounts,
+      listUpstreamHosts,
       listWithEtag,
       getBatchTodayStats,
       getUpstreamBillingProbeSettings,
@@ -97,7 +100,7 @@ const AccountBulkActionsBarStub = {
 
 const AccountTableFiltersStub = {
   emits: ['change'],
-  template: '<button data-test="change-filter" @click="$emit(\'change\')">change filter</button>'
+  template: '<div><slot name="actions" /><button data-test="change-filter" @click="$emit(\'change\')">change filter</button></div>'
 }
 
 const mountedViews: ReturnType<typeof mount>[] = []
@@ -111,10 +114,11 @@ const mountView = () => {
         template: '<div><slot name="filters" /><slot name="table" /><slot name="pagination" /></div>'
       },
       DataTable: {
-        props: ['data'],
-        template: '<div data-test="data-table"><div v-for="row in data" :key="row.id"><slot name="cell-select" :row="row" /></div></div>'
+        props: ['data', 'rowGroups'],
+        template: '<div data-test="data-table"><template v-for="group in rowGroups" :key="group.key"><slot name="row-group" :group-key="group.key" /></template><div v-for="row in data" :key="row.id"><slot name="cell-select" :row="row" /></div></div>'
       },
       Pagination: true,
+      RouterLink: true,
       ConfirmDialog: true,
       AccountTableActions: { template: '<div><slot name="beforeCreate" /><slot name="after" /></div>' },
       AccountTableFilters: AccountTableFiltersStub,
@@ -152,6 +156,7 @@ describe('admin AccountsView select all filtered results', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     localStorage.clear()
     listAccounts.mockReset()
+    listUpstreamHosts.mockReset()
     listWithEtag.mockReset()
     batchRefresh.mockReset()
     getBatchTodayStats.mockReset()
@@ -264,9 +269,10 @@ describe('admin AccountsView select all filtered results', () => {
 
   it('keeps the original page selection when loading all results fails', async () => {
     const currentPage = makeAccounts(20)
+    const failure = new Error('load all failed')
     listAccounts.mockImplementation(async (_page: number, pageSize: number) => {
       if (pageSize === 1000) {
-        throw new Error('load all failed')
+        throw failure
       }
       return {
         items: currentPage,
@@ -283,11 +289,59 @@ describe('admin AccountsView select all filtered results', () => {
     await wrapper.get('[data-test="select-page"]').trigger('click')
     expect(wrapper.get('[data-test="selected-count"]').text()).toBe('20')
 
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
     await wrapper.get('[data-test="select-all-results"]').trigger('click')
     await flushPromises()
 
     expect(wrapper.get('[data-test="selected-count"]').text()).toBe('20')
     expect(wrapper.get('[data-test="all-results-selected"]').text()).toBe('false')
     expect(showError).toHaveBeenCalledWith('admin.accounts.bulkActions.selectAllFailed')
+    expect(consoleError.mock.calls).toEqual([['Failed to select all account results:', failure]])
   })
+  it('scopes selection to expanded rows or the chosen upstream across pages', async () => {
+    const [alpha, beta, hidden] = makeAccounts(3).map((row, index) => ({
+      ...row,
+      upstream_host: ['alpha.test', 'beta.test', 'alpha.test'][index]
+    }))
+    listUpstreamHosts.mockResolvedValue({ items: [
+      { key: 'alpha.test', host: 'alpha.test', is_default: false, account_count: 2 },
+      { key: 'beta.test', host: 'beta.test', is_default: false, account_count: 1 }
+    ] })
+    listAccounts.mockImplementation(async (_page, size, filters) => {
+      const filtered = filters.upstream_host === 'alpha.test'
+      const items = filtered ? [alpha, hidden] : [alpha, beta]
+      return { items, page: 1, page_size: size, total: filtered ? 2 : 3, pages: filtered ? 1 : 2 }
+    })
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.find('[data-upstream-key]').exists()).toBe(false)
+    expect(listUpstreamHosts).not.toHaveBeenCalled()
+    await wrapper.get('[data-test="group-by-upstream"]').trigger('click')
+    await flushPromises()
+    expect(localStorage.getItem('account-group-by-upstream')).toBe('1')
+    expect(listUpstreamHosts).toHaveBeenCalledOnce()
+
+    await wrapper.get('[data-test="select-page"]').trigger('click')
+    expect(wrapper.get('[data-test="selected-count"]').text()).toBe('2')
+    const alphaGroup = wrapper.get('[data-upstream-key="alpha.test"]')
+    await alphaGroup.get('button[aria-expanded]').trigger('click')
+    expect(wrapper.get('[data-test="selected-count"]').text()).toBe('1')
+    expect(wrapper.findAll('[data-test="data-table"] input')).toHaveLength(1)
+
+    await alphaGroup.findAll('button')[1].trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-test="selected-count"]').text()).toBe('0')
+    expect(listAccounts).toHaveBeenLastCalledWith(1, 20, expect.objectContaining({ upstream_host: 'alpha.test' }), expect.anything())
+    await wrapper.get('[data-test="select-all-results"]').trigger('click')
+    await flushPromises()
+    expect(listAccounts).toHaveBeenLastCalledWith(1, 1000, expect.objectContaining({ upstream_host: 'alpha.test' }))
+    expect(wrapper.getComponent(AccountBulkActionsBarStub).props('selectedIds')).toEqual([alpha.id, hidden.id])
+
+    await wrapper.get('[data-upstream-key="alpha.test"]').findAll('button')[1].trigger('click')
+    await flushPromises()
+    expect(listAccounts.mock.lastCall?.[2]).not.toHaveProperty('upstream_host')
+    expect(wrapper.get('[data-test="selected-count"]').text()).toBe('0')
+  })
+
 })

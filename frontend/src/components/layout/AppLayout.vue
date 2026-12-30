@@ -3,14 +3,14 @@
     class="min-h-screen top-layout"
     :class="[isConsoleSignal ? 'console-signal' : 'bg-gray-50 dark:bg-dark-950', { 'signal-admin': isAdminSignal, 'signal-nav-collapsed': sidebarCollapsed, 'consumer-layout': !isAdmin, 'browse-layout': isBrowse }]"
   >
-    <GGBondBackdrop v-if="isConsoleSignal" />
+    <GGBondBackdrop v-if="isConsoleSignal && isBrowse" />
     <!-- Background Decoration -->
     <div v-if="!isConsoleSignal" class="pointer-events-none fixed inset-0 bg-mesh-gradient"></div>
 
     <AppHeader :browse="isBrowse" :hide-sidebar-toggle="publicBrowse" :inert="mobileDrawerOpen || undefined" />
 
     <div class="shell-workspace">
-      <AppSidebar v-if="!publicBrowse" />
+      <AppSidebar v-if="!publicBrowse" :browse="isBrowse" />
       <div class="relative min-w-0 flex-1" :class="{ 'signal-frame': isConsoleSignal }" :inert="mobileDrawerOpen || undefined">
         <main class="p-4 md:p-6 lg:p-8" :class="{ 'signal-main': isConsoleSignal }">
           <slot />
@@ -29,7 +29,9 @@ import '@/styles/console-consumer.css'
 import '@/styles/console-components.css'
 import '@/styles/console-profile.css'
 import '@/styles/console-workflows.css'
-import { computed, nextTick, onMounted, onUnmounted } from 'vue'
+import '@/styles/console-panel.css'
+import { panelTargetsKey } from './headerActionsTarget'
+import { computed, nextTick, onMounted, onUnmounted, provide, shallowRef } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
 import { useAppStore } from '@/stores'
@@ -43,6 +45,10 @@ import AppHeader from './AppHeader.vue'
 import GGBondBackdrop from '@/components/common/GGBondBackdrop.vue'
 
 const props = defineProps<{ publicBrowse?: boolean }>()
+provide(panelTargetsKey, {
+  title: shallowRef<HTMLElement | null>(null),
+  actions: shallowRef<HTMLElement | null>(null)
+})
 const appStore = useAppStore()
 const authStore = useAuthStore()
 const isDesktop = useMediaQuery('(min-width: 1024px)')

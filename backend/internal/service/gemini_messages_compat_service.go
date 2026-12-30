@@ -1163,21 +1163,20 @@ func (s *GeminiMessagesCompatService) Forward(ctx context.Context, c *gin.Contex
 	var firstTokenMs *int
 	clientDisconnect := false
 	streamFinished := false
-	// streamTopUpAbortErr 保留补扣中止或 SSE 传输限额错误，与已观测的部分结果
+	// streamReadErr 保留补扣中止或上游读流错误，与已观测的部分结果
 	// 一起返回给 handler（result 非 nil + err 非 nil），避免结算时误判为成功。
-	var streamTopUpAbortErr error
+	var streamReadErr error
 	if req.Stream {
 		streamRes, err := s.handleStreamingResponse(c, resp, startTime, originalModel)
 		if err != nil {
 			// 流式补扣失败主动中止（ErrBalanceWithholdingFailed）时保留一个
 			// 零 usage 的 ForwardResult（携 err），让统一计费任务完成幂等结算。
 			// 上游未返回 usage 时 actual=0，整笔预扣必须释放，不得记为消费。
-			// SSE 传输限额错误同样保留已观测的 usage，不推算未交付的输出。
-			// 其余错误（含 failover）仍返回 nil，不暴露部分结果。
-			if !errors.Is(err, ErrBalanceWithholdingFailed) && (!errors.Is(err, errSSETransportLimit) || streamRes == nil) {
+			// 读流失败时只保留读取层确认的实际用量，未观测到用量则不结算。
+			if !errors.Is(err, ErrBalanceWithholdingFailed) && streamRes == nil {
 				return nil, err
 			}
-			streamTopUpAbortErr = err
+			streamReadErr = err
 			usage = &ClaudeUsage{}
 			if streamRes != nil {
 				if streamRes.usage != nil {
@@ -1196,11 +1195,11 @@ func (s *GeminiMessagesCompatService) Forward(ctx context.Context, c *gin.Contex
 			collected, usageObj, err := collectGeminiSSE(s.cfg, resp.Body, true)
 			if err != nil {
 				writeErr := s.writeClaudeError(c, http.StatusBadGateway, "upstream_error", "Failed to read upstream stream")
-				if !errors.Is(err, errSSETransportLimit) || !usageObj.hasObservedTokens() {
+				if !usageObj.hasObservedTokens() {
 					return nil, writeErr
 				}
 				usage = usageObj
-				streamTopUpAbortErr = errors.Join(err, writeErr)
+				streamReadErr = errors.Join(err, writeErr)
 			} else {
 				collectedBytes, _ := json.Marshal(collected)
 				upstreamResponseModelObserverFromContext(c).ObserveGemini(collectedBytes)
@@ -1224,7 +1223,7 @@ func (s *GeminiMessagesCompatService) Forward(ctx context.Context, c *gin.Contex
 	imageInputSize := s.extractImageInputSize(body)
 	imageSize := normalizeOpenAIImageSizeTier(imageInputSize)
 	imageCount := resolveGeminiImageCount(c, originalModel, mappedModel)
-	if streamTopUpAbortErr != nil {
+	if streamReadErr != nil {
 		imageCount = observedGeminiImageOutputs(c)
 	} else if clientDisconnect && !streamFinished {
 		imageCount = 0
@@ -1247,7 +1246,7 @@ func (s *GeminiMessagesCompatService) Forward(ctx context.Context, c *gin.Contex
 		ImageSize:                     imageSize,
 		ImageInputSize:                imageInputSize,
 		UpstreamPriceMultiplier:       VertexUpstreamPriceMultiplier(account, mappedModel, ""),
-	}, streamTopUpAbortErr
+	}, streamReadErr
 }
 
 func isGeminiSignatureRelatedError(respBody []byte) bool {
@@ -1745,7 +1744,7 @@ func (s *GeminiMessagesCompatService) ForwardNative(ctx context.Context, c *gin.
 				c.Header("Content-Type", "application/json; charset=utf-8")
 				_ = s.writeGoogleError(c, http.StatusBadGateway, "Upstream stream exceeds the configured limit")
 			}
-			if !errors.Is(err, errSSETransportLimit) || streamRes == nil {
+			if streamRes == nil {
 				return nil, err
 			}
 			streamReadErr = err
@@ -1764,7 +1763,7 @@ func (s *GeminiMessagesCompatService) ForwardNative(ctx context.Context, c *gin.
 			})
 			if err != nil {
 				writeErr := s.writeGoogleError(c, http.StatusBadGateway, "Failed to read upstream stream")
-				if !errors.Is(err, errSSETransportLimit) || !usageObj.hasObservedTokens() {
+				if !usageObj.hasObservedTokens() {
 					return nil, writeErr
 				}
 				usage = usageObj
@@ -2351,7 +2350,7 @@ func (s *GeminiMessagesCompatService) handleStreamingResponse(c *gin.Context, re
 					finished:         finishReason != "",
 				}, nil
 			}
-			if errors.Is(err, errSSETransportLimit) && (usage.hasObservedTokens() || observedGeminiImageOutputs(c) > 0) {
+			if usage.hasObservedTokens() || observedGeminiImageOutputs(c) > 0 {
 				return &geminiStreamResult{usage: &usage, firstTokenMs: firstTokenMs, finished: finishReason != ""}, err
 			}
 			return nil, fmt.Errorf("stream read error: %w", err)
@@ -2605,10 +2604,9 @@ func (s *GeminiMessagesCompatService) handleStreamingResponse(c *gin.Context, re
 	}
 
 	usageObj := map[string]any{
-		"output_tokens": usage.OutputTokens,
-	}
-	if usage.InputTokens > 0 {
-		usageObj["input_tokens"] = usage.InputTokens
+		"input_tokens":            usage.InputTokens,
+		"cache_read_input_tokens": usage.CacheReadInputTokens,
+		"output_tokens":           usage.OutputTokens,
 	}
 	writeSSE(c.Writer, "message_delta", map[string]any{
 		"type": "message_delta",
@@ -2711,7 +2709,7 @@ func collectGeminiSSEObserved(cfg *config.Config, body io.Reader, isOAuth bool, 
 
 	for {
 		line, err := reader.ReadLineString()
-		if len(line) > 0 {
+		if len(line) > 0 && (err == nil || errors.Is(err, io.EOF)) {
 			trimmed := strings.TrimRight(line, "\r\n")
 			if !strings.HasPrefix(trimmed, "data:") {
 				if stats.dataEvents == 0 {
@@ -3147,14 +3145,14 @@ func (s *GeminiMessagesCompatService) handleNativeStreamingResponse(c *gin.Conte
 			break
 		}
 		if err != nil {
-			if errors.Is(err, errSSETransportLimit) && (usage.hasObservedTokens() || observedGeminiImageOutputs(c) > 0) {
+			if !errors.Is(err, errSSETransportLimit) && geminiStreamAbortedWithBillableOutput(c, err, usage) {
+				clientDisconnect = true
+				break
+			}
+			if usage.hasObservedTokens() || observedGeminiImageOutputs(c) > 0 {
 				return streamResult(), err
 			}
-			if !geminiStreamAbortedWithBillableOutput(c, err, usage) {
-				return nil, err
-			}
-			clientDisconnect = true
-			break
+			return nil, err
 		}
 	}
 

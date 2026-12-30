@@ -1,6 +1,6 @@
 <template>
   <AppLayout>
-    <div class="console-settings mx-auto min-w-0 max-w-6xl space-y-6">
+    <div class="console-settings admin-settings-workspace">
       <PageHeader
         :title="t('admin.settings.title')"
         :description="t('admin.settings.description')"
@@ -14,15 +14,14 @@
       </div>
 
       <!-- Settings Form -->
-      <form v-else @submit.prevent="saveSettings" class="settings-form space-y-6" novalidate>
-        <!-- Adapted from the upstream settings toolbar: navigation and save share one row. -->
+      <form v-else @submit.prevent="saveSettings" class="settings-form" novalidate>
         <div class="settings-toolbar" data-testid="settings-toolbar">
           <SettingsTabBar v-model="activeTab" class="settings-navigation" />
           <div v-show="activeTab !== 'backup'" class="settings-toolbar-save">
             <button
               type="submit"
               :disabled="saving || loadFailed"
-              class="btn btn-primary settings-save-button"
+              class="btn btn-primary btn-sm settings-save-button"
               data-testid="settings-save"
             >
               <svg
@@ -53,17 +52,17 @@
             </button>
           </div>
         </div>
-        <div class="settings-content space-y-8">
+        <div class="settings-content">
 
         <!-- Tab: Security — Admin API Key -->
-        <div v-show="activeTab === 'security'" class="space-y-6">
+        <div v-show="activeTab === 'security'" class="settings-tab-content">
           <!-- Admin API Key Settings -->
           <AdminApiKeyCard :controller="adminApiKeyCard" />
         </div>
         <!-- /Tab: Security — Admin API Key -->
 
         <!-- Tab: Gateway -->
-        <div v-show="activeTab === 'gateway'" class="space-y-6">
+        <div v-show="activeTab === 'gateway'" class="settings-tab-content">
           <!-- Overload Cooldown (529) Settings -->
           <OverloadCooldownCard :controller="overloadCooldownCard" />
 
@@ -83,7 +82,7 @@
         <!-- /Tab: Gateway -->
 
         <!-- Tab: Security — Registration, Turnstile, LinuxDo -->
-        <div v-show="activeTab === 'security'" class="space-y-6">
+        <div v-show="activeTab === 'security'" class="settings-tab-content">
           <!-- Registration Settings -->
           <div class="card settings-section">
             <div
@@ -2484,7 +2483,7 @@
         <!-- /Tab: Security — Registration, Turnstile, LinuxDo, OIDC -->
 
         <!-- Tab: Users -->
-        <div v-show="activeTab === 'users'" class="space-y-6">
+        <div v-show="activeTab === 'users'" class="settings-tab-content">
           <!-- Default Settings -->
           <div class="card settings-section">
             <div
@@ -3100,7 +3099,7 @@
         <!-- /Tab: Users -->
 
         <!-- Tab: Gateway — Claude Code, Scheduling -->
-        <div v-show="activeTab === 'gateway'" class="space-y-6">
+        <div v-show="activeTab === 'gateway'" class="settings-tab-content">
           <!-- Claude Code Settings -->
           <div class="card settings-section">
             <div
@@ -4988,7 +4987,7 @@
         <!-- /Tab: Gateway — Claude Code, Scheduling -->
 
         <!-- Tab: General -->
-        <div v-show="activeTab === 'general'" class="space-y-6">
+        <div v-show="activeTab === 'general'" class="settings-tab-content">
           <!-- Site Settings -->
           <div class="card settings-section">
             <div
@@ -5506,7 +5505,7 @@
 	        <!-- /Tab: General -->
 
 	        <!-- Tab: Login Agreement -->
-	        <div v-show="activeTab === 'agreement'" class="space-y-6">
+	        <div v-show="activeTab === 'agreement'" class="settings-tab-content">
 	          <div class="card settings-section">
 	            <div class="settings-section-header">
 	              <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -5717,7 +5716,7 @@
         <!-- /Tab: Login Agreement -->
 
 	        <!-- Tab: Features (功能开关) -->
-        <div v-show="activeTab === 'features'" class="space-y-6">
+        <div v-show="activeTab === 'features'" class="settings-tab-content">
 
         <div class="card settings-section">
           <div class="settings-section-header">
@@ -6153,7 +6152,7 @@
         </div><!-- /Tab: Features -->
 
         <!-- External shop -->
-        <div v-show="activeTab === 'purchase'" class="space-y-6">
+        <div v-show="activeTab === 'purchase'" class="settings-tab-content">
           <section class="card settings-section" data-testid="external-shop-settings">
             <div class="settings-section-header flex items-center justify-between gap-4 settings-toggle-row">
               <div>
@@ -6174,7 +6173,7 @@
         </div>
 
         <!-- Tab: Email -->
-        <div v-show="activeTab === 'email'" class="space-y-6">
+        <div v-show="activeTab === 'email'" class="settings-tab-content">
           <!-- Email disabled hint - show when email_verify_enabled is off -->
           <div v-if="!form.email_verify_enabled" class="card settings-section">
             <div class="settings-section-body">
@@ -6596,7 +6595,7 @@
         <!-- /Tab: Email -->
 
         <!-- Tab: Backup -->
-        <div v-show="activeTab === 'backup'">
+        <div v-show="activeTab === 'backup'" class="settings-tab-content">
           <BackupSettings />
         </div>
 
@@ -6610,6 +6609,7 @@
 </template>
 
 <script setup lang="ts">
+import './admin-tools.css'
 import { listPlatformIds } from '@/constants/platformCatalog';
 import { ref, reactive, computed, onMounted, watch } from "vue";
 import AdminApiKeyCard, { useAdminApiKeyCard } from "./settings/AdminApiKeyCard.vue";
@@ -9667,24 +9667,6 @@ watch(
   overflow-wrap: anywhere;
 }
 
-.settings-navigation {
-  min-width: 0;
-  max-width: 100%;
-  scroll-margin-top: calc(var(--shell-height, 4rem) + 1rem);
-}
-
-.settings-navigation :deep(.settings-tabs-scroll) {
-  overscroll-behavior-x: contain;
-}
-
-.settings-navigation :deep(.settings-tab) {
-  scroll-margin-inline: 0.75rem;
-}
-
-.settings-navigation :deep(.settings-tab-icon) {
-  display: none;
-}
-
 .settings-provider {
   min-width: 0;
 }
@@ -9706,25 +9688,6 @@ watch(
     border-left: 1px solid var(--console-edge, #e5e7eb);
   }
 }
-
-/* Keep the save action reachable without a second floating bar. */
-.settings-toolbar {
-  position: sticky;
-  top: calc(var(--shell-height, 4rem) + 8px);
-  z-index: 20;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid var(--console-edge, #e5e7eb);
-  background: var(--signal-bg, var(--theme-bg));
-}
-
-.settings-navigation { flex: 1 1 40rem; }
-.settings-toolbar-save { margin-left: auto; }
-.settings-save-button { flex-shrink: 0; }
-.settings-content { width: 100%; max-width: 48rem; margin-inline: auto; }
 
 @media (max-width: 639px) {
   .settings-section-header {

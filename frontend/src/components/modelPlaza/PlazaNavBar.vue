@@ -59,9 +59,9 @@ const backTarget = computed(() => (authStore.isAdmin ? '/admin/dashboard' : '/da
   position: sticky;
   top: 0;
   z-index: 30;
-  background: var(--signal-surface, #ffffff);
-  border-bottom: 1px solid var(--signal-line, #dedee4);
-  color: var(--signal-text, #1c1c1e);
+  background: var(--ui-bg);
+  border-bottom: 1px solid var(--ui-border);
+  color: var(--ui-text-highlighted);
 }
 
 .plaza-public-nav-inner {
@@ -69,7 +69,7 @@ const backTarget = computed(() => (authStore.isAdmin ? '/admin/dashboard' : '/da
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  max-width: 80rem;
+  max-width: 1440px;
   margin-inline: auto;
   padding: 12px 16px;
 }
@@ -82,14 +82,19 @@ const backTarget = computed(() => (authStore.isAdmin ? '/admin/dashboard' : '/da
   width: 36px;
   height: 36px;
   overflow: hidden;
-  border: 1px solid var(--signal-line, #dedee4);
+  border: 1px solid var(--ui-border);
   border-radius: 8px;
-  background: var(--signal-surface, #ffffff);
+  background: var(--ui-bg);
 }
 
 @media (min-width: 640px) {
   .plaza-public-nav-inner {
     padding-inline: 24px;
   }
+}
+
+.plaza-public-nav .btn { flex-shrink: 0; min-height: 36px; }
+@media (min-width: 1024px) {
+  .plaza-public-nav-inner { padding-inline: 32px; }
 }
 </style>

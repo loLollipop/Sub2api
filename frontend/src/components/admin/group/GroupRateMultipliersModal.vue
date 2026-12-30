@@ -21,6 +21,7 @@
         <h4 class="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">
           {{ t('admin.groups.addUserRate') }}
         </h4>
+        <p class="mb-2 text-xs text-gray-500 dark:text-gray-400">{{ t('admin.groups.ratePrecisionHint') }}</p>
         <div class="flex items-end gap-2">
           <div class="relative flex-1">
             <input
@@ -54,8 +55,8 @@
             <input
               v-model.number="newRate"
               type="number"
-              step="0.001"
-              min="0.001"
+              step="0.0001"
+              min="0.0001"
               max="999999.9999"
               autocomplete="off"
               class="hide-spinner input w-full"
@@ -81,8 +82,8 @@
             <input
               v-model.number="batchFactor"
               type="number"
-              step="0.1"
-              min="0.001"
+              step="0.0001"
+              min="0.0001"
               max="999999.9999"
               autocomplete="off"
               class="hide-spinner w-20 rounded border border-gray-200 bg-white px-2 py-1 text-center text-sm transition-colors focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500/20 dark:border-dark-500 dark:bg-dark-700 dark:focus:border-primary-500"
@@ -91,7 +92,7 @@
             <button
               type="button"
               class="btn btn-primary btn-sm shrink-0 px-2.5 py-1 text-xs"
-              :disabled="!canEditDraft || !batchFactor || batchFactor <= 0"
+              :disabled="!canEditDraft || !validRate(batchFactor)"
               @click="applyBatchFactor"
             >
               {{ t('admin.groups.applyMultiplier') }}
@@ -103,8 +104,8 @@
               id="group-batch-set-rate"
               v-model.number="batchSetValue"
               type="number"
-              step="0.000001"
-              min="0.000001"
+              step="0.0001"
+              min="0.0001"
               max="999999.9999"
               autocomplete="off"
               class="hide-spinner w-24 rounded border border-gray-200 bg-white px-2 py-1 text-center text-sm focus:border-primary-500 focus:outline-none dark:border-dark-500 dark:bg-dark-700"
@@ -186,14 +187,14 @@
                     <td class="whitespace-nowrap px-3 py-2">
                       <input
                         type="number"
-                        step="0.001"
-                        min="0.001"
-              max="999999.9999"
+                        step="0.0001"
+                        min="0.0001"
+                        max="999999.9999"
                         autocomplete="off"
                         :value="entry.rate_multiplier ?? ''"
                         :placeholder="String(props.group?.rate_multiplier ?? 1)"
                         class="hide-spinner w-20 rounded border border-gray-200 bg-white px-2 py-1 text-center text-sm font-medium transition-colors focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500/20 dark:border-dark-500 dark:bg-dark-700 dark:focus:border-primary-500"
-                        @change="updateLocalRate(entry.user_id, ($event.target as HTMLInputElement).value)"
+                        @change="updateLocalRate(entry.user_id, $event.target as HTMLInputElement)"
                       />
                     </td>
                     <td v-if="showFinalRate" class="whitespace-nowrap px-3 py-2 font-medium text-primary-600 dark:text-primary-400">
@@ -304,8 +305,15 @@ const batchFactor = ref<number | null>(null)
 const batchSetValue = ref<number | null>(null)
 
 const canEditDraft = computed(() => props.show && !!props.group && entriesLoaded.value && !loading.value)
+const MAX_RATE_MULTIPLIER = 999999.9999
+const RATE_MULTIPLIER_SCALE = 1e4
+const rateUnits = (rate: number) => Math.round(rate * RATE_MULTIPLIER_SCALE)
+const roundRate = (rate: number) => rateUnits(rate) / RATE_MULTIPLIER_SCALE
+// Multiplying integer units avoids floating-point drift at half steps.
+const multiplyRate = (rate: number, factor: number) =>
+  Math.round((rateUnits(rate) * rateUnits(factor)) / RATE_MULTIPLIER_SCALE) / RATE_MULTIPLIER_SCALE
 const validRate = (rate: number | null | undefined): rate is number =>
-  typeof rate === 'number' && Number.isFinite(rate) && rate > 0 && rate <= 999999.9999
+  typeof rate === 'number' && Number.isFinite(rate) && rate > 0 && rate <= MAX_RATE_MULTIPLIER && roundRate(rate) === rate
 
 let searchTimeout: ReturnType<typeof setTimeout>
 let loadVersion = 0
@@ -340,14 +348,14 @@ const platformColorClass = computed(() => {
 
 // 是否显示"最终倍率"预览列
 const showFinalRate = computed(() => {
-  return batchFactor.value != null && batchFactor.value > 0 && batchFactor.value !== 1
+  return batchFactor.value != null && validRate(batchFactor.value) && batchFactor.value !== 1
 })
 
-// 计算最终倍率预览
+// 计算最终倍率预览；批量乘法的结果明确按四位小数展示。
 const computeFinalRate = (rate: number | null | undefined) => {
   const base = rate ?? props.group?.rate_multiplier ?? 1
-  if (!batchFactor.value) return base
-  return parseFloat((base * batchFactor.value).toFixed(6))
+  if (!batchFactor.value || !validRate(batchFactor.value)) return base
+  return multiplyRate(base, batchFactor.value).toFixed(4)
 }
 
 // 检测是否有未保存的修改
@@ -462,16 +470,12 @@ const handleAddLocal = () => {
 }
 
 // 本地修改倍率
-const updateLocalRate = (userId: number, value: string) => {
+const updateLocalRate = (userId: number, input: HTMLInputElement) => {
   const entry = localEntries.value.find(e => e.user_id === userId)
   if (!entry) return
-  if (value.trim() === '') {
-    entry.rate_multiplier = null
-    return
-  }
-  const num = parseFloat(value)
-  if (isNaN(num)) return
-  entry.rate_multiplier = num
+  // Keep invalid input in the draft so saving another row cannot silently
+  // resubmit a previous value. Only an intentional blank clears an override.
+  entry.rate_multiplier = input.value === '' && !input.validity.badInput ? null : input.valueAsNumber
 }
 
 // 本地删除
@@ -482,24 +486,26 @@ const removeLocal = (userId: number) => {
 
 // 批量乘数应用到本地
 const applyBatchFactor = () => {
-  if (!canEditDraft.value || !batchFactor.value || !Number.isFinite(batchFactor.value) || batchFactor.value <= 0) return
-  if (localEntries.value.some(entry => entry.rate_multiplier != null && !validRate(entry.rate_multiplier * batchFactor.value!))) {
-    appStore.showError(t('admin.groups.failedToSave'))
+  if (!canEditDraft.value || !validRate(batchFactor.value)) return
+  const factor = batchFactor.value
+  const nextRates = localEntries.value.map(entry =>
+    entry.rate_multiplier == null ? null : multiplyRate(entry.rate_multiplier, factor)
+  )
+  if (localEntries.value.some(entry => entry.rate_multiplier != null && !validRate(entry.rate_multiplier)) ||
+      nextRates.some(rate => rate != null && !validRate(rate))) {
+    appStore.showError(t('admin.groups.ratePrecisionHint'))
     return
   }
-  for (const entry of localEntries.value) {
-    if (entry.rate_multiplier != null) {
-      entry.rate_multiplier = parseFloat((entry.rate_multiplier * batchFactor.value).toFixed(6))
-    }
-  }
+  localEntries.value.forEach((entry, index) => {
+    entry.rate_multiplier = nextRates[index]
+  })
   batchFactor.value = null
 }
 
 // Replace every draft entry, including entries whose rate was cleared locally.
 const applyBatchSet = () => {
   if (!canEditDraft.value || !validRate(batchSetValue.value)) return
-  const rate = parseFloat(batchSetValue.value.toFixed(6))
-  if (!validRate(rate)) return
+  const rate = batchSetValue.value
   for (const entry of localEntries.value) entry.rate_multiplier = rate
   batchSetValue.value = null
 }
@@ -519,9 +525,9 @@ const handleCancel = () => {
 
 // 保存：一次性提交所有数据（只提交 rate_multiplier；rpm_override 由独立弹窗管理）
 const handleSave = async () => {
-  if (!props.show || !props.group || loading.value || !entriesLoaded.value || saving.value) return
+  if (!props.show || !props.group || loading.value || !entriesLoaded.value || saving.value || !isDirty.value) return
   if (localEntries.value.some(entry => entry.rate_multiplier != null && !validRate(entry.rate_multiplier))) {
-    appStore.showError(t('admin.groups.failedToSave'))
+    appStore.showError(t('admin.groups.ratePrecisionHint'))
     return
   }
   const groupId = props.group.id

@@ -1,11 +1,14 @@
 <template>
   <BaseDialog
     :show="show"
-    :title="t('keys.useKeyModal.title')"
+    :title="labels[initialClient]"
     width="wide"
     @close="emit('close')"
   >
     <div class="space-y-4">
+      <button type="button" class="inline-flex items-center gap-1 text-sm text-primary-600 dark:text-primary-400" data-testid="back" @click="emit('back')">
+        <Icon name="arrowLeft" size="sm" />{{ t('keys.quick.back') }}
+      </button>
       <!-- No Group Assigned Warning -->
       <div v-if="!platform" class="flex items-start gap-3 p-4 rounded-lg bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800">
         <Icon name="exclamationTriangleRounded" size="none" class="w-5 h-5 text-yellow-500 flex-shrink-0 mt-0.5" :stroke-width="1.5" />
@@ -26,32 +29,36 @@
           {{ platformDescription }}
         </p>
 
-        <!-- Client Tabs -->
-        <div v-if="clientTabs.length" class="overflow-x-auto border-b border-gray-200 dark:border-dark-700">
-          <nav class="-mb-px flex min-w-max gap-4 sm:gap-6" aria-label="Client">
-            <button
-              v-for="tab in clientTabs"
-              :key="tab.id"
-              type="button"
-              @click="activeClientTab = tab.id"
-              :class="[
-                'whitespace-nowrap py-2.5 px-1 border-b-2 font-medium text-sm transition-colors',
-                activeClientTab === tab.id
-                  ? 'border-primary-500 text-primary-600 dark:text-primary-400'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300'
-              ]"
-            >
-              <span class="flex items-center gap-2">
-                <component :is="tab.icon" class="w-4 h-4" />
-                {{ tab.label }}
-              </span>
-            </button>
-          </nav>
+        <div class="space-y-2 text-xs text-gray-500 dark:text-dark-300">
+          <p>{{ t('keys.quick.masked') }}</p>
+          <p v-if="modelsLoading">{{ t('keys.ccsImport.modelLoading') }}</p>
+          <template v-else-if="models?.length">
+            <label v-if="initialClient === 'codex' || initialClient === 'gemini'" class="block">
+              {{ t('keys.ccsImport.model') }}
+              <select v-model="chosenModel" class="input mt-1" data-testid="manual-model">
+                <option v-for="id in models" :key="id" :value="id">{{ id }}</option>
+              </select>
+            </label>
+            <details v-else>
+              <summary class="cursor-pointer">{{ t('keys.quick.liveModels') }} ({{ models.length }})</summary>
+              <div class="mt-2 max-h-28 overflow-auto break-all font-mono">{{ models.join(' · ') }}</div>
+            </details>
+          </template>
+          <p v-else-if="initialClient !== 'typesafe'">{{ t('keys.quick.modelHint') }}</p>
+          <button v-if="showCodexAuthMode" type="button" class="inline-flex items-center gap-1 text-primary-600 dark:text-primary-400" data-testid="codex-options" :aria-expanded="showAdvancedAuth" @click="showAdvancedAuth = !showAdvancedAuth">
+            {{ t('keys.quick.advanced') }} <Icon name="chevronDown" size="xs" :class="showAdvancedAuth && 'rotate-180'" />
+            <span v-if="activeClientTab === 'codex-ws'"> · WebSocket</span>
+            <span v-if="codexAuthMode === 'api-key'"> · API Key</span>
+          </button>
+          <label v-if="showCodexAuthMode && showAdvancedAuth" class="flex items-center gap-2">
+            <input v-model="useWebSocket" data-testid="codex-websocket" type="checkbox" />
+            {{ t('keys.useKeyModal.cliTabs.codexCliWs') }}
+          </label>
         </div>
 
         <!-- Codex Authentication Mode -->
         <div
-          v-if="showCodexAuthMode"
+          v-if="showCodexAuthMode && showAdvancedAuth"
           class="rounded-lg border border-gray-200 p-3 dark:border-dark-700"
         >
           <div class="mb-2">
@@ -161,7 +168,7 @@
                 </button>
               </div>
               <!-- Code Content -->
-              <pre class="p-4 text-sm font-mono text-gray-100 overflow-x-auto"><code v-if="file.highlighted" v-html="file.highlighted"></code><code v-else v-text="file.content"></code></pre>
+              <pre class="p-4 text-sm font-mono text-gray-100 overflow-x-auto"><code v-text="file.content.split(apiKey).join('••••••••')"></code></pre>
             </div>
           </div>
         </div>
@@ -261,7 +268,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, h, watch, type Component } from 'vue'
+import { ref, computed, h, onBeforeUnmount, watch, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { saveAs } from 'file-saver'
 import BaseDialog from '@/components/common/BaseDialog.vue'
@@ -269,6 +276,8 @@ import Icon from '@/components/icons/Icon.vue'
 import { useClipboard } from '@/composables/useClipboard'
 import { buildCodexModelCatalogUrl, fetchCodexModelsManifest } from '@/api/codex'
 import type { GroupPlatform } from '@/types'
+import { apiSiteRoot } from '@/utils/apiBaseUrl'
+import { isWindowsClient, labels, type ManualAgent } from '@/utils/quickConnect'
 import {
   findCodexCatalogModel,
   formatCodexReasoningEffortTomlLine,
@@ -281,11 +290,14 @@ interface Props {
   apiKey: string
   baseUrl: string
   platform: GroupPlatform | null
-  allowMessagesDispatch?: boolean
+  initialClient: ManualAgent
+  models?: string[]
+  modelsLoading?: boolean
 }
 
 interface Emits {
   (e: 'close'): void
+  (e: 'back'): void
 }
 
 interface TabConfig {
@@ -298,7 +310,6 @@ interface FileConfig {
   path: string
   content: string
   hint?: string  // Optional hint message for this file
-  highlighted?: string
 }
 
 const props = defineProps<Props>()
@@ -309,7 +320,8 @@ const { copyToClipboard: clipboardCopy } = useClipboard()
 
 const copiedIndex = ref<number | null>(null)
 const activeTab = ref<string>('unix')
-const activeClientTab = ref<string>('claude')
+const useWebSocket = ref(false)
+const activeClientTab = computed(() => props.initialClient === 'codex' && useWebSocket.value ? 'codex-ws' : props.initialClient)
 type CodexAuthMode = 'legacy' | 'api-key'
 const codexAuthMode = ref<CodexAuthMode>('legacy')
 type CodexModelManifestState = 'idle' | 'loading' | 'ready' | 'error'
@@ -346,35 +358,14 @@ const codexManifestContext = computed(() => {
   return `${props.platform}|${props.baseUrl}|${props.apiKey}`
 })
 
-// Reset tabs when platform changes
-const defaultClientTab = computed(() => {
-  switch (props.platform) {
-    case 'openai':
-      return 'codex'
-    case 'grok':
-      return 'grok'
-    case 'gemini':
-      return 'gemini'
-    case 'antigravity':
-      return 'claude'
-    default:
-      return 'claude'
-  }
-})
-
-watch(() => props.platform, () => {
-  activeTab.value = 'unix'
-  activeClientTab.value = defaultClientTab.value
+const showAdvancedAuth = ref(false)
+watch(() => [props.platform, props.initialClient, props.apiKey, props.show], () => {
+  useWebSocket.value = false
+  showAdvancedAuth.value = false
+  resetOS()
   codexAuthMode.value = 'legacy'
-}, { immediate: true })
-
-watch(() => props.show, (show) => {
-  if (show) {
-    codexAuthMode.value = 'legacy'
-  } else {
-    resetCodexModelManifest()
-  }
 })
+onBeforeUnmount(resetCodexModelManifest)
 
 watch(codexManifestContext, (context, previousContext) => {
   if (context !== previousContext) {
@@ -383,9 +374,17 @@ watch(codexManifestContext, (context, previousContext) => {
 })
 
 // Reset shell tab when client changes
-watch(activeClientTab, () => {
-  activeTab.value = 'unix'
-})
+function resetOS() {
+  const windows = isWindowsClient()
+  const native = ['codex', 'codex-ws', 'grok'].includes(activeClientTab.value)
+  activeTab.value = windows ? (native ? 'windows' : 'powershell') : 'unix'
+}
+resetOS()
+const chosenModel = ref('')
+watch([() => props.models, () => props.initialClient], ([models]) => {
+  const prefix = props.initialClient === 'gemini' ? 'gemini-' : 'gpt-'
+  chosenModel.value = models?.find(id => id.startsWith(prefix)) || models?.[0] || ''
+}, { immediate: true })
 
 // Icon components
 const AppleIcon = {
@@ -411,97 +410,6 @@ const WindowsIcon = {
     ])
   }
 }
-
-// Terminal icon for Claude Code
-const TerminalIcon = {
-  render() {
-    return h('svg', {
-      fill: 'none',
-      stroke: 'currentColor',
-      viewBox: '0 0 24 24',
-      'stroke-width': '1.5',
-      class: 'w-4 h-4'
-    }, [
-      h('path', {
-        'stroke-linecap': 'round',
-        'stroke-linejoin': 'round',
-        d: 'm6.75 7.5 3 2.25-3 2.25m4.5 0h3m-9 8.25h13.5A2.25 2.25 0 0 0 21 17.25V6.75A2.25 2.25 0 0 0 18.75 4.5H5.25A2.25 2.25 0 0 0 3 6.75v10.5A2.25 2.25 0 0 0 5.25 20.25Z'
-      })
-    ])
-  }
-}
-
-// Sparkle icon for Gemini
-const SparkleIcon = {
-  render() {
-    return h('svg', {
-      fill: 'none',
-      stroke: 'currentColor',
-      viewBox: '0 0 24 24',
-      'stroke-width': '1.5',
-      class: 'w-4 h-4'
-    }, [
-      h('path', {
-        'stroke-linecap': 'round',
-        'stroke-linejoin': 'round',
-        d: 'M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z'
-      })
-    ])
-  }
-}
-
-const clientTabs = computed((): TabConfig[] => {
-  if (!props.platform) return []
-  switch (props.platform) {
-    case 'typesafe':
-      return []
-    case 'openai': {
-      const tabs: TabConfig[] = [
-        { id: 'codex', label: t('keys.useKeyModal.cliTabs.codexCli'), icon: TerminalIcon },
-        { id: 'codex-ws', label: t('keys.useKeyModal.cliTabs.codexCliWs'), icon: TerminalIcon },
-      ]
-      if (props.allowMessagesDispatch) {
-        tabs.push({ id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon })
-      }
-      tabs.push({ id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon })
-      return tabs
-    }
-    case 'gemini':
-      return [
-        { id: 'gemini', label: t('keys.useKeyModal.cliTabs.geminiCli'), icon: SparkleIcon },
-        { id: 'codex', label: t('keys.useKeyModal.cliTabs.codexCli'), icon: TerminalIcon },
-        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon }
-      ]
-    case 'antigravity':
-      return [
-        { id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon },
-        { id: 'gemini', label: t('keys.useKeyModal.cliTabs.geminiCli'), icon: SparkleIcon },
-        { id: 'codex', label: t('keys.useKeyModal.cliTabs.codexCli'), icon: TerminalIcon },
-        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon }
-      ]
-    case 'grok':
-      return [
-        { id: 'grok', label: t('keys.useKeyModal.cliTabs.grokCli'), icon: TerminalIcon },
-        { id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon },
-        { id: 'codex', label: t('keys.useKeyModal.cliTabs.codexCli'), icon: TerminalIcon },
-        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon }
-      ]
-    case 'deepseek':
-    case 'minimax':
-    case 'composite':
-      return [
-        { id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon },
-        { id: 'codex', label: t('keys.useKeyModal.cliTabs.codexCli'), icon: TerminalIcon },
-        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon }
-      ]
-    default:
-      return [
-        { id: 'claude', label: t('keys.useKeyModal.cliTabs.claudeCode'), icon: TerminalIcon },
-        { id: 'codex', label: t('keys.useKeyModal.cliTabs.codexCli'), icon: TerminalIcon },
-        { id: 'opencode', label: t('keys.useKeyModal.cliTabs.opencode'), icon: TerminalIcon }
-      ]
-  }
-})
 
 // Shell tabs (3 types for environment variable based configs)
 const shellTabs: TabConfig[] = [
@@ -689,6 +597,7 @@ const codexCatalogModelSlugs = computed(() =>
 )
 
 function selectCodexCatalogModel(preferredModel: string): string {
+  if (chosenModel.value) return chosenModel.value
   if (codexCatalogModelSlugs.value.includes(preferredModel)) return preferredModel
   return codexCatalogModelSlugs.value[0] || preferredModel
 }
@@ -699,33 +608,11 @@ function codexReasoningEffortTomlLine(modelSlug: string): string {
   )
 }
 
-const escapeHtml = (value: string) => value
-  .replace(/&/g, '&amp;')
-  .replace(/</g, '&lt;')
-  .replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;')
-  .replace(/'/g, '&#39;')
-
-const wrapToken = (className: string, value: string) =>
-  `<span class="${className}">${escapeHtml(value)}</span>`
-
-const keyword = (value: string) => wrapToken('text-emerald-300', value)
-const variable = (value: string) => wrapToken('text-sky-200', value)
-const operator = (value: string) => wrapToken('text-slate-400', value)
-const string = (value: string) => wrapToken('text-amber-200', value)
-const comment = (value: string) => wrapToken('text-slate-500', value)
-
-// Syntax highlighting helpers
 // Generate file configs based on platform and active tab
 const currentFiles = computed((): FileConfig[] => {
-  const baseUrl = props.baseUrl || window.location.origin
+  const baseRoot = apiSiteRoot(props.baseUrl || window.location.origin)
   const apiKey = props.apiKey
-  const baseRoot = baseUrl.replace(/\/v1\/?$/, '').replace(/\/+$/, '')
-  const ensureV1 = (value: string) => {
-    const trimmed = value.replace(/\/+$/, '')
-    return trimmed.endsWith('/v1') ? trimmed : `${trimmed}/v1`
-  }
-  const apiBase = ensureV1(baseRoot)
+  const apiBase = baseRoot + '/v1'
   if (props.platform === 'typesafe') {
     return [{
       path: 'systemone.sh',
@@ -733,15 +620,10 @@ const currentFiles = computed((): FileConfig[] => {
       hint: t('admin.accounts.typesafeHint')
     }]
   }
-  const antigravityBase = ensureV1(`${baseRoot}/antigravity`)
-  const antigravityGeminiBase = (() => {
-    const trimmed = `${baseRoot}/antigravity`.replace(/\/+$/, '')
-    return trimmed.endsWith('/v1beta') ? trimmed : `${trimmed}/v1beta`
-  })()
-  const geminiBase = (() => {
-    const trimmed = baseRoot.replace(/\/+$/, '')
-    return trimmed.endsWith('/v1beta') ? trimmed : `${trimmed}/v1beta`
-  })()
+  const antigravityRoot = baseRoot.endsWith('/antigravity') ? baseRoot : baseRoot + '/antigravity'
+  const antigravityBase = antigravityRoot + '/v1'
+  const antigravityGeminiBase = antigravityRoot + '/v1beta'
+  const geminiBase = baseRoot.endsWith('/v1beta') ? baseRoot : baseRoot + '/v1beta'
 
   if (activeClientTab.value === 'opencode') {
     switch (props.platform) {
@@ -766,25 +648,25 @@ const currentFiles = computed((): FileConfig[] => {
   switch (props.platform) {
     case 'openai':
       if (activeClientTab.value === 'claude') {
-        return generateAnthropicFiles(baseUrl, apiKey)
+        return generateAnthropicFiles(baseRoot, apiKey)
       }
       if (activeClientTab.value === 'codex-ws') {
-        return generateOpenAIWsFiles(baseUrl, apiKey)
+        return generateOpenAIWsFiles(apiBase, apiKey)
       }
-      return generateOpenAIFiles(baseUrl, apiKey)
+      return generateOpenAIFiles(apiBase, apiKey)
     case 'gemini':
       if (activeClientTab.value === 'codex') {
         return generateRoutedCodexFiles(apiBase, apiKey, 'gemini')
       }
-      return [generateGeminiCliContent(baseUrl, apiKey)]
+      return [generateGeminiCliContent(baseRoot, apiKey)]
     case 'antigravity':
       if (activeClientTab.value === 'codex') {
         return generateRoutedCodexFiles(apiBase, apiKey, 'antigravity')
       }
       if (activeClientTab.value === 'gemini') {
-        return [generateGeminiCliContent(`${baseUrl}/antigravity`, apiKey)]
+        return [generateGeminiCliContent(antigravityRoot, apiKey)]
       }
-      return generateAnthropicFiles(`${baseUrl}/antigravity`, apiKey)
+      return generateAnthropicFiles(antigravityRoot, apiKey)
     case 'grok':
       if (activeClientTab.value === 'claude') {
         return generateGrokClaudeFiles(baseRoot, apiKey)
@@ -812,7 +694,7 @@ const currentFiles = computed((): FileConfig[] => {
       if (activeClientTab.value === 'codex' && props.platform) {
         return generateRoutedCodexFiles(apiBase, apiKey, props.platform)
       }
-      return generateAnthropicFiles(baseUrl, apiKey)
+      return generateAnthropicFiles(baseRoot, apiKey)
   }
 })
 
@@ -924,11 +806,10 @@ function generateGrokClaudeFiles(baseUrl: string, apiKey: string): FileConfig[] 
 }
 
 function generateGeminiCliContent(baseUrl: string, apiKey: string): FileConfig {
-  const model = 'gemini-2.0-flash'
+  const model = chosenModel.value || 'gemini-2.0-flash'
   const modelComment = t('keys.useKeyModal.gemini.modelComment')
   let path: string
   let content: string
-  let highlighted: string
 
   switch (activeTab.value) {
     case 'unix':
@@ -936,36 +817,25 @@ function generateGeminiCliContent(baseUrl: string, apiKey: string): FileConfig {
       content = `export GOOGLE_GEMINI_BASE_URL="${baseUrl}"
 export GEMINI_API_KEY="${apiKey}"
 export GEMINI_MODEL="${model}"  # ${modelComment}`
-      highlighted = `${keyword('export')} ${variable('GOOGLE_GEMINI_BASE_URL')}${operator('=')}${string(`"${baseUrl}"`)}
-${keyword('export')} ${variable('GEMINI_API_KEY')}${operator('=')}${string(`"${apiKey}"`)}
-${keyword('export')} ${variable('GEMINI_MODEL')}${operator('=')}${string(`"${model}"`)}  ${comment(`# ${modelComment}`)}`
       break
     case 'cmd':
       path = 'Command Prompt'
       content = `set GOOGLE_GEMINI_BASE_URL=${baseUrl}
 set GEMINI_API_KEY=${apiKey}
 set GEMINI_MODEL=${model}`
-      highlighted = `${keyword('set')} ${variable('GOOGLE_GEMINI_BASE_URL')}${operator('=')}${string(baseUrl)}
-${keyword('set')} ${variable('GEMINI_API_KEY')}${operator('=')}${string(apiKey)}
-${keyword('set')} ${variable('GEMINI_MODEL')}${operator('=')}${string(model)}
-${comment(`REM ${modelComment}`)}`
       break
     case 'powershell':
       path = 'PowerShell'
       content = `$env:GOOGLE_GEMINI_BASE_URL="${baseUrl}"
 $env:GEMINI_API_KEY="${apiKey}"
 $env:GEMINI_MODEL="${model}"  # ${modelComment}`
-      highlighted = `${keyword('$env:')}${variable('GOOGLE_GEMINI_BASE_URL')}${operator('=')}${string(`"${baseUrl}"`)}
-${keyword('$env:')}${variable('GEMINI_API_KEY')}${operator('=')}${string(`"${apiKey}"`)}
-${keyword('$env:')}${variable('GEMINI_MODEL')}${operator('=')}${string(`"${model}"`)}  ${comment(`# ${modelComment}`)}`
       break
     default:
       path = 'Terminal'
       content = ''
-      highlighted = ''
   }
 
-  return { path, content, highlighted }
+  return { path, content }
 }
 
 function generateOpenAIFiles(baseUrl: string, apiKey: string): FileConfig[] {
@@ -1012,7 +882,7 @@ function buildOpenAICodexFileConfigs(
 ): FileConfig[] {
   const files: FileConfig[] = [
     {
-      path: `${configDir}/config.toml`,
+      path: joinConfigPath(configDir, 'config.toml', activeTab.value === 'windows'),
       content: configContent,
       hint: t('keys.useKeyModal.openai.configTomlHint')
     }
@@ -1020,7 +890,7 @@ function buildOpenAICodexFileConfigs(
 
   if (codexAuthMode.value === 'legacy') {
     files.push({
-      path: `${configDir}/auth.json`,
+      path: joinConfigPath(configDir, 'auth.json', activeTab.value === 'windows'),
       content: JSON.stringify({ OPENAI_API_KEY: apiKey }, null, 2)
     })
   }
@@ -2053,6 +1923,13 @@ function generateOpenCodeConfig(platform: string, baseUrl: string, apiKey: strin
     provider[platform].npm = '@ai-sdk/openai-compatible'
     provider[platform].name = 'Grok via Sub2API'
     provider[platform].models = grokModels
+  }
+
+  if (props.models?.length) {
+    const defaults = provider[platform].models || {}
+    provider[platform].models = Object.fromEntries(props.models.map(id => [
+      id, Object.prototype.hasOwnProperty.call(defaults, id) ? defaults[id] : { name: id }
+    ]))
   }
 
   const agent =

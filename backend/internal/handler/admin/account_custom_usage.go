@@ -14,14 +14,17 @@ import (
 
 // CustomUsageHandler deliberately shares the existing billing probe repository.
 // Route construction creates exactly one cache per server, not one per request.
-type CustomUsageHandler struct{ usage *service.CustomUsageService }
+type CustomUsageHandler struct {
+	usage *service.CustomUsageService
+	admin service.AdminService
+}
 
 // NewCustomUsageHandler connects the dedicated admin endpoints without new Wire providers.
 func (h *AccountHandler) NewCustomUsageHandler() *CustomUsageHandler {
 	if h == nil {
 		return &CustomUsageHandler{usage: service.NewCustomUsageService(nil)}
 	}
-	return &CustomUsageHandler{usage: h.upstreamBillingProbe.NewCustomUsageService()}
+	return &CustomUsageHandler{usage: h.upstreamBillingProbe.NewCustomUsageService(), admin: h.adminService}
 }
 func customUsageID(c *gin.Context) (int64, bool) {
 	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
@@ -117,7 +120,7 @@ func (h *CustomUsageHandler) Batch(c *gin.Context) {
 			return
 		}
 	}
-	data, err := h.usage.Batch(c.Request.Context(), input.AccountIDs)
+	data, err := h.usage.BalanceDisplayBatch(c.Request.Context(), input.AccountIDs)
 	if err != nil {
 		response.ErrorFrom(c, err)
 		return

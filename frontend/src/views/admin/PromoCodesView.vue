@@ -1,6 +1,7 @@
 <template>
   <AppLayout>
     <TablePageLayout>
+      <template #header><PageHeader :title="t('admin.promo.title')" :count="pagination.total" /></template>
       <template #filters>
         <div class="flex flex-wrap items-center gap-3">
           <!-- Left: Search + Filters -->
@@ -30,10 +31,12 @@
             >
               <Icon name="refresh" size="md" :class="loading ? 'animate-spin' : ''" />
             </button>
-            <button @click="showCreateDialog = true" class="btn btn-primary shrink-0 whitespace-nowrap">
-              <Icon name="plus" size="md" class="mr-1" />
-              {{ t('admin.promo.createCode') }}
-            </button>
+            <HeaderActions>
+              <button @click="showCreateDialog = true" class="btn btn-primary shrink-0 whitespace-nowrap">
+                <Icon name="plus" size="md" class="mr-1" />
+                {{ t('admin.promo.createCode') }}
+              </button>
+            </HeaderActions>
           </div>
         </div>
       </template>
@@ -390,6 +393,8 @@ import type { PromoCode, PromoCodeUsage } from '@/types'
 import type { Column } from '@/components/common/types'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import TablePageLayout from '@/components/layout/TablePageLayout.vue'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import HeaderActions from '@/components/layout/HeaderActions.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import Pagination from '@/components/common/Pagination.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'

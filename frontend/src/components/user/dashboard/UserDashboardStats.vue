@@ -1,35 +1,53 @@
 <template>
   <section class="signal-stats" :aria-label="t('dashboard.title')">
     <DashboardStatGrid v-if="section !== 'platforms'">
-      <DashboardStat v-if="!isSimple" class="overview-metric overview-metric--balance" icon="creditCard" tone="green" :label="`${t('dashboard.balance')} USD`">
-        $<AnimatedNumber :value="balance" :format="formatBalance" />
-        <template #detail><span>{{ t('dashboard.recentTotal') }} · {{ t('dashboard.actual') }} <strong>${{ formatCost(stats.total_actual_cost) }}</strong></span><span>{{ t('dashboard.standard') }} ${{ formatCost(stats.total_cost) }}</span></template>
+      <DashboardStat v-if="!isSimple" class="overview-metric overview-metric--balance" icon="creditCard" tone="blue" :label="t('dashboard.balance')">
+        <template #label>{{ t('dashboard.balance') }} <span class="overview-unit">USD</span></template>
+        <span :class="{ 'overview-long-value': formatBalance(balance).length > 9 }">$<AnimatedNumber :value="balance" :format="formatBalance" /></span>
+        <template #detail>
+          <dl class="overview-costs">
+            <div><dt>{{ t('dashboard.recentTotal') }} / {{ t('dashboard.actual') }}</dt> <dd><strong>${{ formatCost(stats.total_actual_cost) }}</strong></dd></div>
+            <div><dt>{{ t('dashboard.standard') }}</dt> <dd>${{ formatCost(stats.total_cost) }}</dd></div>
+          </dl>
+        </template>
       </DashboardStat>
-      <DashboardStat class="overview-metric overview-metric--cost" icon="dollar" tone="purple" :label="t('dashboard.todayCost')">
-        <span :title="t('dashboard.actual')">$<AnimatedNumber :value="stats.today_actual_cost" :format="formatCost" :duration="480" /></span>
+      <DashboardStat class="overview-metric overview-metric--cost" icon="dollarSimple" tone="orange" :label="t('dashboard.todayCost')">
+        <span :title="t('dashboard.actual')" :class="{ 'overview-long-value': stats.today_actual_cost >= 10000 }">$<AnimatedNumber :value="stats.today_actual_cost" :format="formatCost" :duration="480" /></span>
         <template #detail><span>{{ t('dashboard.standard') }} <strong>${{ formatCost(stats.today_cost) }}</strong></span></template>
       </DashboardStat>
-      <DashboardStat class="overview-metric overview-metric--tokens" icon="cube" :label="t('dashboard.todayTokens')">
+      <DashboardStat class="overview-metric overview-metric--tokens" icon="cube" tone="blue" :label="t('dashboard.todayTokens')">
         <AnimatedNumber :value="stats.today_tokens" :format="formatTokens" />
-        <template #detail><span>{{ t('dashboard.input') }} {{ formatTokens(stats.today_input_tokens) }} / {{ t('dashboard.output') }} {{ formatTokens(stats.today_output_tokens) }}</span><span>{{ t('dashboard.cache') }} {{ formatTokens(stats.today_cache_creation_tokens + stats.today_cache_read_tokens) }}</span></template>
+        <template #detail>
+          <dl class="overview-token-today">
+            <div><dt>{{ t('dashboard.input') }}</dt> <dd>{{ formatTokens(stats.today_input_tokens) }}</dd></div>
+            <div><dt>{{ t('dashboard.output') }}</dt> <dd>{{ formatTokens(stats.today_output_tokens) }}</dd></div>
+            <div><dt>{{ t('dashboard.cache') }}</dt> <dd>{{ formatTokens(stats.today_cache_creation_tokens + stats.today_cache_read_tokens) }}</dd></div>
+          </dl>
+        </template>
       </DashboardStat>
-      <DashboardStat class="overview-metric" icon="chart" tone="blue" :label="t('dashboard.todayRequests')">
+      <DashboardStat class="overview-metric" icon="chart" tone="neutral" :label="t('dashboard.todayRequests')">
         <AnimatedNumber :value="stats.today_requests" :decimals="0" />
         <template #detail><span>{{ t('dashboard.recentTotal') }} <strong>{{ formatNumber(stats.total_requests) }}</strong></span></template>
       </DashboardStat>
-      <DashboardStat class="overview-metric overview-metric--total" icon="database" tone="violet" :label="t('dashboard.recentTokens')">
+      <DashboardStat class="overview-metric overview-metric--total" icon="database" tone="blue" :label="t('dashboard.recentTokens')">
         <AnimatedNumber :value="stats.total_tokens" :format="formatTokens" />
-        <template #detail><span class="overview-token-split">{{ t('dashboard.input') }} {{ formatTokens(stats.total_input_tokens) }} / {{ t('dashboard.output') }} {{ formatTokens(stats.total_output_tokens) }} / {{ t('dashboard.cache') }} {{ formatTokens(stats.total_cache_creation_tokens + stats.total_cache_read_tokens) }}</span></template>
+        <template #detail>
+          <dl class="overview-token-split">
+            <div><dt>{{ t('dashboard.input') }}</dt> <dd>{{ formatTokens(stats.total_input_tokens) }}</dd></div>
+            <div><dt>{{ t('dashboard.output') }}</dt> <dd>{{ formatTokens(stats.total_output_tokens) }}</dd></div>
+            <div><dt>{{ t('dashboard.cache') }}</dt> <dd>{{ formatTokens(stats.total_cache_creation_tokens + stats.total_cache_read_tokens) }}</dd></div>
+          </dl>
+        </template>
       </DashboardStat>
-      <DashboardStat class="overview-metric" icon="key" tone="green" :label="t('dashboard.apiKeys')">
+      <DashboardStat class="overview-metric" icon="key" tone="neutral" :label="t('dashboard.apiKeys')">
         <AnimatedNumber :value="stats.total_api_keys" :decimals="0" />
         <template #badge><span class="stat-badge-success">{{ stats.active_api_keys }} {{ t('common.active') }}</span></template>
       </DashboardStat>
-      <DashboardStat class="overview-reading" icon="bolt" tone="blue" :label="t('dashboard.performance')">
+      <DashboardStat class="overview-reading" icon="bolt" tone="green" :label="t('dashboard.performance')">
         {{ formatTokens(stats.rpm) }} <small>RPM</small>
         <template #detail><span><strong>{{ formatTokens(stats.tpm) }}</strong> TPM</span></template>
       </DashboardStat>
-      <DashboardStat class="overview-reading" icon="clock" tone="purple" :label="t('dashboard.avgResponse')">
+      <DashboardStat class="overview-reading" icon="clock" tone="green" :label="t('dashboard.avgResponse')">
         {{ formatDuration(stats.average_duration_ms) }}
       </DashboardStat>
     </DashboardStatGrid>
@@ -232,6 +250,34 @@ const formatDuration = (ms: number) => ms >= 1000 ? `${(ms / 1000).toFixed(2)}s`
 </script>
 
 <style scoped>
+.overview-unit { color: var(--ui-text-muted); font-size: 11px; font-weight: 400; }
+.overview-reading :deep(.overview-stat-value),
+.overview-metric :deep(.overview-stat-value) { letter-spacing: -.025em; }
+.overview-metric--balance {
+  --metric-surface: color-mix(in oklab, var(--ui-primary) 5%, var(--ui-bg));
+  --metric-value: var(--ui-primary);
+}
+.overview-metric--balance :deep(.overview-stat-icon) {
+  --metric-color: var(--ui-primary);
+}
+.overview-long-value { font-size: clamp(13px, 9.5cqi, 1em); }
+.overview-costs { display: grid; gap: 3px; width: 100%; }
+.overview-costs > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 6px; }
+.overview-costs dd { margin-left: auto; font-weight: 500; }
+.overview-token-today,
+.overview-token-split { display: flex; gap: 3px 4px; flex-wrap: wrap; width: 100%; max-width: 256px; }
+.overview-token-today > div,
+.overview-token-split > div { flex: 1 0 auto; max-width: 100%; }
+.overview-token-today dd,
+.overview-token-split dd { color: var(--ui-text-highlighted); font-weight: 500; }
+@container (max-width: 168px) {
+  .overview-costs dd { margin-left: 0; }
+  .overview-token-today,
+  .overview-token-split { display: grid; gap: 2px; }
+  .overview-token-today > div,
+  .overview-token-split > div { display: flex; justify-content: space-between; gap: 4px; }
+}
+
 .signal-label { font-size: 12px; color: var(--signal-muted); }
 .signal-spend { color: var(--signal-amber); }
 .signal-stats { min-width: 0; }
@@ -251,8 +297,8 @@ const formatDuration = (ms: number) => ms >= 1000 ? `${(ms / 1000).toFixed(2)}s`
 .signal-platform-ledger dd, .signal-quota-label > span:last-child { text-align: right; overflow-wrap: anywhere; min-width: 0; }
 .signal-quota { margin-top: 12px; border-top: 1px solid var(--signal-line, #dce2df); padding-top: 10px; }
 .signal-quota-window { margin-top: 8px; }
-.signal-quota-track { height: 4px; margin-top: 4px; overflow: hidden; background: var(--signal-line, #dce2df); }
-.signal-quota-fill { height: 100%; }
+.signal-quota-track { height: 4px; border-radius: 999px; margin-top: 4px; overflow: hidden; background: var(--signal-line, #dce2df); }
+.signal-quota-fill { height: 100%; border-radius: inherit; }
 .signal-quota-fill.bg-green-500 { background: var(--signal-accent, #087f68); }
 .signal-quota-fill.bg-amber-500 { background: var(--signal-amber, #99640c); }
 .signal-quota-fill.bg-red-500 { background: var(--signal-danger, #dc4545); }

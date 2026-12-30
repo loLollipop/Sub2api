@@ -15,12 +15,13 @@ function read(rel: string) {
 }
 
 describe('channel-monitor-v2 design system structure', () => {
-  it('user ChannelStatus V2 shell uses page-header, card, btn, tabs utilities', () => {
+  it('user ChannelStatus V2 uses the channel header, shared cards, buttons and tabs', () => {
     // Route wrapper may switch V1/V2; design chrome lives on the V2 implementation.
     const src = read('views/user/ChannelStatusV2View.vue')
-    expect(src).toContain('page-header')
-    expect(src).toContain('page-title')
-    expect(src).toContain('class="card')
+    expect(src).toContain('<header class="signal-command-header"')
+    expect(src).toContain('<h1 class="signal-command-title"')
+    expect(src).toContain("t('channelMonitorV2.title')")
+    expect(src).toContain('class="card signal-channel-command')
     expect(src).toContain('btn btn-secondary')
     expect(src).toContain('class="tab')
     expect(src).toContain('tab-active')
@@ -30,9 +31,9 @@ describe('channel-monitor-v2 design system structure', () => {
     expect(src).toContain('clearFilters')
     expect(src).toContain('healthModeOptions')
     expect(src).toContain("'cache'")
-    // Ops elevation: rounded-3xl + ring surfaces
-    expect(src).toContain('rounded-3xl')
-    expect(src).toContain('ring-1 ring-gray-900/5')
+    // The visualizations and ledger share the channel page's surface styles.
+    expect(src).toContain('class="signal-monitor-surface"')
+    expect(src).toContain('class="card signal-channel-ledger')
     // Overview-first KPI strip before primary viz
     expect(src.indexOf('summaryAria')).toBeLessThan(src.indexOf('MonitorTrendChart'))
     // No page-level fixed min-width that forces viewport horizontal scroll
@@ -97,8 +98,13 @@ describe('channel-monitor-v2 design system structure', () => {
 
   it('admin ChannelMonitorView V2 tab chrome uses project tabs', () => {
     const src = read('views/admin/ChannelMonitorView.vue')
-    expect(src).toContain('page-header')
-    expect(src).toContain('page-title')
+    expect(src).toContain('<PageHeader')
+    expect(src).toContain("t('admin.channelMonitor.title')")
+    const header = read('components/layout/PageHeader.vue')
+    expect(header).toContain('workspace-page-header')
+    expect(header).toContain('workspace-page-title')
+    expect(header).toContain('<h1>{{ title }}</h1>')
+    expect(src).toContain('role="tablist"')
     expect(src).toContain('class="tabs')
     expect(src).toContain('tab-active')
     expect(src).toContain('MonitorSettingsPanel')

@@ -49,9 +49,11 @@
               <Icon name="edit" size="md" class="mr-2" />
               {{ t('admin.redeem.batchUpdate') }}
             </button>
-            <button data-test="generate-open" @click="showGenerateDialog = true" class="btn btn-primary">
-              {{ t('admin.redeem.generateCodes') }}
-            </button>
+            <HeaderActions>
+              <button data-test="generate-open" @click="showGenerateDialog = true" class="btn btn-primary">
+                {{ t('admin.redeem.generateCodes') }}
+              </button>
+            </HeaderActions>
           </div>
         </div>
       </template>
@@ -580,6 +582,7 @@ import type { Column } from '@/components/common/types'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import TablePageLayout from '@/components/layout/TablePageLayout.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
+import HeaderActions from '@/components/layout/HeaderActions.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import Pagination from '@/components/common/Pagination.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'

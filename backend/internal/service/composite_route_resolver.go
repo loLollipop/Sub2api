@@ -292,16 +292,6 @@ func (r *CompositeRouteResolver) routesForGroup(ctx context.Context, groupID int
 	return routes, nil
 }
 
-func (r *CompositeRouteResolver) storeRoutes(groupID int64, routes []CompositeModelRoute) {
-	if r == nil {
-		return
-	}
-	r.mu.RLock()
-	generation := r.generations[groupID]
-	r.mu.RUnlock()
-	r.storeRoutesIfGeneration(groupID, generation, routes)
-}
-
 func (r *CompositeRouteResolver) storeRoutesIfGeneration(groupID int64, generation uint64, routes []CompositeModelRoute) {
 	if r == nil || groupID <= 0 {
 		return

@@ -35,6 +35,22 @@ func (s *adminServiceImpl) ListAccounts(ctx context.Context, page, pageSize int,
 	return accounts, result.Total, nil
 }
 
+func (s *adminServiceImpl) ListAccountUpstreamHosts(ctx context.Context, platform, accountType, status, search string, groupID int64, privacyMode string) ([]AccountUpstreamHostSummary, error) {
+	if s == nil || s.accountRepo == nil {
+		return []AccountUpstreamHostSummary{}, nil
+	}
+	if groupID > 0 {
+		if err := s.ValidateAccountGroupBindings(ctx, []int64{groupID}); err != nil {
+			return nil, err
+		}
+	}
+	listCtx := WithoutAccountListUpstreamHost(ctx)
+	if repo, ok := s.accountRepo.(AccountUpstreamHostsRepository); ok {
+		return repo.ListUpstreamHostsWithFilters(listCtx, platform, accountType, status, search, groupID, privacyMode)
+	}
+	return nil, infraerrors.ServiceUnavailable("ACCOUNT_UPSTREAM_HOSTS_UNAVAILABLE", "account upstream hosts unavailable")
+}
+
 func (s *adminServiceImpl) ListAccountsForSchedulerScoreFilter(ctx context.Context, platform, accountType, status, search string, groupID int64, privacyMode string) ([]Account, error) {
 	if s == nil || s.accountRepo == nil {
 		return nil, nil

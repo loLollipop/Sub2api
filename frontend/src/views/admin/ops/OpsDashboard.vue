@@ -1,9 +1,21 @@
 <template>
-  <component :is="isFullscreen ? 'div' : AppLayout" :class="isFullscreen ? 'flex min-h-screen flex-col justify-center bg-gray-50 dark:bg-dark-950' : ''">
-    <div :class="[isFullscreen ? 'p-4 md:p-6' : '', 'space-y-6 pb-12']">
+  <component :is="isFullscreen ? 'main' : AppLayout" :class="{ 'ops-fullscreen': isFullscreen }">
+    <div class="ops-workspace">
+      <header v-if="isFullscreen" class="ops-fullscreen-bar">
+        <h1 class="ops-fullscreen-title">
+          <Icon name="chartBarCompact" size="sm" aria-hidden="true" />
+          {{ t('admin.ops.title') }}
+        </h1>
+        <button type="button" class="btn btn-secondary btn-sm" @click="exitFullscreen">
+          <Icon name="x" size="sm" aria-hidden="true" />
+          {{ t('common.back') }}
+        </button>
+      </header>
+      <PageHeader v-else :title="t('admin.ops.title')" />
       <div
         v-if="errorMessage"
-        class="rounded-2xl bg-red-50 p-4 text-sm text-red-600 dark:bg-red-900/20 dark:text-red-400"
+        class="admin-tools-notice ops-error-notice"
+        role="alert"
       >
         {{ errorMessage }}
       </div>
@@ -40,11 +52,11 @@
       />
 
       <!-- Row: Concurrency + Throughput -->
-      <div v-if="opsEnabled && !(loading && !hasLoadedOnce)" class="grid grid-cols-1 gap-6 lg:grid-cols-4">
-        <div class="lg:col-span-1 min-h-[360px]">
+      <div v-if="opsEnabled && !(loading && !hasLoadedOnce)" class="ops-chart-grid ops-chart-grid--main">
+        <div class="ops-chart-slot ops-chart-slot--concurrency">
           <OpsConcurrencyCard :platform-filter="platform" :group-id-filter="groupId" :refresh-token="dashboardRefreshToken" />
         </div>
-        <div class="lg:col-span-1 h-[360px]">
+        <div class="ops-chart-slot">
           <OpsSwitchRateTrendChart
             :points="switchTrend?.points ?? []"
             :loading="loadingSwitchTrend"
@@ -52,7 +64,7 @@
             :fullscreen="isFullscreen"
           />
         </div>
-        <div class="lg:col-span-2 h-[360px]">
+        <div class="ops-chart-slot ops-chart-slot--throughput">
           <OpsThroughputTrendChart
             :points="throughputTrend?.points ?? []"
             :by-platform="throughputTrend?.by_platform ?? []"
@@ -68,7 +80,7 @@
       </div>
 
       <!-- Row: Visual Analysis (baseline 3-up grid) -->
-      <div v-if="opsEnabled && !(loading && !hasLoadedOnce)" class="grid grid-cols-1 gap-6 md:grid-cols-3">
+      <div v-if="opsEnabled && !(loading && !hasLoadedOnce)" class="ops-chart-grid ops-chart-grid--analysis">
         <OpsLatencyChart :latency-data="latencyHistogram" :loading="loadingLatency" />
         <OpsErrorDistributionChart
           :data="errorDistribution"
@@ -85,7 +97,7 @@
       </div>
 
       <!-- Row: OpenAI Token Stats -->
-      <div v-if="opsEnabled && showOpenAITokenStats && !(loading && !hasLoadedOnce)" class="grid grid-cols-1 gap-6">
+      <div v-if="opsEnabled && showOpenAITokenStats && !(loading && !hasLoadedOnce)" class="min-w-0">
         <OpsOpenAITokenStatsCard
           :platform-filter="platform"
           :group-id-filter="groupId"
@@ -146,6 +158,9 @@ import { useDebounceFn, useIntervalFn } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import AppLayout from '@/components/layout/AppLayout.vue'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import Icon from '@/components/icons/Icon.vue'
+import '../admin-tools.css'
 import BaseDialog from '@/components/common/BaseDialog.vue'
 import {
   opsAPI,

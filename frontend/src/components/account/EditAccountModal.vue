@@ -3,11 +3,12 @@
     :show="show"
     :title="t('admin.accounts.editAccount')"
     width="wide"
-    @close="handleClose"
+    @close="!submitting && !rateReview && handleClose()"
   >
     <form
       v-if="account"
       id="edit-account-form"
+      :inert="submitting || !!rateReview"
       @submit.prevent="handleSubmit"
       class="space-y-5"
     >
@@ -1593,6 +1594,13 @@
           </div>
         </div>
       </div>
+      <AccountGroupRateEditor
+        v-if="rateGroups.length"
+        v-model="groupRateDrafts"
+        :groups="rateGroups"
+        :cost="rateCost"
+        :disabled="submitting || !!rateReview"
+      />
       <div class="border-t border-gray-200 pt-4 dark:border-dark-600">
         <label class="input-label">{{ t('admin.accounts.expiresAt') }}</label>
         <input v-model="expiresAtInput" type="datetime-local" class="input" />
@@ -2863,13 +2871,13 @@
 
     <template #footer>
       <div v-if="account" class="flex justify-end gap-3">
-        <button @click="handleClose" type="button" class="btn btn-secondary">
+        <button @click="handleClose" :disabled="submitting || !!rateReview" type="button" class="btn btn-secondary">
           {{ t('common.cancel') }}
         </button>
         <button
           type="submit"
           form="edit-account-form"
-          :disabled="submitting"
+          :disabled="submitting || !!rateReview"
           class="btn btn-primary"
           data-tour="account-form-submit"
         >
@@ -2899,6 +2907,47 @@
     </template>
   </BaseDialog>
 
+  <BaseDialog
+    v-if="rateReview"
+    :show="true"
+    :z-index="70"
+    :title="t(rateReview.state === 'confirm' ? 'admin.accounts.groupRates.confirm' : 'admin.accounts.groupRates.partial')"
+    @close="dismissRateReview"
+  >
+    <div class="space-y-4 text-sm text-gray-700 dark:text-gray-200" data-testid="group-rate-review">
+      <p v-if="rateReview.state !== 'confirm'" role="alert" class="text-amber-700 dark:text-amber-300">
+        {{ t(rateReview.state === 'conflict' ? 'admin.accounts.groupRates.conflict' : 'admin.accounts.groupRates.retryHint') }}
+      </p>
+      <p>{{ t('admin.accounts.groupRates.scope') }}</p>
+      <p class="font-medium">
+        {{ account?.name }} · {{ t('admin.accounts.groupRates.cost') }}
+        <span v-if="rateReview.plan.previousCost !== rateReview.plan.cost">{{ rateReview.plan.previousCost }}× → </span>
+        {{ rateReview.plan.cost }}×
+      </p>
+      <ul class="max-h-72 divide-y divide-gray-200 overflow-auto dark:divide-dark-600">
+        <li v-for="change in rateReview.plan.changes" :key="change.id" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
+          <div class="min-w-0">
+            <div class="break-words font-medium">{{ change.name }} #{{ change.id }}</div>
+            <p v-if="change.count" class="text-xs" :class="change.count > 1 ? 'text-amber-700 dark:text-amber-300' : 'text-gray-500'">
+              {{ change.count > 1 ? t('admin.accounts.groupRates.shared', { count: change.count }) : t('admin.accounts.groupRates.single') }}
+            </p>
+          </div>
+          <span class="whitespace-nowrap font-mono tabular-nums">{{ change.previous }}× → <strong>{{ change.next }}×</strong></span>
+        </li>
+      </ul>
+    </div>
+    <template #footer>
+      <div class="flex flex-wrap justify-end gap-2">
+        <button type="button" class="btn btn-secondary" :disabled="submitting" data-testid="group-rate-cancel" @click="dismissRateReview">
+          {{ t(rateReview.state === 'confirm' ? 'common.cancel' : 'admin.accounts.groupRates.finish') }}
+        </button>
+        <button v-if="rateReview.state !== 'conflict'" type="button" class="btn btn-primary" :disabled="submitting" data-testid="group-rate-confirm" @click="confirmGroupRates">
+          {{ t(rateReview.state === 'confirm' ? 'admin.accounts.groupRates.save' : 'admin.accounts.groupRates.retry') }}
+        </button>
+      </div>
+    </template>
+  </BaseDialog>
+
   <!-- Mixed Channel Warning Dialog -->
   <ConfirmDialog
     :show="showMixedChannelWarning"
@@ -2915,7 +2964,9 @@
 <script setup lang="ts">
 import ProviderProtocolRulesEditor from './ProviderProtocolRulesEditor.vue'
 import { isMultiProtocolApiKeyPlatform, providerNativeProtocols, providerRoutesByModel, providerProtocolRules, serializeProviderProtocolRules, type ProviderProtocolRuleRow } from './credentialsBuilder'
-import { ref, reactive, computed, watch, nextTick } from 'vue'
+import { ref, reactive, computed, watch, nextTick, shallowRef } from 'vue'
+import AccountGroupRateEditor from './AccountGroupRateEditor.vue'
+import { changedGroupRates, selectedRateGroups, type GroupRateChange, type GroupRateDrafts } from './accountGroupRates'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
 
@@ -3011,12 +3062,15 @@ interface Props {
   account: Account | null
   proxies: Proxy[]
   groups: AdminGroup[]
+  allowGroupRates?: boolean
 }
 
 const props = defineProps<Props>()
 const emit = defineEmits<{
   close: []
   updated: [account: Account]
+  groupRatesUpdated: [changes: GroupRateChange[]]
+  reloadGroups: []
 }>()
 
 const { t } = useI18n()
@@ -3752,6 +3806,68 @@ const form = reactive({
   status: 'active' as 'active' | 'inactive' | 'error',
   group_ids: [] as number[],
   expires_at: null as number | null
+})
+
+type RatePlan = { accountID: number, previousCost: number, cost: number, changes: GroupRateChange[] }
+type RateReview =
+  | { state: 'confirm', plan: RatePlan, payload: Record<string, unknown> }
+  | { state: 'retry' | 'conflict', plan: RatePlan, saved: Account }
+
+const groupRateDrafts = ref<GroupRateDrafts>({})
+const rateReview = shallowRef<RateReview | null>(null)
+const rateGroups = computed(() => props.allowGroupRates
+  ? selectedRateGroups(selectableGroups.value, form.group_ids)
+  : [])
+// The list pauses refreshes while editing. Read only the latest stored cost
+// from the admin service. Replacing the whole account would reset form drafts.
+const observedSyncCost = ref<number | null>(null)
+watch([() => props.show, () => props.account, upstreamBillingRateSyncEnabled, () => props.allowGroupRates],
+  ([show, account, sync, allowed], _, onCleanup) => {
+    observedSyncCost.value = null
+    if (!show || !allowed || !sync || account?.type !== 'apikey' ||
+        !account.extra?.upstream_billing_probe_enabled || !account.extra.upstream_billing_rate_sync_enabled) return
+    let active = true
+    let pending = false
+    const refreshCost = async () => {
+      if (pending || submitting.value || rateReview.value || !rateGroups.value.length || document.hidden) return
+      pending = true
+      try {
+        const latest = await adminAPI.accounts.getById(account.id)
+        if (!active || submitting.value || rateReview.value || latest.id !== account.id ||
+            !latest.extra?.upstream_billing_probe_enabled || !latest.extra.upstream_billing_rate_sync_enabled) return
+        const cost = latest.rate_multiplier
+        if (typeof cost === 'number' && Number.isFinite(cost) && cost >= 0) {
+          observedSyncCost.value = cost
+          form.rate_multiplier = cost
+        }
+      } catch {
+        // Retain the displayed cost. The save endpoint checks it again under lock.
+      } finally {
+        pending = false
+      }
+    }
+    const timer = window.setInterval(refreshCost, 60_000)
+    document.addEventListener('visibilitychange', refreshCost)
+    onCleanup(() => {
+      active = false
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', refreshCost)
+    })
+  }, { immediate: true })
+
+const rateCost = computed(() => upstreamBillingRateSyncEnabled.value
+  ? observedSyncCost.value ?? props.account?.rate_multiplier ?? 1
+  : form.rate_multiplier)
+
+watch(() => [...form.group_ids], ids => {
+  const keep = new Set(ids)
+  for (const id of Object.keys(groupRateDrafts.value).map(Number)) {
+    if (!keep.has(id)) delete groupRateDrafts.value[id]
+  }
+}, { flush: 'sync' })
+watch([() => props.show, () => props.account?.id], () => {
+  groupRateDrafts.value = {}
+  rateReview.value = null
 })
 
 const handleUpstreamBillingRateSyncChange = (enabled: boolean) => {
@@ -4826,11 +4942,109 @@ const persistGrokMediaEligibility = async (accountID: number, updatedAccount: Ac
   return updatedAccount
 }
 
-const submitUpdateAccount = async (accountID: number, updatePayload: Record<string, unknown>) => {
+// Fetch only edited groups, before writing the account. The server checks
+// the old prices, cost and membership again under transaction locks.
+async function prepareGroupReview(accountID: number, payload: Record<string, unknown>) {
+  if (!Object.keys(groupRateDrafts.value).length) return submitUpdateAccount(accountID, payload)
+  if (rateGroups.value.some(group => {
+    const applied = groupRateDrafts.value[group.id]?.suggestedCost
+    return applied != null && applied !== rateCost.value
+  })) {
+    appStore.showError(t('admin.accounts.groupRates.costChanged'))
+    return
+  }
+  const changes = changedGroupRates(rateGroups.value, groupRateDrafts.value)
+  if (!changes || !Number.isFinite(rateCost.value) || rateCost.value < 0) {
+    appStore.showError(t('admin.accounts.groupRates.invalid'))
+    return
+  }
+  if (changes.length === 0) return submitUpdateAccount(accountID, payload)
+  if (changes.length > 100) {
+    appStore.showError(t('admin.accounts.groupRates.tooMany'))
+    return
+  }
+  submitting.value = true
+  const cost = rateCost.value
+  const previousCost = observedSyncCost.value ?? props.account?.rate_multiplier ?? 1
+  try {
+    for (const change of changes) {
+      const current = await adminAPI.groups.getById(change.id)
+      if (!props.show || props.account?.id !== accountID) return
+      if (current.id !== change.id || current.status !== 'active' || current.rate_multiplier !== change.previous) {
+        delete groupRateDrafts.value[change.id]
+        emit('reloadGroups')
+        appStore.showError(t('admin.accounts.groupRates.stale'))
+        return
+      }
+      change.name = current.name
+      // Include this account when a group was just added to the selection.
+      if (current.account_count != null) {
+        change.count = current.account_count + (props.account.group_ids?.includes(change.id) ? 0 : 1)
+      }
+    }
+    rateReview.value = { state: 'confirm', plan: { accountID, previousCost, cost, changes }, payload }
+  } catch {
+    appStore.showError(t('admin.accounts.groupRates.failedCheck'))
+  } finally {
+    submitting.value = false
+  }
+}
+
+function dismissRateReview() {
+  if (submitting.value || !rateReview.value) return
+  const review = rateReview.value
+  rateReview.value = null
+  if (review.state !== 'confirm') {
+    emit('reloadGroups')
+    emit('updated', review.saved)
+    handleClose()
+  }
+}
+
+async function confirmGroupRates() {
+  const review = rateReview.value
+  if (!review || submitting.value || review.plan.accountID !== props.account?.id) return
+  if (review.state === 'confirm') {
+    rateReview.value = null
+    await submitUpdateAccount(review.plan.accountID, review.payload, review.plan)
+  } else if (review.state === 'retry') {
+    submitting.value = true
+    try {
+      await saveGroupRates(review.plan, review.saved)
+    } finally {
+      submitting.value = false
+    }
+  }
+}
+
+// The account has already been saved. A retry must never submit credentials,
+// billing switches, or membership changes a second time.
+async function saveGroupRates(plan: RatePlan, saved: Account) {
+  try {
+    await adminAPI.groups.updateAccountGroupRates(plan.accountID, plan.cost, plan.changes.map(change => ({
+      group_id: change.id, expected_rate: change.previous, rate_multiplier: change.next
+    })))
+  } catch (error) {
+    const conflict = (error as { status?: number } | null)?.status === 409
+    rateReview.value = { state: conflict ? 'conflict' : 'retry', plan, saved }
+    return
+  }
+  rateReview.value = null
+  emit('groupRatesUpdated', plan.changes)
+  emit('updated', saved)
+  appStore.showSuccess(t('admin.accounts.groupRates.saved'))
+  handleClose()
+}
+
+const submitUpdateAccount = async (accountID: number, updatePayload: Record<string, unknown>, plan?: RatePlan) => {
   submitting.value = true
   try {
     let updatedAccount = await adminAPI.accounts.update(accountID, withAntigravityConfirmFlag(updatePayload))
     updatedAccount = await persistGrokMediaEligibility(accountID, updatedAccount)
+    if (plan) {
+      await saveGroupRates(plan, updatedAccount)
+      return
+    }
     appStore.showSuccess(t('admin.accounts.accountUpdated'))
     emit('updated', updatedAccount)
     handleClose()
@@ -4840,7 +5054,7 @@ const submitUpdateAccount = async (accountID: number, updatePayload: Record<stri
         message: error.message,
         onConfirm: async () => {
           antigravityMixedChannelConfirmed.value = true
-          await submitUpdateAccount(accountID, updatePayload)
+          await submitUpdateAccount(accountID, updatePayload, plan)
         }
       })
       return
@@ -4852,7 +5066,7 @@ const submitUpdateAccount = async (accountID: number, updatePayload: Record<stri
 }
 
 const handleSubmit = async () => {
-  if (!props.account) return
+  if (!props.account || submitting.value || rateReview.value) return
   const accountID = props.account.id
 
   if (form.status !== 'active' && form.status !== 'inactive' && form.status !== 'error') {
@@ -5626,13 +5840,13 @@ const handleSubmit = async () => {
     }
 
     const canContinue = await ensureAntigravityMixedChannelConfirmed(async () => {
-      await submitUpdateAccount(accountID, updatePayload)
+      await prepareGroupReview(accountID, updatePayload)
     })
     if (!canContinue) {
       return
     }
 
-    await submitUpdateAccount(accountID, updatePayload)
+    await prepareGroupReview(accountID, updatePayload)
   } catch (error: any) {
     appStore.showError(error.message || t('admin.accounts.failedToUpdate'))
   }

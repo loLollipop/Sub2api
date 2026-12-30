@@ -1,10 +1,7 @@
 <template>
   <AppLayout>
-    <div class="space-y-6">
-      <header class="page-header">
-        <h1 class="page-title text-xl font-semibold text-gray-900 dark:text-white">{{ t('admin.affiliates.title') }}</h1>
-        <p class="page-description mt-2 text-sm text-gray-500 dark:text-dark-400">{{ t('admin.affiliates.description') }}</p>
-      </header>
+    <div class="affiliate-records">
+      <PageHeader :title="t('admin.affiliates.title')" :description="t('admin.affiliates.description')" />
 
       <ConsoleTabs
         id="admin-affiliates"
@@ -33,6 +30,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import ConsoleTabs from '@/components/common/ConsoleTabs.vue'
 import AppLayout from '@/components/layout/AppLayout.vue'
+import PageHeader from '@/components/layout/PageHeader.vue'
 import AdminAffiliateRecordsTable from './AdminAffiliateRecordsTable.vue'
 
 type AffiliateTab = 'invites' | 'rebates' | 'transfers'
@@ -61,6 +59,38 @@ function selectTab(tab: string) {
 </script>
 
 <style scoped>
+.affiliate-records {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.affiliate-records :deep(.console-tabs) {
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--ui-border);
+  border-radius: 11px;
+  background: var(--ui-bg-muted);
+}
+.affiliate-records :deep(.console-tabs button) {
+  flex: none;
+  color: var(--ui-text-toned);
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 32px;
+  padding: 5px 14px;
+  border-radius: 8px;
+  border: none;
+}
+.affiliate-records :deep(.console-tabs button[aria-selected=true]) {
+  background: var(--ui-bg);
+  color: var(--ui-text-highlighted);
+  box-shadow: 0 0 0 1px var(--ui-border), 0 1px 3px rgb(0 0 0 / 6%);
+}
 .affiliates-panel :deep(.table-page-layout) {
   height: auto;
   min-height: 26rem;
@@ -68,7 +98,7 @@ function selectTab(tab: string) {
 
 @media (min-width: 1024px) {
   .affiliates-panel :deep(.table-page-layout) {
-    height: calc(100dvh - 19rem);
+    height: calc(100dvh - var(--shell-height) - 154px);
   }
 }
 </style>

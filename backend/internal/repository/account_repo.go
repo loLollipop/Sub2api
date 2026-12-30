@@ -1345,6 +1345,10 @@ func (r *accountRepository) accountListFilteredQuery(platform, accountType, stat
 
 func (r *accountRepository) ListWithFilters(ctx context.Context, params pagination.PaginationParams, platform, accountType, status, search string, groupID int64, privacyMode string) ([]service.Account, *pagination.PaginationResult, error) {
 	q := r.applyAccountOwnerScope(ctx, r.accountListFilteredQuery(platform, accountType, status, search, groupID, privacyMode))
+	q, err := applyAccountUpstreamListFilters(ctx, q)
+	if err != nil {
+		return nil, nil, err
+	}
 	// Clone before Count so interceptor-appended predicates (SoftDeleteMixin's
 	// deleted_at IS NULL) don't accumulate on the shared builder and pollute the
 	// subsequent list query. Same pattern used in group_repo/promo_code_repo/user_repo
@@ -2738,6 +2742,16 @@ func (r *accountRepository) ClearRateLimitIfObserved(ctx context.Context, id int
 }
 
 func (r *accountRepository) SetModelRateLimit(ctx context.Context, id int64, scope string, resetAt time.Time, reason ...string) error {
+	return r.setModelRateLimit(ctx, id, scope, resetAt, false, reason...)
+}
+
+// SetModelRateLimitIfLater keeps the reset and reason of a longer window
+// even when another process has already updated the same JSONB scope.
+func (r *accountRepository) SetModelRateLimitIfLater(ctx context.Context, id int64, scope string, resetAt time.Time, reason ...string) error {
+	return r.setModelRateLimit(ctx, id, scope, resetAt, true, reason...)
+}
+
+func (r *accountRepository) setModelRateLimit(ctx context.Context, id int64, scope string, resetAt time.Time, extendOnly bool, reason ...string) error {
 	if scope == "" {
 		return nil
 	}
@@ -2757,9 +2771,7 @@ func (r *accountRepository) SetModelRateLimit(ctx context.Context, id int64, sco
 	}
 
 	client := clientFromContext(ctx, r.client)
-	result, err := client.ExecContext(
-		ctx,
-		`UPDATE accounts SET 
+	query := `UPDATE accounts SET
 			extra = jsonb_set(
 				jsonb_set(COALESCE(extra, '{}'::jsonb), '{model_rate_limits}'::text[], COALESCE(extra->'model_rate_limits', '{}'::jsonb), true),
 				ARRAY['model_rate_limits', $1]::text[],
@@ -2767,11 +2779,16 @@ func (r *accountRepository) SetModelRateLimit(ctx context.Context, id int64, sco
 				true
 			),
 			updated_at = NOW()
-		WHERE id = $3 AND deleted_at IS NULL`,
-		scope,
-		raw,
-		id,
-	)
+		WHERE id = $3 AND deleted_at IS NULL`
+	if extendOnly {
+		// Test the stored value under the UPDATE row lock. Invalid legacy
+		// timestamps behave as absent, just as they do in the scheduler.
+		query += `
+		AND CASE WHEN pg_input_is_valid(extra->'model_rate_limits'->$1->>'rate_limit_reset_at', 'timestamptz')
+			THEN (extra->'model_rate_limits'->$1->>'rate_limit_reset_at')::timestamptz < ($2::jsonb->>'rate_limit_reset_at')::timestamptz
+			ELSE TRUE END`
+	}
+	result, err := client.ExecContext(ctx, query, scope, raw, id)
 	if err != nil {
 		return err
 	}
@@ -2781,6 +2798,10 @@ func (r *accountRepository) SetModelRateLimit(ctx context.Context, id int64, sco
 		return err
 	}
 	if affected == 0 {
+		if extendOnly {
+			r.syncSchedulerAccountSnapshot(ctx, id)
+			return nil
+		}
 		return service.ErrAccountNotFound
 	}
 	if err := enqueueSchedulerOutbox(ctx, r.sql, service.SchedulerOutboxEventAccountChanged, &id, nil, nil); err != nil {

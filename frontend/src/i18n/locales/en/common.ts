@@ -170,6 +170,11 @@ export default {
 
   // Navigation
   nav: {
+    managementSection: 'Management',
+    operationsSection: 'Operations',
+    commerceSection: 'Commerce & billing',
+    securitySection: 'Security & integrations',
+    modulesSection: 'Modules',
     dashboard: 'Dashboard',
     announcements: 'Announcements',
     apiKeys: 'API Keys',

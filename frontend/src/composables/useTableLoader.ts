@@ -77,7 +77,12 @@ export function useTableLoader<T, P extends Record<string, any>>(options: TableL
     return load()
   }
 
-  const debouncedReload = useDebounceFn(reload, debounceMs)
+  // An outstanding debounce can fire after the table unmounts, before
+  // there is an active request for the abort controller to cancel.
+  let disposed = false
+  const debouncedReload = useDebounceFn(() => {
+    if (!disposed) return reload()
+  }, debounceMs)
 
   const handlePageChange = (page: number) => {
     // 确保页码在有效范围内
@@ -94,6 +99,7 @@ export function useTableLoader<T, P extends Record<string, any>>(options: TableL
   }
 
   onUnmounted(() => {
+    disposed = true
     abortController?.abort()
   })
 

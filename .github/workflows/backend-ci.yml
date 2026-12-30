@@ -46,6 +46,13 @@ jobs:
           /bin/bash deploy/tests/install-checksum-test.sh
       - name: Regional access notice checks
         run: python3 -m unittest discover -s deploy/tests -p test_region_policy.py
+      - name: Isolated Nginx origin large-request regression
+        run: |
+          if ! command -v nginx >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends nginx
+          fi
+          /bin/bash deploy/tests/nginx-sub2api-origin-test.sh
       - name: Unit tests
         working-directory: backend
         run: make test-unit

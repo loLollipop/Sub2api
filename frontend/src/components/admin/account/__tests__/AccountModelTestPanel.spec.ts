@@ -60,6 +60,19 @@ describe('AccountModelTestPanel race regressions', () => {
     vi.restoreAllMocks()
   })
 
+  it('批量模式默认跳过生图别名，输入筛选词不会变成手动测试', async () => {
+    getAvailableModels.mockResolvedValue([model, { id: 'paint', image_generation: true }])
+    const wrapper = mountPanel()
+    await flushPromises()
+    expect(wrapper.get('input[type="search"]').attributes('aria-label')).toBe('admin.accounts.batchTest.filterModels')
+    expect(wrapper.find('[data-test="row-test-11-paint"]').exists()).toBe(false)
+    await wrapper.get('input.model-test-search').setValue('custom-model')
+    expect(wrapper.find('[data-test="test-custom-model"]').exists()).toBe(false)
+    await wrapper.get('input.model-test-search').setValue('')
+    await wrapper.get('.model-test-option input').setValue(true)
+    expect(wrapper.find('[data-test="row-test-11-paint"]').exists()).toBe(true)
+  })
+
   it('单账号工具栏不重复账号名和并发说明，未开始时不显示零统计', async () => {
     const wrapper = mount(AccountModelTestPanel, { props: { show: true, accounts: [firstAccount], variant: 'single' } })
     await flushPromises()
@@ -67,7 +80,7 @@ describe('AccountModelTestPanel race regressions', () => {
     expect(wrapper.get('.model-test-toolbar').text()).not.toContain(firstAccount.name)
     expect(wrapper.text()).not.toContain('unboundedConcurrency')
     expect(wrapper.find('.model-test-progress').exists()).toBe(false)
-    expect(wrapper.get('input[type="search"]').attributes('aria-label')).toBe('admin.accounts.batchTest.filterModels')
+    expect(wrapper.get('input[type="search"]').attributes('aria-label')).toBe('admin.accounts.batchTest.filterOrEnter')
   })
 
   it('失败筛选按钮暴露选中状态，按钮保持在同一操作组', async () => {

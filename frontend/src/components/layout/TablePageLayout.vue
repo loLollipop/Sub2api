@@ -1,6 +1,9 @@
 <template>
   <div class="table-page-layout" :class="{ 'mobile-mode': isMobile }">
-    <div v-if="$slots.header" class="layout-section-fixed layout-heading"><slot name="header" /></div>
+    <div v-if="$slots.header" class="layout-section-fixed layout-heading">
+      <slot name="header" />
+      <div ref="headingActions" class="layout-heading-actions"></div>
+    </div>
     <!-- 固定区域：操作按钮 -->
     <div v-if="$slots.actions" class="layout-section-fixed layout-actions">
       <slot name="actions" />
@@ -26,7 +29,13 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { computed, inject, provide, ref, shallowRef, onMounted, onUnmounted } from 'vue'
+import { headerActionsKey, panelTargetsKey } from './headerActionsTarget'
+
+// Each table owns its action target, including tables embedded in other views.
+const headingActions = shallowRef<HTMLElement | null>(null)
+const panel = inject(panelTargetsKey, null)
+provide(headerActionsKey, computed(() => panel?.actions.value ?? headingActions.value))
 
 const isMobile = ref(false)
 
@@ -47,8 +56,31 @@ onUnmounted(() => {
 <style scoped>
 /* 桌面端：Flexbox 布局 */
 .table-page-layout {
-  @apply flex flex-col gap-6;
-  height: calc(100vh - 64px - 4rem); /* 减去 header + lg:p-8 的上下padding */
+  @apply flex min-w-0 flex-col gap-3;
+  height: calc(100dvh - var(--shell-height, 64px) - 2 * var(--workspace-pad-y, 24px));
+}
+
+.layout-heading,
+.layout-heading-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.layout-heading > :deep(.workspace-page-header) {
+  flex: 1 1 auto;
+}
+
+.layout-heading:not(:has(.layout-heading-actions > *, .workspace-page-header:not(.page-title-lifted), .workspace-page-header > *, > :not(.workspace-page-header, .layout-heading-actions))),
+.layout-actions:has(> .page-title-lifted:only-child):not(:has(.workspace-page-actions > *, .workspace-page-description)),
+.layout-heading-actions:empty {
+  display: none;
+}
+
+.table-page-layout.mobile-mode {
+  height: auto;
 }
 
 .layout-section-fixed {
@@ -56,7 +88,7 @@ onUnmounted(() => {
 }
 
 .layout-section-scrollable {
-  @apply flex-1 min-h-0 flex flex-col;
+  @apply flex-1 min-h-0 min-w-0 flex flex-col;
 }
 
 /* 表格滚动容器 - 增强版表体滚动方案 */
@@ -85,11 +117,11 @@ onUnmounted(() => {
 }
 
 .table-scroll-container :deep(th) {
-  @apply px-5 py-4 text-left text-sm font-medium text-gray-600 dark:text-dark-300 border-b border-gray-200 dark:border-dark-700;
+  @apply py-2 text-left text-sm font-medium text-gray-600 dark:text-dark-300 border-b border-gray-200 dark:border-dark-700;
 }
 
 .table-scroll-container :deep(td) {
-  @apply px-5 py-4 text-sm text-gray-700 dark:text-gray-300 border-b border-gray-100 dark:border-dark-800;
+  @apply py-3 text-sm text-gray-700 dark:text-gray-300 border-b border-gray-100 dark:border-dark-800;
 }
 
 /* 移动端：恢复正常滚动 */

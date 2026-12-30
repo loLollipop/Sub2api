@@ -89,7 +89,6 @@ describe('ProfileView', () => {
       global: {
         stubs: {
           AppLayout: { template: '<div><slot /></div>' },
-          StatCard: { template: '<div class="stat-card" />' },
           ProfileInfoCard: { props: ['stats', 'statsState'], template: '<div data-testid="profile-info-card" />' },
           ProfileIdentityBindingsSection: { props: ['linuxdoEnabled', 'dingtalkEnabled', 'wechatEnabled', 'wechatOpenEnabled', 'wechatMpEnabled', 'oidcEnabled', 'oidcProviderName'], template: '<div data-testid="profile-bindings" />' },
           ProfileBalanceNotifyCard: { props: { embedded: Boolean }, template: '<div data-testid="profile-balance-notify-card" />' },

@@ -1,12 +1,36 @@
 <template>
   <div class="account-table-filters">
     <div class="account-filter-toolbar">
-      <div class="account-filter-search-row">
+      <div class="account-filter-search-row" :class="{ 'is-expanded': filtersExpanded }">
         <SearchInput
           :model-value="searchQuery"
           :placeholder="t('admin.accounts.searchAccounts')"
           class="account-filter-search"
           @update:model-value="$emit('update:searchQuery', $event)"
+        />
+        <Select
+          class="account-filter-inline"
+          :model-value="filters.platform"
+          :options="pOpts"
+          :aria-label="t('admin.accounts.columns.platform')"
+          @update:model-value="updatePlatform"
+          @change="$emit('change')"
+        />
+        <Select
+          class="account-filter-inline"
+          :model-value="filters.status"
+          :options="sOpts"
+          :aria-label="t('admin.accounts.columns.status')"
+          @update:model-value="updateStatus"
+          @change="$emit('change')"
+        />
+        <Select
+          class="account-filter-inline account-filter-group"
+          :model-value="filters.group"
+          :options="gOpts"
+          :aria-label="t('admin.accounts.columns.groups')"
+          @update:model-value="updateGroup"
+          @change="$emit('change')"
         />
         <button
           ref="filterToggle"
@@ -35,13 +59,6 @@
       :aria-label="t('common.filter')"
     >
       <Select
-        :model-value="filters.platform"
-        :options="pOpts"
-        :aria-label="t('admin.accounts.columns.platform')"
-        @update:model-value="updatePlatform"
-        @change="$emit('change')"
-      />
-      <Select
         :model-value="filters.type"
         :options="tOpts"
         :aria-label="t('admin.accounts.columns.type')"
@@ -49,24 +66,10 @@
         @change="$emit('change')"
       />
       <Select
-        :model-value="filters.status"
-        :options="sOpts"
-        :aria-label="t('admin.accounts.columns.status')"
-        @update:model-value="updateStatus"
-        @change="$emit('change')"
-      />
-      <Select
         :model-value="filters.privacy_mode"
         :options="privacyOpts"
         :aria-label="t('admin.accounts.setPrivacy')"
         @update:model-value="updatePrivacyMode"
-        @change="$emit('change')"
-      />
-      <Select
-        :model-value="filters.group"
-        :options="gOpts"
-        :aria-label="t('admin.accounts.columns.groups')"
-        @update:model-value="updateGroup"
         @change="$emit('change')"
       />
     </div>
@@ -211,39 +214,62 @@ const resetFilters = () => {
 
 <style scoped>
 .account-table-filters {
+  --account-control-size: 36px;
   min-width: 0;
+}
+
+.account-filter-toolbar,
+.account-filter-search-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
 }
 
 .account-filter-toolbar {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .account-filter-search-row {
-  display: flex;
-  min-width: 240px;
-  flex: 1 1 360px;
-  align-items: center;
-  gap: 8px;
+  flex: 1 1 640px;
+  max-width: 904px;
 }
 
 .account-filter-search {
   min-width: 0;
-  width: 100%;
+  flex: 1 1 260px;
+}
+
+.account-filter-inline {
+  min-width: 0;
+  flex: 1 1 148px;
+}
+
+.account-filter-group {
+  flex-basis: 196px;
+}
+
+.account-table-filters :deep(.input),
+.account-table-filters :deep(.select-trigger) {
+  height: var(--account-control-size);
+  padding-block: 0;
+}
+
+.account-table-filters :deep(.select-trigger) {
+  padding-inline: 9px;
+  gap: 4px;
 }
 
 .account-filter-toggle {
   display: inline-flex;
-  min-height: 40px;
+  min-height: var(--account-control-size);
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   gap: 6px;
   padding: 0 10px;
-  border: 1px solid var(--signal-control-line);
-  border-radius: 6px;
+  border: 1px solid var(--signal-line);
+  border-radius: 8px;
   background: var(--signal-surface);
   color: var(--signal-muted);
   font-size: 12px;
@@ -279,11 +305,9 @@ const resetFilters = () => {
 
 .account-filter-panel {
   display: grid;
-  grid-template-columns: repeat(5, minmax(120px, 1fr));
-  gap: 8px;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--signal-line);
+  grid-template-columns: minmax(0, 164px) minmax(0, 196px);
+  gap: 6px;
+  margin-top: 6px;
 }
 
 .account-filter-panel > * {
@@ -361,28 +385,46 @@ const resetFilters = () => {
   text-decoration: underline;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 767px) {
+  .account-table-filters {
+    --account-control-size: 44px;
+  }
+
   .account-filter-toolbar {
-    align-items: stretch;
-    flex-wrap: wrap;
-  }
-
-  .account-filter-search-row {
-    flex-basis: 100%;
-  }
-
-  .account-filter-panel {
+    display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-}
 
-@media (max-width: 767px) {
   .account-filter-search-row {
-    min-width: 0;
+    display: contents;
+  }
+
+  .account-filter-search {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+
+  /* Keep all five filter fields together below the mobile toolbar. */
+  .account-filter-toolbar :deep(.account-table-actions) {
+    grid-row: 2;
+    grid-column: 1 / -1;
   }
 
   .account-filter-toggle {
-    min-height: 44px;
+    grid-area: 1 / 3;
+    gap: 4px;
+    padding-inline: 5px;
+  }
+
+  .account-filter-inline {
+    grid-row: 3;
+  }
+
+  .account-filter-search-row:not(.is-expanded) .account-filter-inline {
+    display: none;
+  }
+
+  .account-table-filters :deep(.select-trigger) {
+    padding-inline: 6px;
   }
 
   .account-filter-panel {

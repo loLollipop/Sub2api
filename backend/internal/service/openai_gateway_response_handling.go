@@ -335,6 +335,7 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 	suppressCurrentEvent := false
 	var bareErrorPayload []byte
 	bareErrorAccountSideEffectsPending := false
+	deferQuotaFailover := false
 	pendingSSEEventType := ""
 	eventInProgress := false
 	eventStartsClientOutput := false
@@ -481,6 +482,9 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 		if stageFirstOutput && eventInProgress {
 			// EOF dispatches the final SSE event even without a trailing blank line.
 			completeGuardedEvent(true)
+		}
+		if deferQuotaFailover && sawBareError && !sawResponseFailed && !clientDisconnected && !observedBillingUnits() && !openAIStreamClientOutputStarted(c, clientOutputStarted) {
+			return resultWithUsage(), s.newOpenAIStreamFailoverErrorWithModel(c, account, false, upstreamRequestID, bareErrorPayload, failedMessage, mappedModel, resp.Header)
 		}
 		if codexFailureTerminal && sawBareError && !sawResponseFailed {
 			if hit, _, _ := detectOpenAICyberPolicy(bareErrorPayload); !hit {
@@ -717,7 +721,7 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 						return
 					}
 				}
-				if outputStarted && !cyberHit {
+				if !cyberHit && (outputStarted || (observedBillingUnits() && openAIStreamFailureStatus(dataBytes, failedMessage) == http.StatusTooManyRequests)) {
 					if codexFailureTerminal && eventType == "error" {
 						// OpenAI commonly follows a bare error with response.failed.
 						// Defer account health updates so the pair is applied once.
@@ -736,7 +740,11 @@ func (s *OpenAIGatewayService) handleStreamingResponseWithReasoning(ctx context.
 							shouldFailover = openAIStreamFailedEventShouldFailover(dataBytes, failedMessage)
 						}
 					}
-					if shouldFailover && !observedBillingUnits() {
+					// A quota error can precede response.failed with billable usage.
+					// Delay retry until the terminal frame or EOF proves replay is safe.
+					deferQuotaFailover = shouldFailover && eventType == "error" && codexFailureTerminal &&
+						IsUpstreamFinancialError(0, dataBytes) && openAIStreamFailureStatus(dataBytes, failedMessage) == http.StatusTooManyRequests
+					if shouldFailover && !deferQuotaFailover && !observedBillingUnits() {
 						sawFailedEvent = true
 						streamEarlyErr = s.newOpenAIStreamFailoverErrorWithModel(c, account, false, upstreamRequestID, dataBytes, failedMessage, mappedModel, resp.Header)
 						return
@@ -2070,9 +2078,6 @@ func (s *OpenAIGatewayService) handleSSEToJSON(resp *http.Response, c *gin.Conte
 
 	usage := s.parseSSEUsageFromBody(bodyText)
 	if ok {
-		if parsedUsage, parsed := extractOpenAIUsageFromJSONBytes(finalResponse); parsed {
-			*usage = parsedUsage
-		}
 		// When the terminal event has an empty output array, reconstruct
 		// output from accumulated delta events so the client gets full content.
 		// gjson Array() returns empty slice for null, missing, or empty arrays.

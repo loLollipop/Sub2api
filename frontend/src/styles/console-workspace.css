@@ -93,7 +93,7 @@
 }
 
 .console-signal .signal-keys .table-scroll-container :is(th, td) {
-  padding: 16px;
+  padding-block: 16px;
   border-color: var(--signal-line);
 }
 

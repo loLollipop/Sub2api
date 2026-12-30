@@ -1,10 +1,14 @@
 <template>
   <AppLayout>
-    <TablePageLayout>
+    <TablePageLayout class="signal-batch-image">
+      <template #header>
+        <PageHeader :title="t('batchImageGuide.title')" />
+      </template>
+
       <template #filters>
-        <div class="flex flex-col gap-3">
-          <div class="flex flex-col gap-3 2xl:flex-row 2xl:items-center 2xl:justify-between">
-            <div class="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[260px_160px_144px_152px] 2xl:w-auto">
+        <div class="batch-image-toolbar">
+          <div class="batch-image-filter-row">
+            <div class="batch-image-filter-grid">
               <div class="min-w-0">
                 <SearchInput
                   v-model="filters.taskName"
@@ -17,11 +21,11 @@
               <Select v-model="filters.status" :options="statusFilterOptions" class="w-full" @change="applyFilters" />
               <Select v-model="filters.downloaded" :options="downloadFilterOptions" class="w-full" @change="applyFilters" />
             </div>
-            <div class="flex flex-wrap items-center justify-start gap-2 sm:justify-end 2xl:flex-shrink-0">
+            <div class="batch-image-filter-actions flex flex-wrap items-center gap-2">
               <button type="button" class="btn btn-secondary" :disabled="loadingJobs" @click="resetFilters">
                 {{ t('common.reset') }}
               </button>
-              <button type="button" class="btn btn-secondary" :disabled="loadingKeys || loadingJobs" :title="t('common.refresh')" @click="refreshPage">
+              <button type="button" class="btn btn-secondary btn-icon" :disabled="loadingKeys || loadingJobs" :title="t('common.refresh')" :aria-label="t('common.refresh')" @click="refreshPage">
                 <Icon name="refresh" size="md" :class="loadingKeys || loadingJobs ? 'animate-spin' : ''" />
               </button>
               <button type="button" class="btn btn-secondary" @click="showGuideModal = true">
@@ -37,7 +41,7 @@
 
           <div
             v-if="selectedJobIds.size"
-            class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2 shadow-sm dark:border-dark-700 dark:bg-dark-800"
+            class="batch-image-selection flex flex-wrap items-center justify-between gap-2"
           >
             <i18n-t
               keypath="batchImage.list.selectedJobs"
@@ -223,10 +227,10 @@
 	          </template>
 
           <template #empty>
-            <div class="flex min-h-[260px] flex-col items-center justify-center py-6 md:min-h-[300px]">
-              <Icon name="sparkles" size="xl" class="mb-4 h-12 w-12 text-gray-400 dark:text-dark-500" />
-              <p class="text-lg font-medium text-gray-900 dark:text-gray-100">{{ t('batchImage.list.empty') }}</p>
-              <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            <div class="batch-image-empty flex flex-col items-center justify-center text-center">
+              <Icon name="sparkles" size="xl" class="batch-image-empty-icon" />
+              <p class="text-sm font-semibold">{{ t('batchImage.list.empty') }}</p>
+              <p class="batch-image-empty-hint mt-1 text-sm">
                 {{ t('batchImage.list.emptyHint') }}
               </p>
             </div>
@@ -782,6 +786,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppLayout from '@/components/layout/AppLayout.vue'
+import './user-workspace.css'
+import PageHeader from '@/components/layout/PageHeader.vue'
 import TablePageLayout from '@/components/layout/TablePageLayout.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import BaseDialog from '@/components/common/BaseDialog.vue'
@@ -2742,8 +2748,9 @@ onBeforeUnmount(() => {
   outline: none;
 }
 
-.batch-row-action:focus {
-  outline: none;
+.batch-row-action:focus-visible {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: 1px;
 }
 
 .batch-row-action :deep(svg) {

@@ -221,6 +221,20 @@ export async function update(id: number, updates: UpdateGroupRequest): Promise<A
   return data
 }
 
+// Account editing only changes the selected group defaults. The separate
+// /:id/rate-multipliers endpoint replaces personal overrides.
+export async function updateAccountGroupRates(
+  accountId: number,
+  expectedCost: number,
+  changes: { group_id: number, expected_rate: number, rate_multiplier: number }[]
+): Promise<void> {
+  await apiClient.put('/admin/groups/default-rates', {
+    account_id: accountId,
+    expected_account_rate: expectedCost,
+    changes
+  })
+}
+
 /**
  * Delete group
  * @param id - Group ID
@@ -471,6 +485,7 @@ export const groupsAPI = {
   create,
   duplicate,
   update,
+  updateAccountGroupRates,
   delete: deleteGroup,
   toggleStatus,
   getGroupApiKeys,

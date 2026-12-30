@@ -10,6 +10,7 @@ import {
   fetchCcSwitchModels,
   parseCcSwitchModelsList,
   pickCcSwitchModel,
+  resolveCcSwitchEndpoint,
   resolveCcSwitchImportConfig
 } from '@/utils/ccswitchImport'
 import type { GroupPlatform } from '@/types'
@@ -29,7 +30,22 @@ describe('CC Switch model discovery URLs', () => {
     expect(await fetchCcSwitchModels(base, 'synthetic-key', controller.signal)).toEqual(['model-a'])
     expect(fetchMock).toHaveBeenCalledWith(expected, {
       headers: { Authorization: 'Bearer synthetic-key' }, signal: controller.signal,
+      cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
     })
+  })
+})
+
+describe('CC Switch protocol endpoints', () => {
+  it.each([
+    ['codex', 'openai_responses', '/v1'],
+    ['opencode', 'anthropic', '/v1'],
+    ['pi', 'anthropic', ''],
+    ['pi', 'gemini_native', '/v1beta'],
+    ['gemini', 'gemini_native', ''],
+  ] as const)('uses the correct base for %s with %s', (app, format, suffix) => {
+    const base = 'https://api.example.test/proxy/antigravity/v1beta/?region=eu#ignored'
+    expect(resolveCcSwitchEndpoint('antigravity', app, base, format))
+      .toBe('https://api.example.test/proxy/antigravity' + suffix + '?region=eu')
   })
 })
 

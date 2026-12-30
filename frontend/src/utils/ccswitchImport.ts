@@ -5,6 +5,7 @@ export const GROK_CC_SWITCH_MODEL = 'grok-4.6'
 export const CLAUDE_CC_SWITCH_MODEL = 'claude-sonnet-4-6'
 export const GEMINI_CC_SWITCH_MODEL = 'gemini-2.5-pro'
 
+export type CcSwitchApiFormat = 'openai_chat' | 'openai_responses' | 'anthropic' | 'gemini_native'
 export type CcSwitchClientType = 'claude' | 'gemini'
 
 // Mirrors farion1231/cc-switch APP_IDS / AppType.
@@ -62,23 +63,6 @@ export const CC_SWITCH_APP_LABEL_KEYS: Record<CcSwitchApp, string> = {
 // CC Switch v4.0.26 accepts provider deeplinks for every app.
 export const CC_SWITCH_PROVIDER_DEEPLINK_APPS: readonly CcSwitchApp[] = CC_SWITCH_APPS
 
-export const CC_SWITCH_MODEL_SUGGESTIONS: Record<CcSwitchApp, string[]> = {
-  claude: ['claude-sonnet-4-6', 'claude-sonnet-5', 'claude-opus-4-6', 'claude-haiku-4-5-20251001'],
-  'claude-desktop': ['claude-sonnet-4-6', 'claude-sonnet-5', 'claude-opus-4-6', 'claude-haiku-4-5-20251001'],
-  gemini: ['gemini-2.5-pro', 'gemini-3-pro-preview'],
-  codex: ['gpt-5.6-sol', 'gpt-5.6', 'gpt-5.5', 'gpt-5.4', 'gpt-5.4-mini'],
-  grokbuild: ['grok-4.6', 'grok-4.5', 'grok-build-0.1'],
-  opencode: ['gpt-5.6-sol', 'claude-sonnet-4-6', 'grok-4.6'],
-  openclaw: ['gpt-5.6-sol', 'claude-sonnet-4-6', 'grok-4.6'],
-  hermes: ['gpt-5.6-sol', 'claude-sonnet-4-6'],
-  pi: ['gpt-5.6-sol', 'claude-sonnet-4-6', 'grok-4.6'],
-  mcode: ['gpt-5.6-sol', 'claude-sonnet-4-6', 'grok-4.6'],
-  kimi: ['gpt-5.6-sol', 'claude-sonnet-4-6', 'grok-4.6'],
-  dsh: ['gpt-5.6-sol', 'deepseek-v4.1', 'claude-sonnet-4-6'],
-  agy: ['gemini-2.5-pro', 'gemini-3-pro-preview'],
-  omp: ['gpt-5.6-sol', 'claude-sonnet-4-6', 'grok-4.6']
-}
-
 export interface CcSwitchImportConfig {
   app: CcSwitchApp
   endpoint: string
@@ -89,6 +73,7 @@ export interface CcSwitchImportDeeplinkInput {
   baseUrl: string
   platform?: GroupPlatform | null
   clientType?: CcSwitchClientType
+  apiFormat?: CcSwitchApiFormat
   providerName: string
   apiKey: string
   usageScript: string
@@ -191,6 +176,10 @@ export async function fetchCcSwitchModels(
 ): Promise<string[]> {
   const response = await fetch(withV1Endpoint(baseUrl, '/models'), {
     headers: { Authorization: `Bearer ${apiKey}` },
+    redirect: 'error',
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+    cache: 'no-store',
     signal
   })
   if (!response.ok) {
@@ -202,15 +191,19 @@ export async function fetchCcSwitchModels(
 export function resolveCcSwitchEndpoint(
   platform: GroupPlatform | undefined | null,
   app: CcSwitchApp,
-  baseUrl: string
+  baseUrl: string,
+  apiFormat?: CcSwitchApiFormat
 ): string {
-  if ((platform || 'anthropic') === 'antigravity') {
-    return `${baseUrl}/antigravity`
+  const url = new URL(baseUrl)
+  let path = url.pathname.replace(/\/+$/, '').replace(/\/v1(?:beta)?$/i, '')
+  if (platform === 'antigravity' && !path.endsWith('/antigravity')) path += '/antigravity'
+  if (app === 'grokbuild' || apiFormat === 'openai_chat' || apiFormat === 'openai_responses' ||
+      (app === 'opencode' && apiFormat === 'anthropic')) {
+    path += '/v1'
+  } else if (apiFormat === 'gemini_native' && app !== 'gemini' && app !== 'agy') {
+    path += '/v1beta'
   }
-  if (app === 'grokbuild') {
-    return withV1Endpoint(baseUrl)
-  }
-  return baseUrl
+  return url.origin + path + url.search
 }
 
 export function resolveCcSwitchImportConfig(
@@ -239,7 +232,7 @@ export function buildCcSwitchImportDeeplink(input: CcSwitchImportDeeplinkInput):
   if (ccSwitchModelRequired(app) && !model) {
     throw new Error(`${app} providers require a model`)
   }
-  const endpoint = resolveCcSwitchEndpoint(input.platform, app, input.baseUrl)
+  const endpoint = resolveCcSwitchEndpoint(input.platform, app, input.baseUrl, input.apiFormat)
   const entries: [string, string][] = [
     ['resource', 'provider'],
     ['app', app],
@@ -248,11 +241,13 @@ export function buildCcSwitchImportDeeplink(input: CcSwitchImportDeeplinkInput):
     ['endpoint', endpoint],
     ['apiKey', input.apiKey],
     ['configFormat', 'json'],
+    ['enabled', 'false'],
     ['usageEnabled', 'true'],
     ['usageScript', btoa(input.usageScript)],
     ['usageAutoInterval', '30']
   ]
 
+  if (input.apiFormat) entries.push(['apiFormat', input.apiFormat])
   if (model) {
     entries.splice(2, 0, ['model', model])
   }

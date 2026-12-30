@@ -335,7 +335,7 @@ func FilterUpstreamMonitor(rows []UpstreamMonitorAccount, f MonitorFilter) []Ups
 		if f.AccountID > 0 && a.AccountID != f.AccountID || f.Platform != "" && a.Platform != f.Platform {
 			continue
 		}
-		if f.Status != "" && f.Status != a.BalanceStatus && !(f.Status == "low" && a.LowBalance) {
+		if f.Status != "" && f.Status != a.BalanceStatus && (f.Status != "low" || !a.LowBalance) {
 			continue
 		}
 		if f.HasBalance && (a.BalanceStatus != "ok" || a.amount() == nil) {

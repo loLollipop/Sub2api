@@ -190,7 +190,8 @@ func formatCanonicalUpstreamHost(hostname, port, scheme string) string {
 	} else {
 		ascii, err := idna.Lookup.ToASCII(host)
 		if err != nil || ascii == "" || len(ascii) > 253 || strings.ContainsFunc(ascii, func(r rune) bool {
-			return !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-' || r == '.')
+			valid := r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-' || r == '.'
+			return !valid
 		}) {
 			return ""
 		}

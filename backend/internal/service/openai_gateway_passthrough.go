@@ -1396,7 +1396,6 @@ func openAIStreamEventIsPreamble(eventType string) bool {
 	}
 }
 
-
 func openAIStreamAddedFrameStartsClientOutput(frame openAISSEDataFrame) bool {
 	if !frame.validJSON {
 		return true

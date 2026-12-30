@@ -113,7 +113,6 @@ func countGrokNativeSearchCallsInSSEFrameDedup(frame openAISSEDataFrame, seen ma
 	return added
 }
 
-
 func collectGrokNativeSearchCallKeysFromFrame(frame openAISSEDataFrame) []string {
 	if !openAISSEFrameMayContainGrokSearch(frame) {
 		return nil
@@ -158,7 +157,6 @@ func collectGrokNativeSearchCallKeysFromFrame(frame openAISSEDataFrame) []string
 	}
 	return keys
 }
-
 
 func countGrokNativeSearchCallsInSSEFrameWithKeys(frame openAISSEDataFrame) (int, []string) {
 	if !openAISSEFrameMayContainGrokSearch(frame) {

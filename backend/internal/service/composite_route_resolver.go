@@ -292,7 +292,6 @@ func (r *CompositeRouteResolver) routesForGroup(ctx context.Context, groupID int
 	return routes, nil
 }
 
-
 func (r *CompositeRouteResolver) storeRoutesIfGeneration(groupID int64, generation uint64, routes []CompositeModelRoute) {
 	if r == nil || groupID <= 0 {
 		return

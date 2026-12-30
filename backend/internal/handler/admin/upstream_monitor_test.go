@@ -45,7 +45,12 @@ func TestUpstreamMonitorScopedProjectionAndValidation(t *testing.T) {
 	require.Equal(t, 1., read("/accounts?search=relay.example")["total"])
 	rows := read("/accounts?page_size=1&page=2")
 	require.Equal(t, 2., rows["total"])
-	require.Equal(t, 3., rows["items"].([]any)[0].(map[string]any)["account_id"])
+	items, ok := rows["items"].([]any)
+	require.True(t, ok)
+	require.Len(t, items, 1)
+	item, ok := items[0].(map[string]any)
+	require.True(t, ok)
+	require.Equal(t, 3., item["account_id"])
 	require.Equal(t, 0., read("/accounts?has_balance=true")["total"])
 	for _, path := range []string{"/accounts?page_size=0", "/accounts?page=-1", "/accounts?account_id=-2", "/overview?dedup_mode=invalid"} {
 		w := httptest.NewRecorder()

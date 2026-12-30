@@ -23,8 +23,9 @@ func (r *syncedRecoveryRepo) SetTempUnschedulable(ctx context.Context, id int64,
 	return r.rateLimitAccountRepoStub.SetTempUnschedulable(ctx, id, until, reason)
 }
 
-func recoveryTestKey() *Account {
-	a := syncedProfitTestAccount(time.Now())
+func recoveryTestKey(t *testing.T) *Account {
+	t.Helper()
+	a := syncedProfitTestAccount(t, time.Now())
 	a.Platform, a.Type, a.Status, a.Schedulable = PlatformOpenAI, AccountTypeAPIKey, StatusActive, true
 	a.Credentials = map[string]any{"pool_mode": true, "pool_mode_retry_status_codes": []any{float64(400), float64(402), float64(403), float64(429), float64(503)}}
 	return a
@@ -42,7 +43,7 @@ func TestSyncedKeyBalanceRecovery(t *testing.T) {
 		{429, `{"error":{"type":"insufficient_credits"}}`},
 	} {
 		t.Run(fmt.Sprint(tc.status), func(t *testing.T) {
-			a := recoveryTestKey()
+			a := recoveryTestKey(t)
 			repo := &syncedRecoveryRepo{}
 			svc := NewRateLimitService(repo, nil, &config.Config{}, nil, nil)
 			ctx := context.Background()
@@ -76,7 +77,7 @@ func TestSyncedKeyBalanceRecovery(t *testing.T) {
 }
 
 func TestSyncedKeyBalanceScope(t *testing.T) {
-	a := recoveryTestKey()
+	a := recoveryTestKey(t)
 	for _, tc := range []struct {
 		status int
 		body   string
@@ -103,7 +104,7 @@ func TestSyncedKeyBalanceScope(t *testing.T) {
 		"other platform": func(a *Account) { a.Platform = PlatformDeepseek },
 	} {
 		t.Run(name, func(t *testing.T) {
-			key := recoveryTestKey()
+			key := recoveryTestKey(t)
 			change(key)
 			require.False(t, syncedKeyBalanceExhausted(key, 402, body))
 			require.False(t, shouldRecordSyncedPoolFailure(key, &UpstreamFailoverError{StatusCode: 503, RetryableOnSameAccount: true}))
@@ -115,14 +116,14 @@ func TestSyncedKeyBalanceScope(t *testing.T) {
 	repo := &syncedRecoveryRepo{}
 	repo.tempErr = errors.New("unavailable")
 	svc := NewRateLimitService(repo, nil, &config.Config{}, nil, nil)
-	require.True(t, svc.HandleUpstreamError(context.Background(), recoveryTestKey(), 402, nil, body))
+	require.True(t, svc.HandleUpstreamError(context.Background(), recoveryTestKey(t), 402, nil, body))
 	require.Equal(t, 1, repo.tempCalls)
 	require.Zero(t, repo.setErrorCalls)
 }
 
 func TestSyncedPoolFailureAfterRetries(t *testing.T) {
 	ctx := context.Background()
-	a := recoveryTestKey()
+	a := recoveryTestKey(t)
 	svc := NewRateLimitService(&syncedRecoveryRepo{}, nil, &config.Config{}, nil, nil)
 	gateway := &OpenAIGatewayService{rateLimitService: svc}
 	state := gateway.getOpenAIAccountModelTransientState()
@@ -160,7 +161,7 @@ func TestSyncedPoolFailureAfterRetries(t *testing.T) {
 }
 
 func TestSyncedPoolFailureExclusions(t *testing.T) {
-	a := recoveryTestKey()
+	a := recoveryTestKey(t)
 	for _, err := range []error{
 		context.Canceled, context.DeadlineExceeded, errors.New("client error"),
 		&UpstreamFailoverError{StatusCode: 503, RetryableOnSameAccount: true, RequestScopedTransient: true},

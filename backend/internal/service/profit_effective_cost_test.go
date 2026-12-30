@@ -9,11 +9,21 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func syncedProfitTestAccount(now time.Time) *Account {
+func syncedProfitProbe(t *testing.T, a *Account) (map[string]any, map[string]any) {
+	t.Helper()
+	probe, ok := a.Extra[UpstreamBillingProbeExtraKey].(map[string]any)
+	require.True(t, ok)
+	data, ok := probe["data"].(map[string]any)
+	require.True(t, ok)
+	return probe, data
+}
+
+func syncedProfitTestAccount(t *testing.T, now time.Time) *Account {
+	t.Helper()
 	a := profitControlTestAccountWithRate(upstreamCostTestAccount(10, UpstreamBillingProbeStatusOK, .15, now.Add(-time.Minute), 30*time.Minute), .15)
 	a.Extra[UpstreamBillingProbeEnabledExtraKey] = true
 	a.Extra[UpstreamBillingRateSyncEnabledExtraKey] = true
-	data := a.Extra[UpstreamBillingProbeExtraKey].(map[string]any)["data"].(map[string]any)
+	_, data := syncedProfitProbe(t, a)
 	data["peak_rate_enabled"] = true
 	data["peak_start"], data["peak_end"], data["timezone"] = "12:00", "12:30", "UTC"
 	data["peak_rate_multiplier"] = 1.2
@@ -27,7 +37,7 @@ func TestProfitControlEffectiveCostAndPreview(t *testing.T) {
 	for _, platform := range []string{PlatformOpenAI, PlatformGrok, PlatformAnthropic, PlatformGemini, PlatformAntigravity} {
 		t.Run(platform, func(t *testing.T) {
 			g.Platform = platform
-			a := syncedProfitTestAccount(now)
+			a := syncedProfitTestAccount(t, now)
 			a.Platform = platform
 			gate := &openAIProfitControlGate{groupID: g.ID, platform: platform, pricingAt: now.Add(-time.Minute), threshold: .17}
 			ctx := context.WithValue(context.Background(), openAIProfitControlGateCtxKey{}, gate)
@@ -81,9 +91,9 @@ func TestProfitControlSyncGuards(t *testing.T) {
 		{"nonpositive peak", func(_ *Account, _, d map[string]any) { d["peak_rate_multiplier"] = 0.0 }, .15, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			a := syncedProfitTestAccount(now)
-			s := a.Extra[UpstreamBillingProbeExtraKey].(map[string]any)
-			tc.change(a, s, s["data"].(map[string]any))
+			a := syncedProfitTestAccount(t, now)
+			s, data := syncedProfitProbe(t, a)
+			tc.change(a, s, data)
 			v := previewAccountProfitAdmission(a, true, .17, .01, now)
 			require.InDelta(t, tc.want, *v.AccountRate, 1e-12)
 			require.Equal(t, tc.applied, v.ProbeApplied)
@@ -97,7 +107,7 @@ func TestProfitControlSyncGuards(t *testing.T) {
 	}
 	probeFloat := func(v float64) *float64 { return &v }
 	for _, bad := range []*float64{nil, probeFloat(-1), probeFloat(math.NaN()), probeFloat(math.Inf(1))} {
-		a := syncedProfitTestAccount(now)
+		a := syncedProfitTestAccount(t, now)
 		a.RateMultiplier = bad
 		v := previewAccountProfitAdmission(a, true, .17, .17, now)
 		require.Nil(t, v.AccountRate)

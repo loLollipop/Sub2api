@@ -320,7 +320,8 @@ func monitorWalletID(endpoint *url.URL, source string, raw any) string {
 	}
 	host := strings.TrimSuffix(strings.ToLower(endpoint.Hostname()), ".")
 	port := endpoint.Port()
-	if port != "" && !(endpoint.Scheme == "https" && port == "443") && !(endpoint.Scheme == "http" && port == "80") {
+	defaultPort := endpoint.Scheme == "https" && port == "443" || endpoint.Scheme == "http" && port == "80"
+	if port != "" && !defaultPort {
 		host = net.JoinHostPort(host, port)
 	}
 	// Namespace the identifier to the exact upstream installation and discard

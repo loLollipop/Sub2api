@@ -146,7 +146,8 @@ func PoolModeSameAccountRetry(account *Account, statusCode int, headers http.Hea
 	if account == nil || !account.IsPoolMode() || !account.IsPoolModeRetryableStatus(statusCode) {
 		return false
 	}
-	if isUpstreamBillingAccountFrozen(body) || isUpstreamUsageLimitExhausted(body) {
+	if isUpstreamBillingAccountFrozen(body) || isUpstreamUsageLimitExhausted(body) ||
+		syncedKeyBalanceExhausted(account, statusCode, body) {
 		return false
 	}
 	class := ClassifyUpstreamFailure(statusCode, headers, body, nil)

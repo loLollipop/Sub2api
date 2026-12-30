@@ -111,3 +111,70 @@ func TestFetchOpenAIAccountModelsOAuthRespectsImageAllowlist(t *testing.T) {
 	require.Contains(t, ids, "gpt-image-2.5-flare")
 	require.NotContains(t, ids, "gpt-image-2.5-sunburst")
 }
+
+func TestFetchOpenAIAccountModelsAPIKeyKeepsMappedImageModels(t *testing.T) {
+	for _, passthrough := range []bool{false, true} {
+		gateway := newCodexModelsAPIKeyTestService(&codexModelsHTTPUpstreamStub{do: func(_ *http.Request, _ string, _ int64, _ int) (*http.Response, error) {
+			return ordinaryModelsUpstreamResponse(`{"data":[{"id":"text"},{"id":"gpt-image-2","display_name":"Upstream image"}]}`), nil
+		}})
+		svc := &AccountTestService{openaiGatewayService: gateway}
+		account := newCodexModelsAPIKeyTestAccount("https://models.example/v1")
+		account.Extra = map[string]any{"openai_passthrough": passthrough}
+		account.Credentials["model_mapping"] = map[string]any{
+			"text": "text", "paint": "  gpt-image-2.5-flare  ", "gpt-image-2": "gpt-image-2",
+			"gpt-image-2.5-flare": "gpt-image-2.5-flare", "gpt-image-fake": "missing-text-target",
+			"gpt-image-*": "gpt-image-2", "omitted-text": "missing",
+			"existing-image-alias": "gpt-image-2",
+		}
+		models, err := svc.FetchOpenAIAccountModels(context.Background(), account)
+		require.NoError(t, err)
+		var ids []string
+		for _, model := range models {
+			ids = append(ids, model.ID)
+		}
+		want := []string{"text", "gpt-image-2"}
+		if !passthrough {
+			// Existing aliases follow the upstream entries. Only missing image targets
+			// are supplemented, sorted by their public names.
+			want = append(want, "existing-image-alias", "gpt-image-2.5-flare", "paint")
+		}
+		require.Equal(t, want, ids)
+		require.Equal(t, "Upstream image", models[1].DisplayName)
+		raw, err := gateway.FetchOpenAIModelsList(context.Background(), account)
+		require.NoError(t, err)
+		require.NotContains(t, string(raw.Body), "paint")
+		require.NotContains(t, string(raw.Body), "existing-image-alias")
+		require.NotContains(t, string(raw.Body), "gpt-image-2.5-flare")
+	}
+}
+
+func TestFetchOpenAIAccountModelsAPIKeyAppliesAccountModelMapping(t *testing.T) {
+	gateway := newCodexModelsAPIKeyTestService(&codexModelsHTTPUpstreamStub{do: func(_ *http.Request, _ string, _ int64, _ int) (*http.Response, error) {
+		return ordinaryModelsUpstreamResponse(`{"data":[
+			{"id":"upstream-target","owned_by":"provider","created":123},
+			{"id":"direct-model","owned_by":"provider"},
+			{"id":"unconfigured-model","owned_by":"provider"}
+		]}`), nil
+	}})
+	svc := &AccountTestService{openaiGatewayService: gateway}
+	account := newCodexModelsAPIKeyTestAccount("https://models.example/v1")
+	account.Credentials["model_mapping"] = map[string]any{
+		"configured-alias": "upstream-target",
+		"direct-model":     "direct-model",
+	}
+
+	models, err := svc.FetchOpenAIAccountModels(context.Background(), account)
+	require.NoError(t, err)
+	require.Len(t, models, 2)
+	ids := []string{models[0].ID, models[1].ID}
+	require.ElementsMatch(t, []string{"configured-alias", "direct-model"}, ids)
+	require.NotContains(t, ids, "unconfigured-model")
+	alias := models[0]
+	if alias.ID != "configured-alias" {
+		alias = models[1]
+	}
+	require.Equal(t, "configured-alias", alias.ID)
+	require.Equal(t, "configured-alias", alias.DisplayName)
+	require.Equal(t, "provider", alias.OwnedBy)
+	require.EqualValues(t, 123, alias.Created)
+}

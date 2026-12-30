@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
 import AccountsView from '../AccountsView.vue'
@@ -160,13 +160,18 @@ describe('admin AccountsView usage windows hint', () => {
   })
 
   it('keeps groups available when loading proxies fails', async () => {
-    getAllProxies.mockRejectedValue(new Error('proxy service unavailable'))
+    const failure = new Error('proxy service unavailable')
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    onTestFinished(() => { consoleError.mockRestore() })
+    getAllProxies.mockRejectedValue(failure)
     getAllGroups.mockResolvedValue([{ id: 7, name: 'production' }])
 
     const wrapper = mountView()
     await flushPromises()
 
     expect(wrapper.get('[data-test="account-filters"]').attributes('data-group-count')).toBe('1')
+    expect(consoleError.mock.calls).toEqual([['Failed to load proxies:', failure]])
+    wrapper.unmount()
   })
 
   it('places upstream balance immediately to the right of usage windows', async () => {

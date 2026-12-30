@@ -11,11 +11,21 @@
             v-model="modelQuery"
             type="search"
             class="model-test-search"
-            :placeholder="t('admin.accounts.batchTest.filterModels')"
-            :aria-label="t('admin.accounts.batchTest.filterModels')"
+            :placeholder="searchLabel"
+            :aria-label="searchLabel"
             :disabled="catalogLoading && rows.length === 0"
           />
         </label>
+        <button
+          v-if="customModelId"
+          type="button"
+          class="model-test-button is-secondary"
+          data-test="test-custom-model"
+          :disabled="anyRunning"
+          @click="testCustomModel"
+        >
+          {{ t('admin.accounts.batchTest.testCustomModel') }}
+        </button>
         <label class="model-test-option">
           <input v-model="includeMedia" type="checkbox" :disabled="anyRunning" />
           <span>{{ t('admin.accounts.batchTest.includeMedia') }}</span>
@@ -187,7 +197,7 @@
         </tbody>
       </table>
       <div v-else class="model-test-empty">
-        {{ catalogLoading ? t('admin.accounts.batchTest.loadingCatalog') : t('admin.accounts.batchTest.noModels') }}
+        {{ emptyMessage }}
       </div>
     </div>
 
@@ -236,13 +246,15 @@ interface ModelTestRow extends AccountModelTestOutput {
   selected: boolean
   expanded: boolean
   catalogFailed?: boolean
+  manual?: boolean
+  imageGeneration?: boolean
 }
 
 const props = withDefaults(defineProps<{
   show: boolean
   accounts: BatchTestAccount[]
   variant?: 'single' | 'batch'
-  buildBody?: (modelId: string, account: BatchTestAccount) => Record<string, unknown>
+  buildBody?: (modelId: string, account: BatchTestAccount, imageGeneration?: boolean) => Record<string, unknown>
 }>(), {
   variant: 'batch'
 })
@@ -264,6 +276,28 @@ let loadVersion = 0
 const catalogLoads = new Map<number, Promise<ClaudeModel[]>>()
 
 const showAccount = computed(() => props.variant !== 'single' && props.accounts.length > 1)
+
+const canEnterModel = computed(() =>
+  props.variant === 'single' && props.accounts.length === 1 && props.accounts[0].platform === 'openai'
+)
+const searchLabel = computed(() =>
+  canEnterModel.value ? t('admin.accounts.batchTest.filterOrEnter') : t('admin.accounts.batchTest.filterModels')
+)
+const customModelId = computed(() => {
+  if (!canEnterModel.value || !props.show || catalogLoading.value || onlyFailed.value) return ''
+  const id = modelQuery.value.trim()
+  if (!id || /[\s*]/.test(id) || (!includeMedia.value && isMediaHeavyModel(id))) return ''
+  const models = catalogByAccount.value[props.accounts[0].id] || []
+  if (models.some((model) => model.id.toLowerCase() === id.toLowerCase())) return ''
+  return rows.value.some((row) => row.modelId.toLowerCase() === id.toLowerCase()) ? '' : id
+})
+const emptyMessage = computed(() => {
+  if (catalogLoading.value) return t('admin.accounts.batchTest.loadingCatalog')
+  if (canEnterModel.value && !onlyFailed.value && includeMedia.value) {
+    return t('admin.accounts.batchTest.emptyCustomModels')
+  }
+  return t('admin.accounts.batchTest.noModels')
+})
 
 const headline = computed(() => {
   if (props.variant === 'single' && props.accounts[0]) {
@@ -374,7 +408,7 @@ const resolveBody = (row: ModelTestRow) => {
     name: row.accountName,
     platform: row.platform
   }
-  if (props.buildBody) return props.buildBody(row.modelId, account)
+  if (props.buildBody) return props.buildBody(row.modelId, account, row.imageGeneration)
   return buildAccountModelTestBody({
     modelId: row.modelId,
     platform: row.platform,
@@ -434,7 +468,7 @@ const loadAccountCatalog = async (accountId: number, version: number) => {
 
 const modelsForAccount = (account: BatchTestAccount) => {
   const models = catalogByAccount.value[account.id] || []
-  return models.filter((model) => includeMedia.value || !isMediaHeavyModel(model.id))
+  return models.filter((model) => includeMedia.value || (!model.image_generation && !isMediaHeavyModel(model.id)))
 }
 
 const emptyRow = (account: BatchTestAccount, modelId: string, status: RowStatus, error = ''): ModelTestRow => ({
@@ -463,7 +497,7 @@ const syncRowsFromCatalog = () => {
     }
     for (const model of models) {
       const key = `${account.id}::${model.id}`
-      next.push(previous.get(key) || emptyRow(account, model.id, 'idle'))
+      next.push(previous.get(key) || { ...emptyRow(account, model.id, 'idle'), imageGeneration: model.image_generation })
     }
   }
   rows.value = next
@@ -526,7 +560,9 @@ const runRow = async (row: ModelTestRow, signal: AbortSignal) => {
 }
 
 const jobsForScope = (scope: TestScope) => {
-  return rows.value.filter((row) => !row.catalogFailed && row.status !== 'skipped' && (scope === 'all' || row.selected))
+  return rows.value.filter((row) =>
+    !row.catalogFailed && row.status !== 'skipped' && (scope === 'all' ? !row.manual : row.selected)
+  )
 }
 
 const startRun = async (scope: TestScope) => {
@@ -549,6 +585,18 @@ const startRun = async (scope: TestScope) => {
       abortController = null
     }
   }
+}
+
+// Manual probes are local to this dialog. Never add them to the fetched
+// catalog or include them in a subsequent "test all" run.
+const testCustomModel = async () => {
+  const id = customModelId.value
+  if (!id || anyRunning.value) return
+  const row = emptyRow(props.accounts[0], id, 'idle')
+  row.manual = true
+  row.key = 'manual::' + row.key
+  rows.value.unshift(row)
+  await testOne(rows.value[0])
 }
 
 const testOne = async (row: ModelTestRow) => {

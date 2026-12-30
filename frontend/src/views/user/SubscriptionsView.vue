@@ -3,9 +3,9 @@
     <div class="signal-subscriptions">
       <PageHeader :title="t('userSubscriptions.title')" :description="t('userSubscriptions.description')" />
       <!-- Loading State -->
-      <div v-if="loading" class="flex justify-center py-12">
+      <div v-if="loading" class="flex justify-center py-12" role="status" :aria-label="t('common.loading')">
         <div
-          class="h-8 w-8 animate-spin rounded-full border-2 border-primary-500 border-t-transparent"
+          class="h-8 w-8 animate-spin motion-reduce:animate-none rounded-full border-2 border-primary-500 border-t-transparent"
         ></div>
       </div>
 
@@ -24,7 +24,7 @@
         <div
           class="signal-subscriptions-empty__icon"
         >
-          <Icon name="creditCard" size="xl" class="text-gray-400" />
+          <Icon name="creditCard" size="lg" />
         </div>
         <h3 class="mb-2 text-lg font-semibold text-gray-900 dark:text-white">
           {{ t('userSubscriptions.noActiveSubscriptions') }}
@@ -49,7 +49,7 @@
             <div class="flex items-center gap-3">
               <div :class="['h-1.5 w-1.5 shrink-0 rounded-full', platformAccentDotClass(subscription.group?.platform || '')]" />
               <div>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <h3 class="font-semibold text-gray-900 dark:text-white">
                     {{ subscription.group?.name || `Group #${subscription.group_id}` }}
                   </h3>
@@ -68,7 +68,7 @@
                 </div>
               </div>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center justify-end gap-2">
               <span
                 :class="[
                   'signal-subscription-status rounded-full px-2 py-0.5 text-xs font-medium',
@@ -410,7 +410,7 @@ onMounted(() => {
 
 <style scoped>
 .signal-subscriptions {
-  --subscriptions-bg: var(--signal-bg, #f5f6f5);
+  --subscriptions-bg: var(--ui-bg-muted, #f5f6f5);
   --subscriptions-surface: var(--signal-surface, #ffffff);
   --subscriptions-line: var(--signal-line, #dce2df);
   --subscriptions-text: var(--signal-text, #202423);
@@ -419,59 +419,28 @@ onMounted(() => {
   --subscriptions-accent-soft: var(--signal-accent-soft, #e5f3ee);
   --subscriptions-amber: var(--signal-amber, #a86610);
   display: grid;
-  gap: 18px;
+  gap: var(--space-4, 16px);
   min-width: 0;
   color: var(--subscriptions-text);
   letter-spacing: 0;
 }
 
-.signal-subscriptions-heading {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--subscriptions-line);
-}
-
-.signal-subscriptions-heading__icon,
 .signal-subscriptions-empty__icon {
   display: grid;
-  width: 38px;
-  height: 38px;
-  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 12px;
   place-items: center;
   border: 1px solid var(--subscriptions-line);
-  border-radius: 6px;
-  color: var(--subscriptions-accent);
-  background: var(--subscriptions-surface);
-}
-
-.signal-subscriptions-heading p {
-  margin: 0;
+  border-radius: var(--radius-control);
   color: var(--subscriptions-muted);
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.signal-subscriptions-heading h1 {
-  margin: 2px 0 0;
-  color: var(--subscriptions-text);
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.signal-subscriptions-heading span {
-  display: block;
-  margin-top: 4px;
-  color: var(--subscriptions-muted);
-  font-size: 13px;
+  background: var(--subscriptions-bg);
 }
 
 .signal-subscriptions-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: var(--space-3, 12px);
 }
 
 .signal-subscription-card {
@@ -479,7 +448,7 @@ onMounted(() => {
   overflow: hidden;
   border-width: 1px;
   border-style: solid;
-  border-radius: 8px;
+  border-radius: var(--radius-card);
   background: var(--subscriptions-surface);
 }
 
@@ -504,8 +473,8 @@ onMounted(() => {
 
 .signal-subscription-card__body {
   display: grid;
-  gap: 16px;
-  padding: 16px;
+  gap: var(--space-3, 12px);
+  padding: var(--space-4, 16px);
 }
 
 .signal-subscription-status {
@@ -521,7 +490,7 @@ onMounted(() => {
   gap: 5px;
   padding: 5px 9px;
   border: 1px solid var(--subscriptions-accent);
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   color: var(--subscriptions-accent) !important;
   background: var(--subscriptions-surface) !important;
   font-size: 12px;
@@ -537,25 +506,19 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 104px;
-  padding: 20px;
+  min-height: 92px;
+  padding: 16px;
   border: 1px dashed var(--subscriptions-line);
   border-radius: 6px;
   background: var(--subscriptions-accent-soft);
 }
 
 .signal-subscriptions-empty {
-  padding: 56px 20px;
+  padding: clamp(28px, 5vw, 48px) 16px;
   border: 1px solid var(--subscriptions-line);
-  border-radius: 8px;
+  border-radius: var(--radius-card);
   background: var(--subscriptions-surface);
   text-align: center;
-}
-
-.signal-subscriptions-empty__icon {
-  width: 48px;
-  height: 48px;
-  margin: 0 auto 14px;
 }
 
 @media (max-width: 1023px) {
@@ -565,14 +528,6 @@ onMounted(() => {
 }
 
 @media (max-width: 479px) {
-  .signal-subscriptions-heading__icon {
-    display: none;
-  }
-
-  .signal-subscriptions-heading h1 {
-    font-size: 21px;
-  }
-
   .signal-subscription-card__header {
     align-items: stretch;
     flex-direction: column;

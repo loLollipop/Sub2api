@@ -37,23 +37,23 @@ async function openGroup() {
 
 describe('group rate multiplier request ownership', () => {
 
-  it('sets every draft rate to one value, preserves six decimal places and saves the override', async () => {
+  it('sets every draft rate to one value, preserves four decimal places and saves the override', async () => {
     mocks.getGroupRateMultipliers.mockResolvedValue([...entries(1), ...entries(2)])
     const wrapper = await openGroup()
     await flushPromises()
     const view = wrapper.vm as unknown as { localEntries: Array<{ rate_multiplier: number | null }>; batchSetValue: number | null }
     view.localEntries[1].rate_multiplier = null
-    await wrapper.get('#group-batch-set-rate').setValue('0.123456')
+    await wrapper.get('#group-batch-set-rate').setValue('0.1234')
     await wrapper.findAll('button').find(button => button.text() === 'admin.groups.applySet')!.trigger('click')
-    expect(view.localEntries.map(entry => entry.rate_multiplier)).toEqual([0.123456, 0.123456])
+    expect(view.localEntries.map(entry => entry.rate_multiplier)).toEqual([0.1234, 0.1234])
     expect(view.batchSetValue).toBeNull()
     await wrapper.findAll('button').find(button => button.text() === 'common.save')!.trigger('click')
     expect(mocks.batchSetGroupRateMultipliers).toHaveBeenCalledWith(1, [
-      { user_id: 1, rate_multiplier: 0.123456 }, { user_id: 2, rate_multiplier: 0.123456 },
+      { user_id: 1, rate_multiplier: 0.1234 }, { user_id: 2, rate_multiplier: 0.1234 },
     ])
   })
 
-  it.each([null, 0, -1, 1000000, Number.NaN, Infinity])('rejects invalid batch set value %s in both the control and handler', async rate => {
+  it.each([null, 0, -1, 0.00001, 1.23456, 1000000, Number.NaN, Infinity])('rejects invalid batch set value %s in both the control and handler', async rate => {
     mocks.getGroupRateMultipliers.mockResolvedValue(entries(1))
     const wrapper = await openGroup()
     await flushPromises()
@@ -63,6 +63,49 @@ describe('group rate multiplier request ownership', () => {
     expect(wrapper.findAll('button').find(button => button.text() === 'admin.groups.applySet')!.attributes('disabled')).toBeDefined()
     view.applyBatchSet()
     expect(view.localEntries[0].rate_multiplier).toBe(2)
+    expect(mocks.batchSetGroupRateMultipliers).not.toHaveBeenCalled()
+  })
+
+  it('rounds batch multiplication to four decimal places before saving', async () => {
+    mocks.getGroupRateMultipliers.mockResolvedValue(entries(1))
+    const wrapper = await openGroup()
+    await flushPromises()
+    const view = wrapper.vm as unknown as {
+      batchFactor: number | null
+      applyBatchFactor: () => void
+      computeFinalRate: (rate: number | null) => string | number
+      localEntries: Array<{ rate_multiplier: number }>
+    }
+    view.batchFactor = 0.3333
+    expect(view.computeFinalRate(2)).toBe('0.6666')
+    view.applyBatchFactor()
+    expect(view.localEntries[0].rate_multiplier).toBe(0.6666)
+  })
+
+  it.each([
+    { name: 'rounds to zero', rate: 0.0001, factor: 0.0001 },
+    { name: 'exceeds maximum', rate: 999999.9999, factor: 2 },
+  ])('rejects a batch result that is zero or out of bounds ($name)', async ({ rate, factor }) => {
+    mocks.getGroupRateMultipliers.mockResolvedValue(entries(1))
+    const wrapper = await openGroup()
+    await flushPromises()
+    const view = wrapper.vm as unknown as {
+      batchFactor: number | null
+      applyBatchFactor: () => void
+      localEntries: Array<{ rate_multiplier: number }>
+    }
+    view.localEntries[0].rate_multiplier = rate
+    view.batchFactor = factor
+    view.applyBatchFactor()
+    expect(view.localEntries[0].rate_multiplier).toBe(rate)
+    expect(mocks.showError).toHaveBeenCalled()
+  })
+
+  it('does not submit an unchanged empty draft', async () => {
+    mocks.getGroupRateMultipliers.mockResolvedValue([])
+    const wrapper = await openGroup()
+    await flushPromises()
+    await (wrapper.vm as unknown as { handleSave: () => Promise<void> }).handleSave()
     expect(mocks.batchSetGroupRateMultipliers).not.toHaveBeenCalled()
   })
 
@@ -100,7 +143,7 @@ describe('group rate multiplier request ownership', () => {
     expect(wrapper.get('tbody').text()).toContain('user2@example.com')
   })
 
-  it.each([0, -1, 1000000, Number.NaN, Infinity])('blocks invalid ordinary rate %s before saving', async (rate) => {
+  it.each([0, -1, 0.00001, 1.23456, 1000000, Number.NaN, Infinity])('blocks invalid ordinary rate %s before saving', async (rate) => {
     mocks.getGroupRateMultipliers.mockResolvedValue(entries(1))
     const wrapper = await openGroup()
     await flushPromises()
@@ -293,12 +336,31 @@ describe('group rate multiplier request ownership', () => {
     expect(wrapper.emitted('success')).toHaveLength(1)
   })
 
+  it('blocks the entire draft until an imprecise personal override is corrected', async () => {
+    mocks.getGroupRateMultipliers.mockResolvedValue([...entries(1), ...entries(2)])
+    const wrapper = await openGroup()
+    await flushPromises()
+    const inputs = wrapper.findAll('tbody input[type="number"]')
+    const view = wrapper.vm as unknown as { handleSave: () => Promise<void> }
+    await inputs[0].setValue('0.00001')
+    await inputs[1].setValue('0.25')
+    await view.handleSave()
+    expect(mocks.batchSetGroupRateMultipliers).not.toHaveBeenCalled()
+    await inputs[0].setValue('0.01')
+    await view.handleSave()
+    expect(mocks.batchSetGroupRateMultipliers).toHaveBeenCalledWith(1, [
+      { user_id: 1, rate_multiplier: 0.01 },
+      { user_id: 2, rate_multiplier: 0.25 }
+    ])
+  })
+
   it('does not close a different group after an in-place switch during saving', async () => {
     const oldSave = deferred()
     mocks.getGroupRateMultipliers.mockResolvedValueOnce(entries(1)).mockResolvedValueOnce(entries(2))
     mocks.batchSetGroupRateMultipliers.mockReturnValueOnce(oldSave.promise)
     const wrapper = await openGroup()
     await flushPromises()
+    await wrapper.get('tbody input[type="number"]').setValue('3')
     const saving = (wrapper.vm as unknown as { handleSave: () => Promise<void> }).handleSave()
     await wrapper.setProps({ group: group(2) })
     await flushPromises()

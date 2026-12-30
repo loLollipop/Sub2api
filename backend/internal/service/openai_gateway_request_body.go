@@ -183,7 +183,7 @@ func deleteOpenAIResponsesNoneReasoningEffortFromObject(account *Account, body m
 // Legacy compatible providers keep their existing stateless and call-ID normalization.
 func normalizeDeepSeekResponsesRequestBody(account *Account, body []byte) []byte {
 	if isNativeDeepSeekResponsesAccount(account) {
-		return body
+		return apicompat.RenameDuplicateResponsesCallIDs(body)
 	}
 	native := account != nil && account.UsesNativeCNResponses()
 	dedupe := deepSeekDuplicateCallIDRewrite(account, body)

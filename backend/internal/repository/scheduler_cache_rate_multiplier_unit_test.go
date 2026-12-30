@@ -79,3 +79,80 @@ func TestSchedulerCachePreservesRateMultiplier(t *testing.T) {
 		require.Equal(t, rate, *got.RateMultiplier)
 	})
 }
+
+func TestSchedulerCachePreservesUpstreamBillingFlagsInFullAndMetadata(t *testing.T) {
+	cases := []struct {
+		name            string
+		probeEnabled    bool
+		rateSyncEnabled bool
+	}{
+		{name: "both enabled", probeEnabled: true, rateSyncEnabled: true},
+		{name: "both disabled", probeEnabled: false, rateSyncEnabled: false},
+		{name: "probe only", probeEnabled: true, rateSyncEnabled: false},
+		{name: "rate sync only", probeEnabled: false, rateSyncEnabled: true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			account := service.Account{
+				ID: 9100,
+				Extra: map[string]any{
+					service.UpstreamBillingProbeEnabledExtraKey:    tc.probeEnabled,
+					service.UpstreamBillingRateSyncEnabledExtraKey: tc.rateSyncEnabled,
+					service.UpstreamBillingProbeExtraKey: map[string]any{
+						"status":     "ok",
+						"last_error": "drop from metadata",
+					},
+				},
+			}
+
+			full, meta, err := marshalSchedulerCacheAccount(account)
+			require.NoError(t, err)
+			for name, payload := range map[string][]byte{"full": full, "metadata": meta} {
+				decoded, decodeErr := decodeCachedAccount(payload)
+				require.NoError(t, decodeErr, name)
+				require.Equal(t, tc.probeEnabled, decoded.Extra[service.UpstreamBillingProbeEnabledExtraKey], name)
+				require.Equal(t, tc.rateSyncEnabled, decoded.Extra[service.UpstreamBillingRateSyncEnabledExtraKey], name)
+			}
+
+			metadata := buildSchedulerMetadataAccount(account)
+			probe, ok := metadata.Extra[service.UpstreamBillingProbeExtraKey].(map[string]any)
+			require.True(t, ok)
+			require.NotContains(t, probe, "last_error")
+		})
+	}
+}
+
+func TestSchedulerCacheMetadataDropsSensitiveAndNonBooleanUpstreamBillingExtras(t *testing.T) {
+	account := service.Account{
+		ID: 9101,
+		Credentials: map[string]any{
+			"access_token": "secret-access-token",
+		},
+		Extra: map[string]any{
+			service.UpstreamBillingProbeEnabledExtraKey:    "true",
+			service.UpstreamBillingRateSyncEnabledExtraKey: map[string]any{"enabled": true},
+			service.UpstreamBillingProbeExtraKey: map[string]any{
+				"status":      "ok",
+				"last_error":  "secret diagnostic",
+				"http_status": 502,
+			},
+			"sensitive_payload": "must not pass through metadata",
+		},
+	}
+
+	_, meta, err := marshalSchedulerCacheAccount(account)
+	require.NoError(t, err)
+	decoded, err := decodeCachedAccount(meta)
+	require.NoError(t, err)
+	require.NotContains(t, decoded.Extra, service.UpstreamBillingProbeEnabledExtraKey)
+	require.NotContains(t, decoded.Extra, service.UpstreamBillingRateSyncEnabledExtraKey)
+	require.NotContains(t, decoded.Extra, "sensitive_payload")
+	require.Empty(t, decoded.GetCredential("access_token"))
+
+	probe, ok := decoded.Extra[service.UpstreamBillingProbeExtraKey].(map[string]any)
+	require.True(t, ok)
+	require.Equal(t, "ok", probe["status"])
+	require.NotContains(t, probe, "last_error")
+	require.NotContains(t, probe, "http_status")
+}

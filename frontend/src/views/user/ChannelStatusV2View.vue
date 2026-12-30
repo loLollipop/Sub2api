@@ -1,19 +1,18 @@
 <template>
   <AppLayout>
     <div class="signal-channel-page signal-channel-v2 space-y-6 pb-12">
-      <!-- Ops-style elevated shell: title toolbar + filters (mirrors OpsDashboardHeader) -->
       <section
-        class="card signal-channel-command sticky top-0 z-20 rounded-3xl p-0 ring-1 ring-gray-900/5"
+        class="card signal-channel-command sticky top-0 z-20 p-0"
       >
-        <header class="page-header mb-0 flex flex-wrap items-start justify-between gap-4 border-b border-gray-100 px-5 py-4 dark:border-dark-700 sm:px-6">
+        <header class="signal-command-header">
           <div class="min-w-0">
-            <h1 class="page-title flex items-center gap-2 text-xl font-black text-gray-900 dark:text-white">
-              <span class="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-blue-500 dark:bg-blue-900/30 dark:text-blue-400">
+            <h1 class="signal-command-title">
+              <span class="signal-channel-mark">
                 <Icon name="chart" size="sm" />
               </span>
               {{ t('channelMonitorV2.title') }}
             </h1>
-            <div class="page-description mt-1.5 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+            <div class="signal-command-meta">
               <span class="relative flex h-2 w-2 shrink-0">
                 <span
                   class="relative inline-flex h-2 w-2 rounded-full"
@@ -44,9 +43,10 @@
             </div>
           </div>
           <button
-            class="btn btn-secondary btn-icon flex h-8 w-8 items-center justify-center rounded-lg bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-dark-700 dark:text-gray-400 dark:hover:bg-dark-600"
+            class="btn btn-secondary btn-icon"
             type="button"
             :title="t('common.refresh')"
+            :aria-label="t('common.refresh')"
             :disabled="loading"
             @click="reload(false)"
           >
@@ -89,8 +89,7 @@
           </div>
         </div>
 
-        <!-- Single compact toolbar row: range · filters · view controls -->
-        <div class="monitor-toolbar flex flex-nowrap items-center gap-1.5 overflow-x-auto px-4 py-3 sm:gap-2 sm:px-5">
+        <div class="monitor-toolbar">
           <div
             class="tabs inline-flex shrink-0"
             role="group"
@@ -102,6 +101,7 @@
               type="button"
               class="tab !px-2 !py-1 text-xs sm:!px-2.5"
               :class="filter.range === option.value ? 'tab-active' : ''"
+              :aria-pressed="filter.range === option.value"
               @click="setRange(option.value)"
             >
               {{ option.label }}
@@ -344,12 +344,12 @@
             <div
               v-for="row in errorRows"
               :key="row.category"
-              class="rounded-2xl bg-gray-50 p-4 text-sm dark:bg-dark-900/30"
+              class="signal-channel-error-row p-4 text-sm"
               :class="row.ignored ? 'opacity-60' : ''"
             >
               <button
                 type="button"
-                class="grid w-full grid-cols-[minmax(100px,200px)_1fr_auto_auto] items-center gap-3 text-left"
+                class="signal-channel-error-toggle w-full text-left"
                 @click="toggleError(row.category)"
               >
                 <span class="flex min-w-0 items-center gap-1.5 truncate text-gray-700 dark:text-gray-200">

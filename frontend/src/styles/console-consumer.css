@@ -1,9 +1,13 @@
-/* Neutral translucent surfaces retain the pig-hero identity behind the workspace. */
+/* Keep the branded backdrop outside data surfaces so rows stay legible. */
 .console-signal.top-layout {
   --shell-height: 56px;
-  --signal-nav-size: 232px;
+  --workspace-pad-y: 18px;
+  --workspace-pad-x: clamp(16px, 1.5vw, 24px);
+  --sidebar-panel: color-mix(in srgb, var(--signal-text) 3%, var(--signal-bg));
+  --sidebar-marker: var(--signal-accent);
+  --signal-nav-size: clamp(200px, 16vw, 244px);
   --signal-nav-motion: 260ms cubic-bezier(.22, 1, .36, 1);
-  --shell-workspace: color-mix(in srgb, var(--theme-surface) 32%, transparent);
+  --shell-workspace: color-mix(in srgb, var(--signal-bg) 88%, transparent);
   --shell-card: color-mix(in srgb, var(--theme-surface) 79%, transparent);
   --shell-edge: #ffffffb3;
   --shell-shadow: 0 8px 32px #33415504, inset 0 1px 0 #ffffffb3;
@@ -12,7 +16,7 @@
   background: var(--signal-bg);
 }
 .dark .console-signal.top-layout {
-  --shell-workspace: color-mix(in srgb, var(--theme-inset) 30%, transparent);
+  --shell-workspace: color-mix(in srgb, var(--signal-bg) 92%, transparent);
   --shell-card: color-mix(in srgb, var(--theme-surface) 81%, transparent);
   --shell-edge: #ffffff12;
   --shell-shadow: 0 8px 32px #0000000d, inset 0 1px 0 #ffffff05;
@@ -32,6 +36,11 @@
   color: var(--signal-text);
   transition: width 360ms cubic-bezier(.22,1,.36,1), height 360ms cubic-bezier(.22,1,.36,1), top 360ms cubic-bezier(.22,1,.36,1), border-radius 360ms cubic-bezier(.22,1,.36,1), background-color 240ms ease, box-shadow 360ms ease;
 }
+.top-layout:not(.browse-layout) .top-header {
+  background: var(--signal-bg);
+  border: 0;
+  border-bottom: 1px solid var(--signal-line);
+}
 .top-layout .top-header-primary { display: flex; align-items: center; gap: 20px; height: 100%; padding: 0 22px; }
 /* Keep the clear entry state; protect navigation from content on long pages. */
 .top-layout .top-header.is-scrolled { background: color-mix(in srgb, var(--signal-bg) 92%, transparent); backdrop-filter: blur(18px); }
@@ -45,7 +54,7 @@
 .top-layout .top-browse-nav { display: flex; align-items: center; justify-content: center; gap: 3px; min-width: 0; }
 .top-layout .top-browse-link { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 5px 10px; border-radius: 6px; white-space: nowrap; color: var(--signal-muted); font-size: 12px; font-weight: 500; transition: background-color 160ms ease, color 160ms ease; }
 .top-layout .top-browse-link:hover { color: var(--signal-accent); }
-.top-layout .top-browse-link.is-active { color: var(--signal-accent); background: transparent; font-weight: 600; }
+.top-layout .top-browse-link.is-active { color: var(--signal-accent); background: var(--signal-accent-soft); font-weight: 600; }
 .top-layout .top-account-area { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex: 0 0 auto; }
 .console-signal.top-layout .top-header .console-search-trigger { border: 1px solid color-mix(in srgb, var(--signal-muted) 16%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--signal-muted) 4%, transparent); color: var(--signal-muted); box-shadow: none; }
 .console-signal.top-layout .top-header .console-search-trigger:hover:not(:disabled) { border-color: color-mix(in srgb, var(--signal-muted) 24%, transparent); background: color-mix(in srgb, var(--signal-muted) 8%, transparent); color: var(--signal-text); }
@@ -74,21 +83,66 @@
 .top-layout .header-user-button.avatar-only .header-avatar { width: 26px; height: 26px; border: 1px solid var(--signal-line); border-radius: 50%; background: var(--signal-hover); color: var(--signal-text); font-size: 10px; font-weight: 500; box-shadow: none; }
 .top-layout :is(.top-brand, .top-browse-link, .header-user-button, .top-sidebar-toggle, .top-theme-controls button, .header-subscriptions > button, .top-announcements > button, .top-locale button, .console-search-trigger):focus-visible { outline: 2px solid var(--signal-accent); outline-offset: 4px; }
 .top-layout .shell-workspace { display: flex; align-items: flex-start; }
-.console-signal.top-layout .signal-frame { margin-left: 0; min-height: calc(100dvh - var(--shell-height)); padding: 0 12px 12px 0; }
-.console-signal.top-layout .signal-main { min-height: calc(100dvh - var(--shell-height) - 12px); max-width: none; margin: 0; padding: 24px; border: 1px solid var(--shell-edge); border-bottom: 0; border-radius: 16px; background: var(--shell-workspace); box-shadow: var(--shell-shadow); }
-.console-signal.top-layout .signal-sidebar { position: sticky; inset: auto; top: var(--shell-height); flex: 0 0 var(--signal-nav-size); height: calc(100dvh - var(--shell-height)); width: var(--signal-nav-size); background: transparent; border-right: 0; transition: flex-basis 220ms ease, width 220ms ease; }
+.console-signal.top-layout .signal-frame { margin-left: 0; min-height: calc(100dvh - var(--shell-height)); padding: 0; }
+.console-signal.top-layout .signal-main { min-height: calc(100dvh - var(--shell-height)); max-width: none; margin: 0; padding: var(--workspace-pad-y) var(--workspace-pad-x); border: 0; border-radius: 0; background: var(--shell-workspace); box-shadow: none; }
+.console-signal.top-layout .signal-sidebar { position: sticky; inset: auto; top: var(--shell-height); flex: 0 0 var(--signal-nav-size); height: calc(100dvh - var(--shell-height)); width: var(--signal-nav-size); background: var(--sidebar-panel); border-right: 1px solid var(--signal-line); transition: flex-basis 220ms ease, width 220ms ease; }
 .top-layout .sidebar-header { display: none; }
-.console-signal.top-layout .sidebar-nav { min-height: 0; margin-block: 8px; padding: 12px 14px 20px; overflow-x: hidden; overscroll-behavior-y: contain; scroll-padding-block: 16px; mask-image: linear-gradient(to bottom, transparent, #000 10px, #000 calc(100% - 14px), transparent); scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.console-signal.top-layout .sidebar-nav { min-height: 0; margin-block: 0; padding: 16px 12px 20px; overflow-x: hidden; overscroll-behavior-y: contain; scroll-padding-block: 16px; mask-image: linear-gradient(to bottom, transparent, #000 10px, #000 calc(100% - 14px), transparent); scrollbar-width: thin; scrollbar-color: transparent transparent; }
 .console-signal.top-layout .sidebar-nav:is(:hover, :focus-within) { scrollbar-color: color-mix(in srgb, var(--signal-muted) 32%, transparent) transparent; }
 .console-signal.top-layout .sidebar-nav::-webkit-scrollbar { display: block; width: 4px; }
 .console-signal.top-layout .sidebar-nav::-webkit-scrollbar-thumb { border-radius: 999px; background: transparent; }
 .console-signal.top-layout .sidebar-nav:is(:hover, :focus-within)::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--signal-muted) 32%, transparent); }
-.console-signal.top-layout .signal-sidebar .sidebar-link { min-height: 36px; gap: 10px; padding: 8px 11px; border-radius: 7px; font-size: 13px; }
-.console-signal.top-layout .signal-sidebar .sidebar-link > :is(svg, .sidebar-svg-icon) { width: 16px; height: 16px; }
+.console-signal.top-layout .signal-sidebar .sidebar-link { min-height: 38px; gap: 11px; margin-bottom: 2px; padding: 8px 13px; border-radius: 10px; font-size: 14px; color: var(--signal-text); font-weight: 400; }
+.console-signal.top-layout .signal-sidebar .sidebar-link > :is(svg, .sidebar-svg-icon) { width: 18px; height: 18px; color: var(--signal-muted); }
 .console-signal.top-layout .signal-sidebar .sidebar-link .sidebar-svg-icon svg { width: 100%; height: 100%; }
-.console-signal.top-layout .signal-sidebar .sidebar-link-active::before { display: none; }
-.console-signal.top-layout .signal-sidebar .sidebar-link-active { background: var(--signal-accent-soft); color: var(--signal-accent); }
-.top-layout .sidebar-section-title { margin-block: 16px 8px; padding-inline: 12px; font-size: 10px; letter-spacing: .07em; font-weight: 500; }
+.console-signal.top-layout .signal-sidebar .sidebar-link:hover {
+  background: color-mix(in srgb, var(--signal-surface) 58%, transparent);
+  box-shadow: none;
+}
+.console-signal.top-layout .signal-sidebar .sidebar-link-active {
+  background: var(--signal-surface);
+  color: var(--signal-text);
+  font-weight: 600;
+  box-shadow: 0 0 0 1px var(--signal-line), 0 1px 2px #0000000a;
+}
+.console-signal.top-layout .signal-sidebar .sidebar-link-active::before {
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  background: var(--sidebar-marker);
+  border-radius: 0 4px 4px 0;
+}
+.console-signal.top-layout .signal-sidebar .sidebar-link-active > :is(svg, .sidebar-svg-icon) {
+  color: var(--sidebar-marker);
+}
+.console-signal.top-layout .sidebar-branch:not(.sidebar-link-collapsed)::after {
+  content: '';
+  margin: -3px 3px 0 auto;
+  width: 7px;
+  height: 7px;
+  border: solid var(--signal-muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.console-signal.top-layout .sidebar-branch[aria-expanded=true]::after {
+  margin-top: 3px;
+  transform: rotate(225deg);
+}
+.console-signal.top-layout .sidebar-link.sidebar-link-collapsed {
+  justify-content: center;
+  padding-inline: 0;
+}
+.console-signal.top-layout .sidebar-section { margin-bottom: 14px; }
+.console-signal.top-layout .sidebar-section-title {
+  margin: 0 0 4px;
+  padding-inline: 13px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--signal-muted);
+  text-transform: none;
+  letter-spacing: .02em;
+}
 .top-layout .sidebar-group-title { margin-top: 18px; }
 .top-layout .consumer-custom-icon svg { display: block; width: 100%; height: 100%; }
 
@@ -193,8 +247,8 @@
   .top-layout .top-browse-nav { order: 2; justify-content: flex-start; flex: 1 1 100%; overflow-x: auto; scrollbar-width: none; gap: 2px; padding: 2px 0; }
   .top-layout .top-browse-nav::-webkit-scrollbar { display: none; }
   .top-layout .top-browse-link { min-height: 30px; padding: 5px 10px; font-size: 12px; }
-  .console-signal.top-layout .signal-frame { margin-left: 0; padding: 0 10px 10px; }
-  .console-signal.top-layout .signal-main { padding: 20px 16px; border-radius: 12px; }
+  .console-signal.top-layout .signal-frame { margin-left: 0; padding: 0; }
+  .console-signal.top-layout .signal-main { padding: 16px; }
   .console-signal.top-layout .signal-sidebar { position: fixed; inset: 0 auto 0 0; flex-basis: auto; height: 100dvh; width: 256px; z-index: 45; border-right: 1px solid var(--signal-line); background: var(--signal-surface); }
   .console-signal.top-layout.browse-layout .signal-sidebar { display: flex; }
   .top-layout .sidebar-header { display: flex; height: 56px; flex-shrink: 0; }

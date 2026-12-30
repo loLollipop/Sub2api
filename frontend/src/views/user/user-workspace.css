@@ -1,0 +1,187 @@
+/* Account workflows and batch-image controls within the console workspace. */
+.console-signal.top-layout .signal-main :is(.signal-affiliate, .signal-redeem) {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-4);
+}
+
+.console-signal.top-layout .signal-main .signal-profile {
+  gap: var(--space-4);
+}
+
+.console-signal.top-layout .signal-main .signal-profile :is(.profile-overview, .profile-settings-panel) {
+  border-radius: var(--radius-card);
+}
+
+.console-signal.top-layout .signal-main .signal-profile .profile-settings-grid {
+  gap: var(--space-4);
+}
+
+.console-signal.top-layout .signal-main .signal-profile .profile-settings-panel {
+  padding: clamp(14px, 2vw, 20px);
+}
+
+.console-signal.top-layout .signal-main .signal-profile .profile-overview > .profile-identity {
+  padding: clamp(16px, 2vw, 24px);
+}
+
+.console-signal.top-layout .signal-main .signal-profile .profile-identity-metrics > div {
+  padding: clamp(12px, 1.5vw, 18px);
+}
+
+.console-signal.top-layout .signal-main .signal-affiliate .signal-affiliate-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  border: 0;
+  background: none;
+}
+
+.console-signal.top-layout .signal-main .signal-affiliate-metrics > .card {
+  padding: var(--space-4);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-card);
+  box-shadow: none;
+}
+
+.signal-affiliate .affiliate-metric-value {
+  margin-top: 4px;
+  font-size: clamp(18px, 2vw, 24px);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.console-signal.top-layout .signal-main .signal-affiliate .signal-account-section {
+  padding: var(--space-4);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-card);
+  background: var(--ui-bg);
+}
+
+.signal-affiliate .affiliate-links > div {
+  min-width: 0;
+}
+
+.signal-affiliate .affiliate-copy-field {
+  padding: 6px 8px 6px 10px;
+  border-color: var(--ui-border);
+  border-radius: var(--radius-control);
+  background: var(--ui-bg-muted);
+}
+
+.signal-affiliate :is(.affiliate-invitees-empty, .affiliate-invitees-table) {
+  border-color: var(--ui-border);
+  border-radius: var(--radius-control);
+}
+
+.signal-affiliate .affiliate-invitees-table {
+  border: 1px solid var(--ui-border);
+}
+
+.signal-affiliate .affiliate-invitees-table thead {
+  background: var(--ui-bg-muted);
+}
+
+.console-signal.top-layout .signal-main .signal-redeem :is(.redeem-wallet, .redeem-history, .redeem-feedback) {
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-card);
+  background: var(--ui-bg);
+  box-shadow: none;
+}
+
+.console-signal.top-layout .signal-main .signal-redeem .signal-balance-strip {
+  border-block: 0;
+  background: var(--ui-bg-muted);
+}
+
+.console-signal.top-layout .signal-main .signal-redeem .redeem-feedback {
+  padding: var(--space-4);
+  border-inline-start: 3px solid var(--feedback-color);
+}
+
+.signal-redeem .redeem-feedback--success {
+  --feedback-color: var(--ui-success, #168563);
+}
+
+.signal-redeem .redeem-feedback--error {
+  --feedback-color: var(--ui-error, #d34040);
+}
+
+.console-signal.top-layout .signal-main .signal-redeem .redeem-feedback > .p-6 {
+  padding: 0;
+}
+
+.signal-batch-image .batch-image-toolbar {
+  display: grid;
+  gap: var(--space-2);
+  container-type: inline-size;
+}
+
+.signal-batch-image .batch-image-filter-row,
+.signal-batch-image .batch-image-filter-grid {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-2);
+}
+
+.signal-batch-image .batch-image-filter-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.signal-batch-image .batch-image-selection {
+  padding: 6px 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-control);
+  background: var(--ui-bg-muted);
+}
+
+.signal-batch-image .batch-image-empty {
+  min-height: 200px;
+  padding: 24px 16px;
+  color: var(--ui-text-highlighted);
+}
+
+.signal-batch-image .batch-image-empty-icon {
+  width: 36px;
+  height: 36px;
+  margin-bottom: 12px;
+  padding: 7px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-control);
+  background: var(--ui-bg-muted);
+  color: var(--ui-text-muted);
+}
+
+.signal-batch-image .batch-image-empty-hint {
+  color: var(--ui-text-toned);
+}
+
+@container (min-width: 580px) {
+  .signal-batch-image .batch-image-filter-grid {
+    grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 1040px) {
+  .signal-batch-image .batch-image-filter-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+}
+
+@media (min-width: 1024px) {
+  .console-signal.top-layout .signal-main .signal-batch-image .batch-image-filter-actions .btn-primary {
+    min-height: 32px;
+    padding-block: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  .console-signal.top-layout .signal-main .signal-affiliate .signal-affiliate-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .console-signal.top-layout .signal-main .signal-affiliate-metrics > .card {
+    padding: var(--space-3);
+  }
+}

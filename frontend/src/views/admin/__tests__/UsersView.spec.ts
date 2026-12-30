@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
 import type { AdminUser } from '@/types'
@@ -226,8 +226,9 @@ describe('admin UsersView', () => {
       items: [createAdminUser({ id: page === 2 ? 43 : 42 })],
       total: 2, page, page_size: 20, pages: 2
     }))
+    const failure = new Error('Cannot delete user')
     deleteUser.mockImplementation(async (id: number) => {
-      if (failedIds.includes(id)) throw new Error('Cannot delete user')
+      if (failedIds.includes(id)) throw failure
     })
     const wrapper = mountBulkDeleteView()
     await flushPromises()
@@ -238,9 +239,12 @@ describe('admin UsersView', () => {
     await wrapper.get('[data-test="bulk-delete-users"]').trigger('click')
     expect(deleteUser).not.toHaveBeenCalled()
 
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    onTestFinished(() => { consoleError.mockRestore() })
     await wrapper.get('[data-test="confirm-delete"]').trigger('click')
     await flushPromises()
 
+    expect(consoleError.mock.calls).toEqual(failedIds.map(() => ['Error deleting user:', failure]))
     expect(deleteUser.mock.calls).toEqual([[42], [43]])
     expect(wrapper.get('[data-test="selected-keys"]').text()).toBe(remaining)
     expect(wrapper.find('[data-test="delete-dialog"]').exists()).toBe(false)

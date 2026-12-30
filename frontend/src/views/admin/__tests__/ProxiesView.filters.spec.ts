@@ -23,6 +23,8 @@ const mountView = () => shallowMount(ProxiesView, {
   global: {
     stubs: {
       AppLayout: { template: '<div><slot /></div>' },
+      // The shallow layout has no top bar. Keep the create action in its inline slot.
+      HeaderActions: { template: '<slot />' },
       TablePageLayout: {
         template: '<div><slot name="filters" /><slot name="table" /><slot name="pagination" /></div>'
       },
@@ -65,6 +67,7 @@ describe('proxy list filter pagination', () => {
     expect(filters.findAll('select')).toHaveLength(2)
     const actions = wrapper.get('.proxy-toolbar-actions')
     expect(actions.findAll('button')).toHaveLength(7)
+    expect(actions.get('.btn-primary').text()).toContain('admin.proxies.createProxy')
     expect(actions.find('.mr-2').exists()).toBe(false)
     expect(actions.get('button').attributes('aria-label')).toBe('common.refresh')
   })

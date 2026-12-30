@@ -441,7 +441,9 @@ func (s *defaultOpenAIAccountScheduler) Select(
 			decision.StickyPreviousHit = true
 			decision.SelectedAccountID = selection.Account.ID
 			decision.SelectedAccountType = selection.Account.Type
-			if req.SessionHash != "" {
+			if req.StickyAccountID != selection.Account.ID && s.preserveUnsupportedSticky(ctx, req) {
+				selection.preserveStickyBinding = true
+			} else if req.SessionHash != "" {
 				_ = s.service.bindOpenAIStickySessionDuringSelection(ctx, req.GroupID, req.SessionHash, selection.Account.ID)
 			}
 			return selection, decision, nil
@@ -505,6 +507,40 @@ func (s *defaultOpenAIAccountScheduler) Select(
 	return selection, decision, nil
 }
 
+// Only a healthy binding in the same group can survive a temporary detour.
+// A real failure, a removed membership or an expired account must still yield.
+func (s *OpenAIGatewayService) preserveStickyForModel(ctx context.Context, account *Account, req OpenAIAccountScheduleRequest) bool {
+	if account == nil || req.RequestedModel == "" || !account.IsOpenAI() || NormalizeOpenAICompatiblePlatform(req.Platform) != PlatformOpenAI {
+		return false
+	}
+	if group, _ := ctx.Value(ctxkey.Group).(*Group); group != nil && group.Platform == PlatformComposite {
+		return false
+	}
+	if legacy, ok := ctx.Value(openAIStickyNativeRequirementsContextKey{}).(OpenAIAccountScheduleRequest); ok {
+		req.RequiredTransport = legacy.RequiredTransport
+		req.RequiredImageCapability = legacy.RequiredImageCapability
+	}
+	latest := s.recheckSelectedOpenAIAccountFromDB(ctx, account, req.GroupID, req.Platform, "", req.RequireCompact, req.RequiredCapability)
+	return latest != nil && s.openAIAccountMatchesSchedulingGroup(latest, req.GroupID) &&
+		!shouldClearStickySession(latest, req.RequestedModel) &&
+		!s.isOpenAIAccountRequestRuntimeBlocked(latest, "", req.RequireCompact) &&
+		s.isOpenAIAccountTransportCompatible(latest, req.RequiredTransport) &&
+		latest.SupportsOpenAIImageCapability(req.RequiredImageCapability) &&
+		!supportsOpenAIRequestModel(latest, req.RequestedModel, req.RequireCompact)
+}
+
+func (s *defaultOpenAIAccountScheduler) preserveUnsupportedSticky(ctx context.Context, req OpenAIAccountScheduleRequest) bool {
+	if req.StickyAccountID <= 0 || req.SessionHash == "" || req.RequestedModel == "" || req.PreserveStickyBinding {
+		return false
+	}
+	if _, excluded := req.ExcludedIDs[req.StickyAccountID]; excluded {
+		return false
+	}
+	a, err := s.service.getSchedulableAccount(ctx, req.StickyAccountID)
+	return err == nil && a != nil && !supportsOpenAIRequestModel(a, req.RequestedModel, req.RequireCompact) &&
+		s.service.preserveStickyForModel(ctx, a, req)
+}
+
 func (s *defaultOpenAIAccountScheduler) selectBySessionHash(
 	ctx context.Context,
 	req OpenAIAccountScheduleRequest,
@@ -545,14 +581,18 @@ func (s *defaultOpenAIAccountScheduler) selectBySessionHash(
 		clearBinding()
 		return nil, false, nil
 	}
-	if !s.isAccountRequestCompatible(ctx, account, req) {
-		return nil, false, nil
+	if ok, reason := s.isAccountRequestCompatibleReason(ctx, account, req); !ok {
+		return nil, reason == "model_not_supported" && s.service.preserveStickyForModel(ctx, account, req), nil
 	}
 	if !s.isAccountTransportCompatible(account, req.RequiredTransport) {
 		clearBinding()
 		return nil, false, nil
 	}
+	original := account
 	account = s.service.recheckSelectedOpenAIAccountFromDB(ctx, account, req.GroupID, req.Platform, req.RequestedModel, req.RequireCompact, req.RequiredCapability)
+	if account == nil && s.service.preserveStickyForModel(ctx, original, req) {
+		return nil, true, nil
+	}
 	if account == nil || !s.service.openAIAccountMatchesSchedulingGroup(account, req.GroupID) || !s.isAccountRequestCompatible(ctx, account, req) || !s.isAccountTransportCompatible(account, req.RequiredTransport) {
 		clearBinding()
 		return nil, false, nil
@@ -1559,11 +1599,32 @@ func (s openAISelectionFilterStats) summary(extra string) string {
 func (s *defaultOpenAIAccountScheduler) selectByLoadBalance(
 	ctx context.Context,
 	req OpenAIAccountScheduleRequest,
-) (*AccountSelectionResult, int, int, float64, error) {
+) (selected *AccountSelectionResult, count, limit int, skew float64, selectionErr error) {
 	budget := newOpenAISelectionProbeBudget()
 	accounts, err := s.service.listSchedulableAccounts(ctx, req.GroupID, req.Platform)
 	if err != nil {
 		return nil, 0, 0, 0, err
+	}
+	// Weighted selection and retry passes skip selectBySessionHash. Inspect
+	// the existing pool before model filtering so a normal sticky hit needs
+	// no extra cache read. Recheck only an apparent model mismatch.
+	if (req.StickyWeighted || req.FillScheduling) && !req.PreserveStickyBinding && req.StickyAccountID > 0 && req.RequestedModel != "" {
+		for i := range accounts {
+			if accounts[i].ID != req.StickyAccountID {
+				continue
+			}
+			if !supportsOpenAIRequestModel(&accounts[i], req.RequestedModel, req.RequireCompact) {
+				req.PreserveStickyBinding = s.preserveUnsupportedSticky(ctx, req)
+			}
+			break
+		}
+	}
+	if req.PreserveStickyBinding {
+		defer func() {
+			if selected != nil {
+				selected.preserveStickyBinding = true
+			}
+		}()
 	}
 	accounts, unsupported := filterAccountsSupportingRequestedModel(accounts, req.RequestedModel, req.RequireCompact)
 	if len(accounts) == 0 {
@@ -1667,46 +1728,58 @@ func (s *defaultOpenAIAccountScheduler) selectByLoadBalance(
 		}
 	}
 
-	if req.SubscriptionPriority {
-		subscriptionAccounts, regularAccounts := partitionOpenAIChatGPTSubscriptionAccounts(filtered)
-		if len(subscriptionAccounts) > 0 {
-			attempt := s.trySelectByLoadBalancePool(ctx, req, subscriptionAccounts, loadMap, budget)
-			if attempt.err != nil && (!attempt.noCompactCandidates || len(regularAccounts) <= 0) {
-				return nil, attempt.candidateCount, attempt.topK, attempt.loadSkew, attempt.err
-			}
-			if attempt.result != nil {
-				return attempt.result, attempt.candidateCount, attempt.topK, attempt.loadSkew, nil
-			}
-			if len(regularAccounts) > 0 {
-				regularAttempt := s.trySelectByLoadBalancePool(ctx, req, regularAccounts, loadMap, budget)
-				if regularAttempt.err != nil && !regularAttempt.noCompactCandidates {
-					return nil, regularAttempt.candidateCount, regularAttempt.topK, regularAttempt.loadSkew, regularAttempt.err
-				}
-				if regularAttempt.result != nil {
-					return regularAttempt.result, regularAttempt.candidateCount, regularAttempt.topK, regularAttempt.loadSkew, nil
-				}
-				var result *AccountSelectionResult
-				candidateCount, topK, loadSkew := regularAttempt.candidateCount, regularAttempt.topK, regularAttempt.loadSkew
-				fallbackErr := regularAttempt.err
-				if regularAttempt.err == nil {
-					result, candidateCount, topK, loadSkew, fallbackErr = s.finishLoadBalanceSelectionFallback(ctx, req, regularAttempt, budget, filterStats)
-					if fallbackErr == nil && result != nil {
-						return result, candidateCount, topK, loadSkew, nil
-					}
-				}
-				// 常规池既无法获取也无法排队（含仅剩不支持 compact 的候选）时，
-				// 回退到订阅池的等待计划：busy-but-waitable 的订阅账号不应因常规池存在
-				// 而被丢弃，否则开启订阅优先反而让本可排队成功的请求硬失败。
-				subResult, subCandidateCount, subTopK, subLoadSkew, subErr := s.finishLoadBalanceSelectionFallback(ctx, req, attempt, budget, filterStats)
-				if subErr == nil && subResult != nil {
-					return subResult, subCandidateCount, subTopK, subLoadSkew, nil
-				}
-				return result, candidateCount, topK, loadSkew, fallbackErr
-			}
-			return s.finishLoadBalanceSelectionFallback(ctx, req, attempt, budget, filterStats)
-		}
+	// Existing session and previous-response preferences keep their normal
+	// semantics. A fallback after exclusion may use the remaining owned pool.
+	weightedBinding := req.StickyWeighted && !req.FillScheduling && (req.StickyAccountID > 0 || req.StickyPreviousAccountID > 0)
+	selfFirst := req.UseUpstreamTokenCost && !weightedBinding && openAISelfOwnedFirst(ctx, req.GroupID, filtered)
+	var preferredAccounts, regularAccounts []*Account
+	if selfFirst {
+		preferredAccounts, regularAccounts = partitionOpenAIAccounts(filtered, isOpenAISelfOwned)
+	} else if req.SubscriptionPriority {
+		preferredAccounts, regularAccounts = partitionOpenAIChatGPTSubscriptionAccounts(filtered)
 	}
-
+	if len(preferredAccounts) > 0 {
+		attempt := s.trySelectByLoadBalancePool(ctx, req, preferredAccounts, loadMap, budget)
+		if attempt.err != nil && (!attempt.noCompactCandidates || len(regularAccounts) <= 0) {
+			return nil, attempt.candidateCount, attempt.topK, attempt.loadSkew, attempt.err
+		}
+		if attempt.result != nil {
+			return attempt.result, attempt.candidateCount, attempt.topK, attempt.loadSkew, nil
+		}
+		if len(regularAccounts) > 0 {
+			// A large busy self-owned pool must not spend the paid pool's
+			// entire probe budget. Keep each pass bounded independently.
+			regularBudget := budget
+			if selfFirst {
+				regularBudget = newOpenAISelectionProbeBudget()
+			}
+			regularAttempt := s.trySelectByLoadBalancePool(ctx, req, regularAccounts, loadMap, regularBudget)
+			if regularAttempt.err != nil && !regularAttempt.noCompactCandidates {
+				return nil, regularAttempt.candidateCount, regularAttempt.topK, regularAttempt.loadSkew, regularAttempt.err
+			}
+			if regularAttempt.result != nil {
+				return regularAttempt.result, regularAttempt.candidateCount, regularAttempt.topK, regularAttempt.loadSkew, nil
+			}
+			var result *AccountSelectionResult
+			candidateCount, topK, loadSkew := regularAttempt.candidateCount, regularAttempt.topK, regularAttempt.loadSkew
+			fallbackErr := regularAttempt.err
+			if regularAttempt.err == nil {
+				result, candidateCount, topK, loadSkew, fallbackErr = s.finishLoadBalanceSelectionFallback(ctx, req, regularAttempt, regularBudget, filterStats)
+				if fallbackErr == nil && result != nil {
+					return result, candidateCount, topK, loadSkew, nil
+				}
+			}
+			// 常规池既无法获取也无法排队（含仅剩不支持 compact 的候选）时，
+			// 回退到优先池的等待计划：busy-but-waitable 的优先账号不应因常规池存在
+			// 而被丢弃，否则开启优先策略反而让本可排队成功的请求硬失败。
+			subResult, subCandidateCount, subTopK, subLoadSkew, subErr := s.finishLoadBalanceSelectionFallback(ctx, req, attempt, budget, filterStats)
+			if subErr == nil && subResult != nil {
+				return subResult, subCandidateCount, subTopK, subLoadSkew, nil
+			}
+			return result, candidateCount, topK, loadSkew, fallbackErr
+		}
+		return s.finishLoadBalanceSelectionFallback(ctx, req, attempt, budget, filterStats)
+	}
 	attempt := s.trySelectByLoadBalancePool(ctx, req, filtered, loadMap, budget)
 	if attempt.err != nil {
 		return nil, attempt.candidateCount, attempt.topK, attempt.loadSkew, attempt.err
@@ -1717,17 +1790,54 @@ func (s *defaultOpenAIAccountScheduler) selectByLoadBalance(
 	return s.finishLoadBalanceSelectionFallback(ctx, req, attempt, budget, filterStats)
 }
 
+func isOpenAISelfOwned(a *Account) bool {
+	return a != nil && a.IsOpenAIOAuth() && a.RateMultiplier != nil && *a.RateMultiplier == 0
+}
+
+// Only promote an explicitly configured tier in a protected OpenAI text group.
+// A zero-cost API key, an ordinary subscription or a priority tie is not an
+// ownership signal. Never change the shared account or its other groups.
+func openAISelfOwnedFirst(ctx context.Context, groupID *int64, accounts []*Account) bool {
+	gate, _ := ctx.Value(openAIProfitControlGateCtxKey{}).(*openAIProfitControlGate)
+	if gate == nil || groupID == nil || gate.groupID != *groupID || gate.platform != PlatformOpenAI || len(accounts) < 2 {
+		return false
+	}
+	var lastOwned, firstPaid int
+	var owned, paid bool
+	for _, a := range accounts {
+		switch {
+		case isOpenAISelfOwned(a):
+			if !owned || a.Priority > lastOwned {
+				lastOwned = a.Priority
+			}
+			owned = true
+		case a != nil && a.IsOpenAIApiKey() && a.RateMultiplier != nil && *a.RateMultiplier > 0:
+			if !paid || a.Priority < firstPaid {
+				firstPaid = a.Priority
+			}
+			paid = true
+		default:
+			return false
+		}
+	}
+	return owned && paid && lastOwned < firstPaid
+}
+
 func partitionOpenAIChatGPTSubscriptionAccounts(accounts []*Account) ([]*Account, []*Account) {
-	subscriptionAccounts := make([]*Account, 0, len(accounts))
+	return partitionOpenAIAccounts(accounts, (*Account).IsOpenAIChatGPTSubscription)
+}
+
+func partitionOpenAIAccounts(accounts []*Account, preferred func(*Account) bool) ([]*Account, []*Account) {
+	preferredAccounts := make([]*Account, 0, len(accounts))
 	regularAccounts := make([]*Account, 0, len(accounts))
 	for _, account := range accounts {
-		if account != nil && account.IsOpenAIChatGPTSubscription() {
-			subscriptionAccounts = append(subscriptionAccounts, account)
+		if account != nil && preferred(account) {
+			preferredAccounts = append(preferredAccounts, account)
 			continue
 		}
 		regularAccounts = append(regularAccounts, account)
 	}
-	return subscriptionAccounts, regularAccounts
+	return preferredAccounts, regularAccounts
 }
 
 func (s *defaultOpenAIAccountScheduler) trySelectByLoadBalancePool(
@@ -2819,6 +2929,9 @@ func (s *OpenAIGatewayService) ReportOpenAIAccountScheduleResult(account *Accoun
 			healthTripped = s.rateLimitService.ObserveOpenAIAPIKeyHealthFailure(healthCtx, account, observedErr[0])
 		}
 	}
+	if !success && len(observedErr) > 0 && shouldRecordSyncedPoolFailure(account, observedErr[0]) {
+		s.recordOpenAIAccountModelTransientFailure(account, model, time.Now())
+	}
 	if success {
 		s.openaiOAuth429RetryStartedAt.Delete(accountID)
 		s.clearOpenAIAccountModelTransientState(accountID, normalizeOpenAIAccountModelTransientModel(model))
@@ -3242,8 +3355,9 @@ func openAIUpstreamCostFactors(accounts []*Account, now time.Time, oauthScheduli
 }
 
 type openAILegacyUpstreamRateOrder struct {
-	enabled bool
-	rates   map[int64]float64
+	selfFirst bool
+	enabled   bool
+	rates     map[int64]float64
 }
 
 func newOpenAILegacyUpstreamRateOrder(accounts []*Account, now time.Time, oauthSchedulingRateMultiplier float64) openAILegacyUpstreamRateOrder {
@@ -3278,12 +3392,24 @@ func openAISchedulingRate(account *Account, now time.Time, oauthSchedulingRateMu
 	if account != nil && account.IsOpenAIOAuthLike() {
 		return oauthSchedulingRateMultiplier, true
 	}
+	// A rejected or expired sync quote must not win the cost score as a
+	// spurious bargain. Observe-only keys retain their existing signal.
+	if isUpstreamBillingProbeAccount(account) && upstreamBillingRateSyncEnabled(account) {
+		cost := profitAccountCostAt(account, now)
+		return cost.rate, cost.valid
+	}
 	return openAIFreshUpstreamBillingRate(account, now)
 }
 
 // compare returns -1 when a should be selected before b, 1 when b should be
 // selected first, and 0 when the rate signal does not distinguish them.
 func (o openAILegacyUpstreamRateOrder) compare(a, b *Account) int {
+	if o.selfFirst && isOpenAISelfOwned(a) != isOpenAISelfOwned(b) {
+		if isOpenAISelfOwned(a) {
+			return -1
+		}
+		return 1
+	}
 	if !o.enabled || a == nil || b == nil {
 		return 0
 	}
@@ -3309,19 +3435,7 @@ func openAIFreshUpstreamBillingRate(account *Account, now time.Time) (float64, b
 		return 0, false
 	}
 	snapshot := decodeUpstreamBillingProbeSnapshot(account.Extra)
-	if snapshot == nil || (snapshot.Status != UpstreamBillingProbeStatusOK && snapshot.Status != UpstreamBillingProbeStatusFailed) ||
-		snapshot.ReceivedAt == nil || snapshot.ReceivedAt.IsZero() {
-		return 0, false
-	}
-	receivedAt := *snapshot.ReceivedAt
-	freshUntil := snapshot.FreshUntil
-	if freshUntil == nil && snapshot.Status == UpstreamBillingProbeStatusOK {
-		interval := snapshot.NextProbeAt.Sub(receivedAt)
-		if interval > 0 {
-			freshUntil = probeTimePtr(receivedAt.Add(2 * interval))
-		}
-	}
-	if freshUntil == nil || !freshUntil.After(receivedAt) || now.Before(receivedAt) || now.After(*freshUntil) {
+	if !upstreamBillingSnapshotFreshAt(snapshot, now) {
 		return 0, false
 	}
 	return upstreamBillingRateAt(snapshot.Data, now)

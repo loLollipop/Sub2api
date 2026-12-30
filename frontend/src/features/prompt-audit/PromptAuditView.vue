@@ -1,17 +1,14 @@
 <template>
   <AppLayout>
-    <div class="mx-auto max-w-[1600px] pb-4">
-      <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p class="text-xs font-semibold uppercase tracking-[0.16em] text-primary-600 dark:text-primary-400">{{ t('nav.securityAudit') }}</p>
-          <h1 class="page-title mt-1 text-gray-950 dark:text-white">{{ t('admin.promptAudit.title') }}</h1>
-          <p class="mt-2 max-w-3xl text-sm text-gray-500 dark:text-dark-300">{{ t('admin.promptAudit.description') }}</p>
-        </div>
-        <div v-if="draft" class="text-right text-xs text-gray-500 dark:text-dark-400">
-          <p>{{ t('admin.promptAudit.configVersion', { version: draft.config_version }) }}</p>
-          <p v-if="draft.updated_at" class="mt-1">{{ formatDate(draft.updated_at) }}</p>
-        </div>
-      </header>
+    <div class="prompt-audit">
+      <PageHeader :title="t('admin.promptAudit.title')" :description="t('admin.promptAudit.description')">
+        <template #actions>
+          <div v-if="draft" class="audit-version">
+            <span>{{ t('admin.promptAudit.configVersion', { version: draft.config_version }) }}</span>
+            <time v-if="draft.updated_at" :datetime="draft.updated_at">{{ formatDate(draft.updated_at) }}</time>
+          </div>
+        </template>
+      </PageHeader>
 
       <div v-if="loadErrors.config && !draft" role="alert" class="rounded-xl border border-red-200 bg-red-50 p-5 dark:border-red-900 dark:bg-red-950/30">
         <p class="text-sm text-red-700 dark:text-red-300">{{ loadErrors.config }}</p>
@@ -19,7 +16,7 @@
       </div>
 
       <template v-else>
-        <div class="mb-4" role="tablist" :aria-label="t('admin.promptAudit.title')">
+        <div class="audit-switcher" role="tablist" :aria-label="t('admin.promptAudit.title')">
           <div class="tabs inline-flex">
             <button
               v-for="tab in pageTabs"
@@ -148,6 +145,7 @@
 import { computed, defineComponent, h, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppLayout from '@/components/layout/AppLayout.vue'
+import PageHeader from '@/components/layout/PageHeader.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import { useAppStore } from '@/stores/app'
 import { extractApiErrorCode, extractApiErrorMessage } from '@/utils/apiError'
@@ -431,3 +429,53 @@ function formatDate(value: string): string {
 
 onMounted(loadInitial)
 </script>
+
+<style scoped>
+.prompt-audit { max-width: 1600px; margin-inline: auto; padding-bottom: 16px; }
+.prompt-audit > :deep(.workspace-page-header) { margin-bottom: 16px; }
+.audit-version {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  color: var(--ui-text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.audit-version > span {
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  border-radius: 7px;
+  padding: 3px 8px;
+  color: var(--ui-text-toned);
+}
+.audit-switcher { overflow-x: auto; margin-bottom: 16px; }
+.audit-switcher .tabs {
+  display: inline-flex;
+  white-space: nowrap;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 11px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-bg-muted);
+}
+.audit-switcher .tab {
+  min-height: 32px;
+  padding: 5px 14px;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ui-text-toned);
+}
+.audit-switcher .tab-active {
+  background: var(--ui-bg);
+  color: var(--ui-text-highlighted);
+  box-shadow: 0 0 0 1px var(--ui-border), 0 1px 3px rgb(0 0 0 / 6%);
+}
+.prompt-audit > .card { border-radius: var(--radius-card); box-shadow: none; }
+@media (max-width: 640px) {
+  .audit-switcher .tab { padding: 8px 13px; min-height: 40px; }
+  .prompt-audit .audit-version { gap: 6px; }
+}
+</style>

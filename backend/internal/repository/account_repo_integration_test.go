@@ -1785,3 +1785,34 @@ func idsOfAccounts(accounts []service.Account) []int64 {
 	}
 	return out
 }
+
+// Keep the reset timestamp and reason together. A stale fallback must
+// neither shorten the quota window nor rewrite other models' state.
+func (s *AccountRepoSuite) TestSetModelRateLimitIfLaterPreservesLongerReset() {
+	account := mustCreateAccount(s.T(), s.client, &service.Account{Name: "model-monotonic"})
+	cache := &schedulerCacheRecorder{}
+	s.repo.schedulerCache = cache
+	early := time.Now().UTC().Add(time.Minute).Truncate(time.Second)
+	late := early.Add(30 * time.Minute)
+	const model = "gpt-5.3-codex-spark"
+	s.Require().NoError(s.repo.SetModelRateLimitIfLater(s.ctx, account.ID, "other", early, "independent"))
+	s.Require().NoError(s.repo.SetModelRateLimit(s.ctx, account.ID, model, late, "explicit"))
+	s.Require().NoError(s.repo.SetModelRateLimitIfLater(s.ctx, account.ID, model, early, "fallback"))
+	s.Require().Len(cache.setAccounts, 3)
+	check := func(a *service.Account, until time.Time, reason string) {
+		limits := a.Extra["model_rate_limits"].(map[string]any)
+		entry := limits[model].(map[string]any)
+		s.Require().Equal(until.Format(time.RFC3339), entry["rate_limit_reset_at"])
+		s.Require().Equal(reason, entry["reason"])
+		s.Require().Equal("independent", limits["other"].(map[string]any)["reason"])
+		s.Require().Nil(a.RateLimitResetAt)
+	}
+	check(cache.setAccounts[2], late, "explicit")
+	got, err := s.repo.GetByID(s.ctx, account.ID)
+	s.Require().NoError(err)
+	check(got, late, "explicit")
+	s.Require().NoError(s.repo.SetModelRateLimitIfLater(s.ctx, account.ID, model, late.Add(time.Minute), "later"))
+	check(cache.setAccounts[3], late.Add(time.Minute), "later")
+	s.Require().NoError(s.repo.SetModelRateLimit(s.ctx, account.ID, model, early, "corrected"))
+	check(cache.setAccounts[4], early, "corrected")
+}

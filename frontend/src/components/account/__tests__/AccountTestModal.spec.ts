@@ -252,6 +252,66 @@ describe('AccountTestModal', () => {
     })
   })
 
+  it('OpenAI 空目录允许手动测试完整 ID，测试全部不会自动重跑临时模型', async () => {
+    getAvailableModels.mockResolvedValue([])
+    const request = vi.fn().mockResolvedValue(createStreamResponse([
+      'data: {"type":"test_complete","success":true}\n'
+    ]))
+    global.fetch = request
+    const wrapper = mountModal({ id: 42, name: 'OpenAI', platform: 'openai', type: 'apikey', status: 'active' })
+    await wrapper.setProps({ show: true })
+    await flushPromises()
+    expect(wrapper.text()).toContain('admin.accounts.batchTest.emptyCustomModels')
+    const search = wrapper.get('input.model-test-search')
+    for (const value of ['   ', 'gpt-*', 'two words']) {
+      await search.setValue(value)
+      expect(wrapper.find('[data-test="test-custom-model"]').exists()).toBe(false)
+    }
+    await search.setValue('  gpt-image-2.5-flare  ')
+    expect(request).not.toHaveBeenCalled()
+    await wrapper.get('[data-test="test-custom-model"]').trigger('click')
+    await flushPromises()
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(JSON.parse(request.mock.calls[0][1].body)).toMatchObject({
+      model_id: 'gpt-image-2.5-flare',
+      mode: 'default',
+      prompt: expect.stringContaining('cat')
+    })
+    expect(wrapper.find('[data-test="test-custom-model"]').exists()).toBe(false)
+    expect(wrapper.get('[data-test="test-all-models"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.model-test-status.is-success').exists()).toBe(true)
+    await wrapper.setProps({ show: false })
+    await wrapper.setProps({ show: true })
+    await flushPromises()
+    expect(wrapper.find('[data-test="row-test-gpt-image-2.5-flare"]').exists()).toBe(false)
+  })
+
+  it('生图别名带上提示词，关闭媒体后不会进入批量测试', async () => {
+    getAvailableModels.mockResolvedValue([
+      { id: 'paint', display_name: 'paint', image_generation: true },
+      { id: 'gpt-5.4', display_name: 'GPT-5.4' }
+    ])
+    const request = vi.fn().mockImplementation(() => Promise.resolve(createStreamResponse([
+      'data: {"type":"test_complete","success":true}\n'
+    ])))
+    global.fetch = request
+    const wrapper = mountModal({ id: 42, name: 'OpenAI', platform: 'openai', type: 'apikey', status: 'active' })
+    await wrapper.setProps({ show: true })
+    await flushPromises()
+    await wrapper.get('[data-test="row-test-paint"]').trigger('click')
+    await flushPromises()
+    expect(JSON.parse(request.mock.calls[0][1].body).prompt).toContain('cat')
+    await wrapper.get('.model-test-option input').setValue(false)
+    expect(wrapper.find('[data-test="row-test-paint"]').exists()).toBe(false)
+    await wrapper.get('input.model-test-search').setValue('paint')
+    expect(wrapper.find('[data-test="test-custom-model"]').exists()).toBe(false)
+    await wrapper.get('input.model-test-search').setValue('')
+    await wrapper.get('[data-test="test-all-models"]').trigger('click')
+    await flushPromises()
+    expect(request).toHaveBeenCalledTimes(2)
+    expect(JSON.parse(request.mock.calls[1][1].body).model_id).toBe('gpt-5.4')
+  })
+
   it('OpenAI Compact 探测会携带 compact 测试模式', async () => {
     getAvailableModels.mockResolvedValue([
       { id: 'gpt-5.4', display_name: 'GPT-5.4' }

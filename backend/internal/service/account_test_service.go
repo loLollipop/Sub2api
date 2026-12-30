@@ -22,6 +22,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -108,7 +109,7 @@ const (
 
 // isOpenAIImageModel checks if the model is an OpenAI image generation model (e.g. gpt-image-2).
 func isOpenAIImageModel(model string) bool {
-	return strings.HasPrefix(strings.ToLower(model), "gpt-image-")
+	return IsGPTImageGenerationModel(model)
 }
 
 func isGrokVideoGenerationModel(model string) bool {
@@ -182,8 +183,8 @@ func (s *AccountTestService) SetOpenAIGatewayService(gateway *OpenAIGatewayServi
 }
 
 // FetchOpenAIAccountModels uses the shared cached discovery path for the test picker.
-// It only fills picker-only gaps (local display-name fallbacks, OAuth image choices)
-// on its own copy; the shared catalog and its cache stay untouched.
+// Project configured API-key aliases and fill missing display names and image
+// choices on a private copy, leaving the shared catalog and cache untouched.
 func (s *AccountTestService) FetchOpenAIAccountModels(ctx context.Context, account *Account) ([]openai.Model, error) {
 	if s == nil || s.openaiGatewayService == nil {
 		return nil, errors.New("OpenAI model discovery service is unavailable")
@@ -192,10 +193,19 @@ func (s *AccountTestService) FetchOpenAIAccountModels(ctx context.Context, accou
 	if err != nil {
 		return nil, err
 	}
+	// Only API-key pickers project provider IDs to the account's public aliases.
+	// OAuth discovery retains this fork's driver list and local image choices.
+	body := response.Body
+	if account != nil && account.IsOpenAIApiKey() && !account.IsOpenAIPassthroughEnabled() && len(account.GetModelMapping()) > 0 {
+		body, err = projectAccountModelsBody(body, account, nil, false)
+		if err != nil {
+			return nil, fmt.Errorf("project OpenAI account models: %w", err)
+		}
+	}
 	var payload struct {
 		Data []openai.Model `json:"data"`
 	}
-	if err := json.Unmarshal(response.Body, &payload); err != nil {
+	if err := json.Unmarshal(body, &payload); err != nil {
 		return nil, fmt.Errorf("decode OpenAI account models: %w", err)
 	}
 	// Every entry in the picker is labelled by the same rule: the upstream display
@@ -212,8 +222,7 @@ func (s *AccountTestService) FetchOpenAIAccountModels(ctx context.Context, accou
 		}
 	}
 	// Codex discovery lists Responses drivers, not image_generation tool models.
-	// Add locally supported image choices only to the OAuth test picker; keep the
-	// shared upstream catalog and API-key discovery authoritative.
+	// Include locally supported image choices for OAuth accounts.
 	if account != nil && account.IsOpenAIOAuthLike() {
 		seen := make(map[string]bool, len(payload.Data))
 		for _, model := range payload.Data {
@@ -229,6 +238,32 @@ func (s *AccountTestService) FetchOpenAIAccountModels(ctx context.Context, accou
 			if IsGPTImageGenerationModel(model) && !strings.Contains(model, "*") && !seen[model] {
 				payload.Data = append(payload.Data, openai.Model{ID: model, Object: "model", Type: "model", OwnedBy: "openai", DisplayName: openaiCodexDisplayName(model)})
 			}
+		}
+	}
+	// API-key catalogs can omit image endpoints. Offer only explicitly mapped
+	// image models in the picker, without writing to the shared discovery cache.
+	if account != nil && account.IsOpenAIApiKey() && !account.IsOpenAIPassthroughEnabled() {
+		seen := make(map[string]struct{}, len(payload.Data))
+		for _, model := range payload.Data {
+			seen[model.ID] = struct{}{}
+		}
+		ids := make([]string, 0)
+		for key := range account.GetModelMapping() {
+			id := strings.TrimSpace(key)
+			if id == "" || strings.Contains(id, "*") {
+				continue
+			}
+			if _, exists := seen[id]; exists || !account.IsModelSupported(id) || !IsGPTImageGenerationModel(account.GetMappedModel(id)) {
+				continue
+			}
+			seen[id] = struct{}{}
+			ids = append(ids, id)
+		}
+		sort.Strings(ids)
+		for _, id := range ids {
+			payload.Data = append(payload.Data, openai.Model{
+				ID: id, Object: "model", Type: "model", OwnedBy: "openai", DisplayName: openaiCodexDisplayName(id),
+			})
 		}
 	}
 	return payload.Data, nil
@@ -776,16 +811,18 @@ func (s *AccountTestService) testOpenAIAccountConnection(c *gin.Context, account
 	mode = normalizeAccountTestMode(mode)
 
 	// Default to openai.DefaultTestModel for OpenAI testing
-	testModelID := modelID
+	testModelID := strings.TrimSpace(modelID)
 	if testModelID == "" {
 		testModelID = openai.DefaultTestModel
 	}
 
-	// Align test routing with gateway behavior: OpenAI accounts apply normal
-	// account model mapping. Native remote compaction v2 rides the ordinary
-	// /responses wire and does NOT apply the legacy compact-only mapping
-	// (post-#5641 semantics: compact_model_mapping is /responses/compact-only).
-	testModelID = account.GetMappedModel(testModelID)
+	// Resolve aliases once. Passthrough preserves the request model and
+	// compact-only mapping remains confined to /responses/compact.
+	if account != nil && !account.IsOpenAIPassthroughEnabled() {
+		if mapped := strings.TrimSpace(account.GetMappedModel(testModelID)); mapped != "" {
+			testModelID = mapped
+		}
+	}
 	if mode == AccountTestModeCompact {
 		return s.testOpenAICompactConnection(c, account, testModelID)
 	}
@@ -3208,7 +3245,8 @@ func (s *AccountTestService) testOpenAIImageOAuth(c *gin.Context, ctx context.Co
 	}
 	applyOpenAIImagesDefaults(parsed)
 
-	upstreamModel := account.GetMappedModel(parsed.Model)
+	// testOpenAIAccountConnection already resolved the model once, including passthrough.
+	upstreamModel := parsed.Model
 	payload, targetURL, err := buildOpenAIImagesOAuthPayload(parsed, upstreamModel)
 	if err != nil {
 		return s.sendErrorAndEnd(c, fmt.Sprintf("Failed to build image request: %s", err.Error()))

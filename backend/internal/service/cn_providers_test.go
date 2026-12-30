@@ -4,6 +4,7 @@ package service
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -923,7 +924,9 @@ func TestNormalizeDeepSeekResponsesRequestBodyPreservesNativeDuplicateMedia(t *t
 	body := []byte(`{"model":"alias","input":[{"type":"function_call","call_id":"call_a","name":"view_image","arguments":"{}"},{"type":"function_call_output","call_id":"call_a","output":[{"type":"input_image","image_url":"data:image/png;base64,QQ=="}]},{"type":"function_call_output","call_id":"call_a","output":[{"type":"input_image","image_url":"data:image/png;base64,Qg=="}]}]}`)
 	account := &Account{Platform: PlatformDeepseek, Type: AccountTypeAPIKey, Credentials: map[string]any{"api_protocol": APIProtocolResponses}}
 	normalized := normalizeDeepSeekResponsesRequestBody(account, body)
-	require.Equal(t, body, normalized)
+	require.Equal(t, "call_a", gjson.GetBytes(normalized, "input.1.call_id").String())
+	require.Equal(t, "call_a_dup2", gjson.GetBytes(normalized, "input.2.call_id").String())
+	require.Equal(t, string(body), strings.ReplaceAll(string(normalized), "call_a_dup2", "call_a"))
 }
 
 func TestNormalizeDeepSeekResponsesRequestBodyDropsDuplicateCallID(t *testing.T) {
@@ -934,7 +937,13 @@ func TestNormalizeDeepSeekResponsesRequestBodyDropsDuplicateCallID(t *testing.T)
 		Credentials: map[string]any{"api_protocol": APIProtocolResponses},
 	}
 	normalized := normalizeDeepSeekResponsesRequestBody(account, body)
-	require.Equal(t, body, normalized)
+	const id = "call_00_Q5acE0gqo6rWTzjZrAce4855"
+	require.Equal(t, []string{id, id + "_dup2", id, id + "_dup2"}, []string{
+		gjson.GetBytes(normalized, "input.0.call_id").String(), gjson.GetBytes(normalized, "input.1.call_id").String(),
+		gjson.GetBytes(normalized, "input.2.call_id").String(), gjson.GetBytes(normalized, "input.3.call_id").String(),
+	})
+	require.Equal(t, string(body), strings.ReplaceAll(string(normalized), id+"_dup2", id))
+	require.Equal(t, normalized, normalizeDeepSeekResponsesRequestBody(account, normalized))
 
 	byModel := &Account{Platform: PlatformOpenAI, Type: AccountTypeAPIKey}
 	modelBody := []byte(`{"model":"deepseek-v4.1-flash","input":[{"type":"function_call","call_id":"call_a","name":"do"},{"type":"function_call","call_id":"call_a","name":"do"},{"type":"function_call_output","call_id":"call_a","output":"1"}]}`)

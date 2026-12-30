@@ -2,7 +2,7 @@ package service
 
 // 分组利润控制离线预演：使用生产只读导出的分组配置、账号倍率、探测状态、
 // 用户覆盖倍率与主力模型清单，复用线上 U/D/epsilon 语义推演准入。
-// 探测状态仅用于解释账号倍率来源是否健康，不影响准入结论。
+// 自动同步的上游成本与在线准入共用同一时刻的峰谷规则和回退逻辑。
 
 import (
 	"math"
@@ -45,13 +45,15 @@ const (
 
 // ProfitPreviewAccountVerdict 是单账号的预演结论。
 type ProfitPreviewAccountVerdict struct {
-	AccountID   int64    `json:"account_id"`
-	Name        string   `json:"name"`
-	Platform    string   `json:"platform"`
-	Class       string   `json:"class"`
-	AccountRate *float64 `json:"account_rate,omitempty"`
-	RateSource  string   `json:"rate_source"`
-	Warnings    []string `json:"warnings,omitempty"`
+	AccountID         int64    `json:"account_id"`
+	Name              string   `json:"name"`
+	Platform          string   `json:"platform"`
+	Class             string   `json:"class"`
+	AccountRate       *float64 `json:"account_rate,omitempty"`
+	StoredAccountRate *float64 `json:"stored_account_rate,omitempty"`
+	ProbeApplied      bool     `json:"probe_applied"`
+	RateSource        string   `json:"rate_source"`
+	Warnings          []string `json:"warnings,omitempty"`
 	// RejectedUnderMinD 表示账号在最低有效 D（用户覆盖最坏口径）下会被排除。
 	RejectedUnderMinD bool `json:"rejected_under_min_d,omitempty"`
 	// SupportedModels 为该账号支持的主力模型子集。
@@ -163,37 +165,42 @@ func previewAccountProfitAdmission(
 		Platform:   account.Platform,
 		RateSource: ProfitPreviewRateSourceManual,
 	}
+	cost := profitAccountCostAt(account, evalAt)
 	if enabled, _ := account.Extra[UpstreamBillingRateSyncEnabledExtraKey].(bool); enabled {
 		verdict.RateSource = ProfitPreviewRateSourceUpstreamProbe
-		verdict.Warnings = append(verdict.Warnings, profitPreviewProbeWarnings(account, evalAt)...)
+		verdict.ProbeApplied = cost.probeApplied
+		snapshot := cost.snapshot
+		if !isUpstreamBillingProbeAccount(account) || !upstreamBillingRateSyncEnabled(account) {
+			snapshot = decodeUpstreamBillingProbeSnapshot(account.Extra)
+		}
+		verdict.Warnings = append(verdict.Warnings, profitPreviewProbeWarnings(snapshot, evalAt)...)
+		if !cost.probeApplied && cost.valid {
+			verdict.Warnings = append(verdict.Warnings, "using_stored_rate")
+		}
 	} else if account.RateMultiplier != nil && *account.RateMultiplier == 1 {
 		verdict.Warnings = append(verdict.Warnings, ProfitPreviewWarningManualRateOne)
 	}
 
-	validRate := account.RateMultiplier != nil &&
-		!math.IsNaN(*account.RateMultiplier) &&
-		!math.IsInf(*account.RateMultiplier, 0) &&
-		*account.RateMultiplier >= 0
-	if validRate {
-		rate := *account.RateMultiplier
-		verdict.AccountRate = &rate
+	if cost.valid {
+		stored := *account.RateMultiplier
+		verdict.StoredAccountRate = &stored
+		verdict.AccountRate = &cost.rate
 	}
 	switch {
 	case !effectiveGate:
 		verdict.Class = ProfitPreviewClassAdmitted
-	case !validRate:
+	case !cost.valid:
 		verdict.Class = ProfitPreviewClassRejectedInvalidRate
-	case profitControlOverThreshold(*account.RateMultiplier, thresholdDefault):
+	case profitControlOverThreshold(cost.rate, thresholdDefault):
 		verdict.Class = ProfitPreviewClassRejectedThreshold
 	default:
 		verdict.Class = ProfitPreviewClassAdmitted
-		verdict.RejectedUnderMinD = profitControlOverThreshold(*account.RateMultiplier, thresholdMinD)
+		verdict.RejectedUnderMinD = profitControlOverThreshold(cost.rate, thresholdMinD)
 	}
 	return verdict
 }
 
-func profitPreviewProbeWarnings(account *Account, evalAt time.Time) []string {
-	snapshot := decodeUpstreamBillingProbeSnapshot(account.Extra)
+func profitPreviewProbeWarnings(snapshot *UpstreamBillingProbeSnapshot, evalAt time.Time) []string {
 	if snapshot == nil {
 		return []string{ProfitPreviewWarningProbeMissing}
 	}
@@ -203,7 +210,7 @@ func profitPreviewProbeWarnings(account *Account, evalAt time.Time) []string {
 	case UpstreamBillingProbeStatusUnsupported:
 		return []string{ProfitPreviewWarningProbeUnsupported}
 	case UpstreamBillingProbeStatusOK:
-		if snapshot.FreshUntil == nil || !evalAt.Before(*snapshot.FreshUntil) {
+		if !upstreamBillingSnapshotFreshAt(snapshot, evalAt) {
 			return []string{ProfitPreviewWarningProbeStale}
 		}
 	}

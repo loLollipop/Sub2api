@@ -26,6 +26,10 @@ func TestAccountCustomUsageRoutesRequireAdmin(t *testing.T) {
 	})
 	RegisterAdminRoutes(router.Group("/api/v1"), h, auth, middleware.AuditLogMiddleware(func(c *gin.Context) { c.Next() }), middleware.StepUpAuthMiddleware(func(c *gin.Context) { c.Next() }), nil, nil)
 	for _, route := range []struct{ method, path string }{
+		{http.MethodGet, "/api/v1/admin/accounts/upstream-hosts"},
+		{http.MethodGet, "/api/v1/admin/upstream-monitor/overview"},
+		{http.MethodGet, "/api/v1/admin/upstream-monitor/accounts"},
+		{http.MethodPost, "/api/v1/admin/upstream-monitor/accounts/1/refresh"},
 		{http.MethodGet, "/api/v1/admin/accounts/1/custom-usage-config"}, {http.MethodPut, "/api/v1/admin/accounts/1/custom-usage-config"}, {http.MethodPost, "/api/v1/admin/accounts/1/custom-usage-query"}, {http.MethodPost, "/api/v1/admin/accounts/custom-usage-batch"},
 	} {
 		for _, token := range []string{"", "non-admin"} {

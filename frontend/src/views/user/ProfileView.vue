@@ -1,6 +1,7 @@
 <template>
   <AppLayout>
     <div data-testid="profile-shell" class="signal-account-page signal-profile">
+      <PageHeader :title="t('profile.title')" />
       <ProfileInfoCard :user="user" :oidc-provider-name="oidcOAuthProviderName" :stats="profileStats" :stats-state="statsState" />
 
       <div class="profile-settings-grid">
@@ -91,6 +92,8 @@ import BaseDialog from '@/components/common/BaseDialog.vue'
 import ProfileIdentityBindingsSection from '@/components/user/profile/ProfileIdentityBindingsSection.vue'
 import { Icon } from '@/components/icons'
 import AppLayout from '@/components/layout/AppLayout.vue'
+import './user-workspace.css'
+import PageHeader from '@/components/layout/PageHeader.vue'
 import ProfileBalanceNotifyCard from '@/components/user/profile/ProfileBalanceNotifyCard.vue'
 import ProfileInfoCard from '@/components/user/profile/ProfileInfoCard.vue'
 import ProfilePasswordForm from '@/components/user/profile/ProfilePasswordForm.vue'

@@ -1,6 +1,6 @@
 <template>
   <AppLayout>
-    <div class="signal-dashboard">
+    <div class="signal-dashboard dashboard-layout">
       <PageHeader :title="t('dashboard.overview')" />
       <AnalyticsToolbar refresh :loading="loading || loadingCharts" @refresh="refreshAll">
         <template #date><DateRangePicker v-model:start-date="startDate" v-model:end-date="endDate" @change="changeChartRange" /></template>
@@ -56,6 +56,7 @@ import { usageAPI, type UserDashboardStats as UserStatsType } from '@/api/usage'
 import { getMyPlatformQuotas } from '@/api/user'
 import { formatDateLocalInput } from '@/utils/format'
 import type { UsageLog, TrendDataPoint, ModelStat, PlatformQuotaItem } from '@/types'
+import '@/components/dashboard/dashboard-layout.css'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import AnalyticsToolbar from '@/components/dashboard/AnalyticsToolbar.vue'
@@ -213,15 +214,16 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.signal-dashboard { display: grid; gap: 18px; min-width: 0; color: var(--signal-text); }
 .signal-loading { display: flex; justify-content: center; padding: 40px 0; }
 .signal-error { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 24px 0; color: var(--signal-muted); font-size: 13px; }
-.signal-dashboard-details { margin-top: 24px; border-top: 1px solid var(--signal-line); }
-.signal-disclosure { border-bottom: 1px solid var(--signal-line); }
-.signal-disclosure > summary { display: flex; align-items: center; gap: 10px; min-height: 52px; list-style: none; cursor: pointer; font-size: 13px; font-weight: 500; }
+.signal-dashboard-details { padding: 0 clamp(12px, 1.5vw, 20px); border: 1px solid var(--ui-border); border-radius: var(--radius-card, 16px); background: var(--ui-bg); box-shadow: var(--dashboard-shadow); }
+.signal-disclosure + .signal-disclosure { border-top: 1px solid var(--signal-line); }
+.signal-disclosure[open] { padding-bottom: 12px; }
+.signal-disclosure > summary { display: flex; align-items: center; gap: 10px; min-height: 52px; list-style: none; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--ui-text-highlighted); }
 .signal-disclosure > summary::-webkit-details-marker { display: none; }
 .signal-disclosure > summary > span { flex: 1; min-width: 0; }
 .signal-disclosure > summary > svg { color: var(--signal-muted); flex-shrink: 0; }
+.signal-disclosure[open] > summary > svg:first-child { color: var(--ui-primary); }
 .signal-disclosure[open] > summary > svg:last-child { transform: rotate(180deg); }
 .signal-disclosure > summary:focus-visible { outline: 2px solid var(--signal-accent); outline-offset: -2px; }
 </style>

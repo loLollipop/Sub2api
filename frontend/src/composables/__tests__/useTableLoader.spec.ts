@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { onUnmounted } from 'vue'
 import { useTableLoader } from '@/composables/useTableLoader'
 
 // Mock @vueuse/core 的 useDebounceFn
@@ -163,6 +164,16 @@ describe('useTableLoader', () => {
   // --- 搜索防抖 ---
 
   describe('搜索防抖', () => {
+    it('does not send a queued filter request after unmount', async () => {
+      const fetchFn = createMockFetchFn()
+      const { debouncedReload } = useTableLoader({ fetchFn })
+      debouncedReload()
+      const dispose = vi.mocked(onUnmounted).mock.calls[0][0]
+      dispose()
+      await vi.runAllTimersAsync()
+      expect(fetchFn).not.toHaveBeenCalled()
+    })
+
     it('debouncedReload 在 300ms 内多次调用只执行一次', async () => {
       const fetchFn = createMockFetchFn()
       const { debouncedReload } = useTableLoader({ fetchFn })

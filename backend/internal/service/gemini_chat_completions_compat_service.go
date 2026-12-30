@@ -288,7 +288,7 @@ func (s *GeminiMessagesCompatService) forwardClaudeBodyAsChatCompletions(
 	if clientStream {
 		streamRes, err := s.handleChatCompletionsStreamingResponseFromGemini(c, resp, startTime, originalModel, account.Type == AccountTypeOAuth, includeUsage)
 		if err != nil {
-			if !errors.Is(err, errSSETransportLimit) || streamRes == nil {
+			if streamRes == nil {
 				return nil, err
 			}
 			streamReadErr = err
@@ -301,7 +301,7 @@ func (s *GeminiMessagesCompatService) forwardClaudeBodyAsChatCompletions(
 		collected, usageObj, err := collectGeminiSSE(s.cfg, resp.Body, account.Type == AccountTypeOAuth)
 		if err != nil {
 			writeErr := s.writeChatCompletionsError(c, http.StatusBadGateway, "upstream_error", "Failed to read upstream stream")
-			if !errors.Is(err, errSSETransportLimit) || !usageObj.hasObservedTokens() {
+			if !usageObj.hasObservedTokens() {
 				return nil, writeErr
 			}
 			usage = usageObj
@@ -840,7 +840,7 @@ func (s *GeminiMessagesCompatService) handleChatCompletionsStreamingResponseFrom
 				clientDisconnect = true
 				return streamResult(), nil
 			}
-			if errors.Is(err, errSSETransportLimit) && usage.hasObservedTokens() {
+			if usage.hasObservedTokens() {
 				return streamResult(), err
 			}
 			return nil, fmt.Errorf("stream read error: %w", err)

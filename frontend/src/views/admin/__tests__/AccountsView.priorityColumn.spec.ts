@@ -107,6 +107,31 @@ describe('admin AccountsView priority column preferences', () => {
     })
   })
 
+  it('keeps billing and balance visible in a fresh layout, without replacing saved choices', async () => {
+    const fresh = mountView()
+    await flushPromises()
+    for (const key of ['priority', 'custom_usage', 'upstream_billing_rate']) {
+      expect(fresh.find(`[data-column="${key}"]`).exists()).toBe(true)
+    }
+    for (const key of ['id', 'last_used_at', 'expires_at']) {
+      expect(fresh.find(`[data-column="${key}"]`).exists()).toBe(false)
+    }
+    const visible = fresh.findAll('[data-column]').map(node => node.attributes('data-column'))
+    const groupColumn = visible.indexOf('groups')
+    expect(groupColumn).toBeGreaterThan(-1)
+    expect(visible.slice(groupColumn, groupColumn + 4)).toEqual(['groups', 'usage', 'custom_usage', 'upstream_billing_rate'])
+    fresh.unmount()
+    localStorage.setItem('account-hidden-columns', JSON.stringify(['priority']))
+    localStorage.setItem('account-hidden-columns-version', 'scheduler-score-hidden-by-default')
+    const saved = mountView()
+    await flushPromises()
+    for (const key of ['id', 'last_used_at', 'expires_at']) {
+      expect(saved.find(`[data-column="${key}"]`).exists()).toBe(true)
+    }
+    expect(saved.find('[data-column="priority"]').exists()).toBe(false)
+    saved.unmount()
+  })
+
   it('shows priority as a sortable column for fresh preferences', async () => {
     const wrapper = mountView()
     await flushPromises()

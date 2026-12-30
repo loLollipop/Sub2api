@@ -1,67 +1,54 @@
 <template>
   <AppLayout>
-    <div class="plugins-workspace space-y-5">
-      <section
-        class="flex flex-col gap-4 border-b border-gray-200 pb-5 dark:border-dark-700 sm:flex-row sm:items-end sm:justify-between"
+    <div class="admin-tools-workspace plugins-workspace">
+      <PageHeader
+        class="admin-tools-heading"
+        :title="t('admin.plugins.title')"
+        :description="t('admin.plugins.description')"
       >
-        <div class="min-w-0">
-          <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-            {{ t("admin.plugins.title") }}
-          </h2>
-          <p class="mt-1 max-w-3xl text-sm text-gray-500 dark:text-gray-400">
-            {{ t("admin.plugins.description") }}
-          </p>
-          <div
-            class="mt-3 flex flex-wrap gap-2 text-xs text-gray-600 dark:text-gray-300"
-          >
-            <span class="rounded bg-gray-100 px-2 py-1 dark:bg-dark-700">{{
-              t("admin.plugins.onlyOpenAI")
-            }}</span>
-            <span class="rounded bg-gray-100 px-2 py-1 dark:bg-dark-700">{{
-              t("admin.plugins.noAccountCoupling")
-            }}</span>
+        <template #actions>
+          <div class="plugins-heading-actions flex flex-wrap items-center gap-2">
+            <input
+              ref="fileInput"
+              class="hidden"
+              type="file"
+              accept=".s2plugin,application/zip"
+              @change="handleFileSelected"
+            />
+            <button
+              type="button"
+              class="btn btn-primary"
+              :disabled="uploading"
+              @click="fileInput?.click()"
+            >
+              <Icon name="upload" size="sm" />
+              {{ uploading ? t("common.processing") : t("admin.plugins.upload") }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              :disabled="loading"
+              :title="t('common.refresh')"
+              @click="loadPlugins"
+            >
+              <Icon name="refresh" size="sm" />
+              <span class="sr-only">{{ t("common.refresh") }}</span>
+            </button>
           </div>
-        </div>
+        </template>
+      </PageHeader>
 
-        <div class="plugins-heading-actions flex flex-wrap items-center gap-2">
-          <input
-            ref="fileInput"
-            class="hidden"
-            type="file"
-            accept=".s2plugin,application/zip"
-            @change="handleFileSelected"
-          />
-          <button
-            type="button"
-            class="btn btn-primary"
-            :disabled="uploading"
-            @click="fileInput?.click()"
-          >
-            <Icon name="upload" size="sm" />
-            {{ uploading ? t("common.processing") : t("admin.plugins.upload") }}
-          </button>
-          <button
-            type="button"
-            class="btn btn-secondary"
-            :disabled="loading"
-            :title="t('common.refresh')"
-            @click="loadPlugins"
-          >
-            <Icon name="refresh" size="sm" />
-            <span class="sr-only">{{ t("common.refresh") }}</span>
-          </button>
-        </div>
-      </section>
-
-      <p class="text-xs text-gray-500 dark:text-gray-400">
+      <p class="admin-tools-help">
         {{ t("admin.plugins.uploadHint") }}
       </p>
 
-      <div
-        class="plugins-notice rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200"
-      >
+      <div class="plugins-notice admin-tools-notice">
         <p>{{ t("admin.plugins.runtimeNotice") }}</p>
         <p class="mt-1">{{ t("admin.plugins.menuNotice") }}</p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <span class="admin-tools-badge">{{ t("admin.plugins.onlyOpenAI") }}</span>
+          <span class="admin-tools-badge">{{ t("admin.plugins.noAccountCoupling") }}</span>
+        </div>
       </div>
 
       <div
@@ -73,7 +60,7 @@
 
       <div
         v-else-if="plugins.length === 0"
-        class="flex min-h-56 flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 px-6 text-center dark:border-dark-600"
+        class="admin-tools-empty"
       >
         <Icon name="cube" size="xl" class="text-gray-400" />
         <p class="mt-3 font-medium text-gray-800 dark:text-gray-200">
@@ -84,19 +71,19 @@
         </p>
       </div>
 
-      <div v-else class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <div v-else class="plugins-list">
         <article
           v-for="plugin in plugins"
           :key="plugin.id"
-          class="card overflow-hidden border border-gray-200 dark:border-dark-700"
+          class="card plugin-card"
         >
           <div
-            class="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 p-5 dark:border-dark-700"
+            class="plugin-card-heading"
           >
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2">
                 <h3
-                  class="truncate text-base font-semibold text-gray-900 dark:text-white"
+                  class="break-words text-base font-semibold text-gray-900 dark:text-white"
                 >
                   {{ plugin.name }}
                 </h3>
@@ -131,7 +118,7 @@
             </button>
           </div>
 
-          <div class="grid grid-cols-1 gap-x-6 gap-y-4 p-5 md:grid-cols-2">
+          <div class="plugin-card-body">
             <div>
               <p class="text-xs font-medium uppercase text-gray-500">
                 {{ t("admin.plugins.compatibility") }}
@@ -334,6 +321,8 @@
 </template>
 
 <script setup lang="ts">
+import './admin-tools.css'
+import PageHeader from "@/components/layout/PageHeader.vue";
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import {

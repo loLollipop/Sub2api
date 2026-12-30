@@ -1,24 +1,24 @@
 <template>
   <AppLayout>
     <div class="custom-page-layout">
-      <div class="card flex-1 min-h-0 overflow-hidden">
-        <div v-if="loading" class="flex h-full items-center justify-center py-12">
+      <div class="custom-page-card relative min-h-0 flex-1 overflow-hidden">
+        <div v-if="loading" class="flex h-full items-center justify-center py-12" role="status" :aria-label="t('common.loading')">
           <div
-            class="h-8 w-8 animate-spin rounded-full border-2 border-primary-500 border-t-transparent"
+            class="h-8 w-8 animate-spin motion-reduce:animate-none rounded-full border-2 border-primary-500 border-t-transparent"
           ></div>
         </div>
 
         <div
           v-else-if="!menuItem"
-          class="flex h-full items-center justify-center p-10 text-center"
+          class="flex h-full items-center justify-center p-4 text-center sm:p-8"
         >
           <div class="max-w-md">
             <div
-              class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 dark:bg-dark-700"
+              class="custom-page-empty-icon mx-auto mb-3 flex h-10 w-10 items-center justify-center"
             >
               <Icon name="link" size="lg" class="text-gray-400" />
             </div>
-            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
+            <h3 class="text-sm font-semibold">
               {{ t('customPage.notFoundTitle') }}
             </h3>
             <p class="mt-2 text-sm text-gray-500 dark:text-dark-400">
@@ -36,11 +36,11 @@
           >
             <div class="toc-header">
               <span class="toc-title">{{ t('customPage.tableOfContents') }}</span>
-              <button class="toc-close-btn" @click="tocVisible = false">
+              <button type="button" class="toc-close-btn" :aria-label="t('common.close')" @click="tocVisible = false">
                 <Icon name="chevronLeftSmall" size="none" width="16" height="16" :stroke-width="2" />
               </button>
             </div>
-            <nav class="toc-nav">
+            <nav class="toc-nav" :aria-label="t('customPage.tableOfContents')">
               <a
                 v-for="item in tocItems"
                 :key="item.id"
@@ -60,6 +60,7 @@
           <!-- TOC Toggle Button (when collapsed) -->
           <button
             v-show="!tocVisible && tocItems.length > 0"
+            type="button"
             class="toc-toggle-btn"
             @click="tocVisible = true"
           >
@@ -70,21 +71,22 @@
           <!-- Content -->
           <div
             ref="markdownContainer"
-            class="markdown-page-content flex-1 h-full overflow-auto p-6 md:p-10"
+            class="markdown-page-content min-w-0 flex-1 h-full overflow-auto p-4 sm:p-6"
+            :class="{ 'markdown-page-content--with-toggle': !tocVisible && tocItems.length > 0 }"
             v-html="renderedHtml"
             @scroll="onContentScroll"
           ></div>
         </div>
 
         <!-- URL not configured -->
-        <div v-else-if="!isValidUrl" class="flex h-full items-center justify-center p-10 text-center">
+        <div v-else-if="!isValidUrl" class="flex h-full items-center justify-center p-4 text-center sm:p-8">
           <div class="max-w-md">
             <div
-              class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 dark:bg-dark-700"
+              class="custom-page-empty-icon mx-auto mb-3 flex h-10 w-10 items-center justify-center"
             >
               <Icon name="link" size="lg" class="text-gray-400" />
             </div>
-            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
+            <h3 class="text-sm font-semibold">
               {{ t('customPage.notConfiguredTitle') }}
             </h3>
             <p class="mt-2 text-sm text-gray-500 dark:text-dark-400">
@@ -467,19 +469,40 @@ onUnmounted(() => {
 
 <style scoped>
 .custom-page-layout {
-  @apply flex flex-col;
-  height: calc(100vh - 64px - 4rem);
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  height: calc(100dvh - var(--shell-height, 64px) - 2 * var(--workspace-pad-y, 24px));
+}
+
+.custom-page-card {
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-card);
+  background: var(--ui-bg);
+  color: var(--ui-text-highlighted);
+}
+
+.custom-page-empty-icon {
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-control);
+  color: var(--ui-text-muted);
+  background: var(--ui-bg-muted);
 }
 
 .toc-sidebar {
-  @apply flex flex-col h-full border-r border-gray-200 dark:border-dark-600 bg-gray-50 dark:bg-dark-800;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  flex-shrink: 0;
+  border-right: 1px solid var(--ui-border);
+  background: var(--ui-bg-muted);
   width: min(240px, 30%);
   min-width: 160px;
   max-width: 280px;
   overflow: hidden;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 639px) {
   .toc-sidebar {
     position: absolute;
     left: 0;
@@ -493,7 +516,8 @@ onUnmounted(() => {
 }
 
 .toc-header {
-  @apply flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-dark-600;
+  @apply flex items-center justify-between px-3 py-2;
+  border-bottom: 1px solid var(--ui-border);
 }
 
 .toc-title {
@@ -501,7 +525,9 @@ onUnmounted(() => {
 }
 
 .toc-close-btn {
-  @apply p-1 rounded text-gray-400 hover:text-gray-600 dark:hover:text-dark-200 hover:bg-gray-200 dark:hover:bg-dark-600 transition-colors;
+  @apply grid h-8 w-8 shrink-0 place-items-center transition-colors;
+  border-radius: var(--radius-control);
+  color: var(--ui-text-muted);
 }
 
 .toc-nav {
@@ -510,11 +536,13 @@ onUnmounted(() => {
 
 .toc-item {
   @apply block px-2 py-1.5 text-sm rounded transition-colors truncate;
-  @apply text-gray-600 dark:text-dark-300 hover:text-gray-900 dark:hover:text-white hover:bg-gray-200 dark:hover:bg-dark-600;
+  color: var(--ui-text-toned);
 }
 
 .toc-item.toc-active {
-  @apply text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/20 font-medium;
+  color: var(--ui-primary);
+  background: var(--signal-accent-soft);
+  font-weight: 600;
 }
 
 .toc-level-1 { padding-left: 8px; }
@@ -523,17 +551,29 @@ onUnmounted(() => {
 .toc-level-4 { padding-left: 44px; }
 
 .toc-toggle-btn {
-  @apply absolute left-2 top-2 z-10 flex items-center px-2 py-1.5 rounded-md text-sm;
-  @apply bg-white dark:bg-dark-700 border border-gray-200 dark:border-dark-500;
-  @apply text-gray-600 dark:text-dark-300 hover:bg-gray-100 dark:hover:bg-dark-600;
-  @apply shadow-sm transition-colors cursor-pointer;
+  @apply absolute left-2 top-2 z-10 flex min-h-8 cursor-pointer items-center px-2 transition-colors;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-control);
+  color: var(--ui-text-toned);
+  background: var(--ui-bg);
+}
+
+:is(.toc-close-btn, .toc-toggle-btn, .toc-item:not(.toc-active)):hover {
+  background: var(--ui-bg-elevated);
+  color: var(--ui-text-highlighted);
+}
+
+:is(.toc-close-btn, .toc-toggle-btn, .toc-item):focus-visible {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: -2px;
 }
 
 .custom-embed-shell {
-  @apply relative;
-  @apply h-full w-full overflow-hidden rounded-2xl;
-  @apply bg-gradient-to-b from-gray-50 to-white dark:from-dark-900 dark:to-dark-950;
-  @apply p-0;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ui-bg);
 }
 
 .custom-open-fab {
@@ -558,6 +598,11 @@ onUnmounted(() => {
   line-height: 1.7;
   color: inherit;
 }
+
+.markdown-page-content.markdown-page-content--with-toggle {
+  padding-top: 48px;
+}
+
 .markdown-page-content h1 { @apply text-3xl font-bold mt-8 mb-4 pb-2 border-b border-gray-200 dark:border-dark-600; }
 .markdown-page-content h2 { @apply text-2xl font-bold mt-6 mb-3; }
 .markdown-page-content h3 { @apply text-xl font-semibold mt-5 mb-2; }

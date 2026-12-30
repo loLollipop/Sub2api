@@ -58,7 +58,9 @@ func TestDeepSeekDedupeForwardRetainsArgumentsAndIdentity(t *testing.T) {
 			require.NotNil(t, result)
 			require.NotNil(t, upstream.lastReq)
 			if mode == "responses" {
-				require.JSONEq(t, string(body), string(upstream.lastBody), "native DeepSeek owns call-ID validation")
+				require.Equal(t, "call_a_dup2", gjson.GetBytes(upstream.lastBody, "input.2.call_id").String())
+				require.Equal(t, "call_a_dup2", gjson.GetBytes(upstream.lastBody, "input.3.call_id").String())
+				require.JSONEq(t, string(body), strings.ReplaceAll(string(upstream.lastBody), "call_a_dup2", "call_a"), "keep both calls and outputs intact")
 				return
 			}
 			require.NotContains(t, string(upstream.lastBody), "discarded")

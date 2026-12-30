@@ -1,0 +1,128 @@
+/* Only the dashboard toolbar spans the frame. Usage keeps its own filters. */
+.dashboard-layout {
+  --dashboard-gap: 22px;
+  --dashboard-gutter: var(--workspace-pad-x, 24px);
+  --dashboard-shadow: var(--app-shadow-card, 0 1px 2px rgb(0 0 0 / 3%), 0 4px 12px -8px rgb(0 0 0 / 7%));
+  container: dashboard / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--dashboard-gap);
+  min-width: 0;
+  color: var(--ui-text);
+}
+.signal-main .dashboard-layout > .analytics-toolbar {
+  width: auto;
+  justify-self: stretch;
+}
+.dashboard-layout > .analytics-toolbar {
+  min-height: 51px;
+  margin: 0 calc(-1 * var(--dashboard-gutter));
+  padding: 8px var(--dashboard-gutter) 9px calc(var(--dashboard-gutter) - 4px);
+  gap: 8px;
+  border-bottom: 1px solid var(--ui-border);
+}
+.dashboard-layout > .analytics-toolbar .analytics-date button.date-picker-trigger[aria-expanded],
+.dashboard-layout > .analytics-toolbar .analytics-granularity button.select-trigger[aria-expanded],
+.dashboard-layout > .analytics-toolbar button.analytics-refresh {
+  min-height: 32px;
+  padding: 5px 10px;
+  gap: 6px;
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control, 10px);
+  box-shadow: none;
+  background: transparent;
+}
+.dashboard-layout > .analytics-toolbar .analytics-date button.date-picker-trigger[aria-expanded] {
+  background: var(--ui-bg);
+  border-color: var(--ui-border-accented);
+}
+.dashboard-layout > .analytics-toolbar .date-picker-icon { color: var(--ui-text); }
+.dashboard-layout > .analytics-toolbar :is(.select-icon, .date-picker-chevron) { color: var(--ui-text-muted); }
+.dashboard-layout > .analytics-toolbar .analytics-granularity { width: max-content; }
+.dashboard-layout > .analytics-toolbar .analytics-granularity button.select-trigger[aria-expanded] { justify-content: flex-start; }
+.dashboard-layout > .analytics-toolbar .analytics-granularity .select-icon { margin-left: 0; }
+.dashboard-layout > .analytics-toolbar button.analytics-refresh { padding: 5px; }
+.dashboard-layout > .analytics-toolbar :is(.analytics-date, .analytics-granularity) button:is(.date-picker-trigger, .select-trigger):is(:hover, [aria-expanded="true"]),
+.dashboard-layout > .analytics-toolbar button.analytics-refresh:enabled:hover {
+  background: var(--ui-bg-elevated);
+  border-color: var(--ui-border-accented);
+}
+.dashboard-layout .dashboard-links {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+.dashboard-layout .dashboard-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-control, 12px);
+  background: var(--ui-bg);
+  box-shadow: var(--dashboard-shadow);
+  color: var(--ui-text-highlighted);
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.dashboard-layout .dashboard-link > svg {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  padding: 7px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--radius-control, 10px);
+  background: color-mix(in oklab, var(--ui-bg-elevated) 80%, var(--ui-bg));
+  color: var(--ui-text-toned);
+}
+.dashboard-layout .dashboard-link:is(:hover, :focus-visible) {
+  background: color-mix(in oklab, var(--ui-bg-elevated) 65%, var(--ui-bg));
+  border-color: var(--ui-border-accented);
+}
+.dashboard-layout .dashboard-link:is(:hover, :focus-visible) > svg {
+  background: var(--ui-bg-accented);
+  color: var(--ui-text-highlighted);
+}
+.dashboard-layout .dashboard-link[data-primary] {
+  border-color: color-mix(in oklab, var(--ui-primary) 35%, transparent);
+  background: color-mix(in oklab, var(--ui-primary) 6%, transparent);
+}
+.dashboard-layout .dashboard-link[data-primary] > svg {
+  border-color: color-mix(in oklab, var(--ui-primary) 25%, transparent);
+  background: color-mix(in oklab, var(--ui-primary) 12%, transparent);
+  color: var(--ui-primary);
+}
+.dashboard-layout .dashboard-link[data-primary]:is(:hover, :focus-visible) {
+  border-color: color-mix(in oklab, var(--ui-primary) 50%, transparent);
+  background: color-mix(in oklab, var(--ui-primary) 10%, transparent);
+}
+.dashboard-layout .dashboard-link:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-layout .dashboard-link,
+  .dashboard-layout .dashboard-link > svg { transition: background-color 150ms, color 150ms, border-color 150ms; }
+}
+@media (max-width: 767px) {
+  .dashboard-layout { --dashboard-gap: 16px; --dashboard-gutter: 16px; }
+  .dashboard-layout > .analytics-toolbar { padding-inline: var(--dashboard-gutter); gap: 6px; }
+  .dashboard-layout > .analytics-toolbar .analytics-date { max-width: calc(100% - 136px); }
+  .dashboard-layout > .analytics-toolbar .analytics-date button.date-picker-trigger[aria-expanded],
+  .dashboard-layout > .analytics-toolbar .analytics-granularity button.select-trigger[aria-expanded],
+  .dashboard-layout > .analytics-toolbar button.analytics-refresh {
+    min-height: 44px;
+    height: 44px;
+    border-color: var(--ui-border);
+    background: var(--ui-bg);
+  }
+  .dashboard-layout > .analytics-toolbar button.analytics-refresh { flex-basis: 44px; width: 44px; }
+  .dashboard-layout .dashboard-links { gap: 10px; }
+  .dashboard-layout .dashboard-link { gap: 8px; padding: 11px; font-size: 12px; }
+  .dashboard-layout .dashboard-link > svg { width: 28px; height: 28px; flex-basis: 28px; padding: 5px; }
+}

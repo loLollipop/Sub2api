@@ -4,25 +4,26 @@
       <template #header><PageHeader :title="t('admin.users.title')" :count="pagination.total" /></template>
       <!-- Search, filters, view tools, and primary actions -->
       <template #filters>
-        <div class="users-command-bar">
-          <div class="users-query-zone">
+        <div class="users-command-bar flex flex-wrap items-center gap-2">
+          <div class="users-query-zone flex min-w-0 flex-wrap items-center gap-2">
             <!-- Search Box -->
-            <div class="users-search relative">
+            <div class="users-search relative w-full sm:w-80">
               <Icon
                 name="search"
                 size="md"
-                class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
               />
               <input
                 v-model="searchQuery"
                 type="text"
+                :aria-label="t('admin.users.searchUsers')"
                 :placeholder="t('admin.users.searchUsers')"
                 class="input pl-10"
                 @input="handleSearch"
               />
             </div>
 
-            <div class="users-filter-row">
+            <div class="contents">
               <!-- Role Filter (visible when enabled) -->
               <div v-if="visibleFilters.has('role')" class="w-full sm:w-32">
               <Select
@@ -125,31 +126,34 @@
             </div>
           </div>
 
-          <div class="users-action-zone">
-            <div class="users-view-tools">
+          <div class="users-action-zone ml-auto flex flex-wrap items-center justify-end gap-2">
+            <div class="users-view-tools flex items-center gap-2">
               <!-- Refresh Button -->
               <button
                 @click="loadUsers"
                 :disabled="loading"
-                class="btn btn-secondary px-2 md:px-3"
+                class="btn btn-secondary btn-icon"
+                :aria-label="t('common.refresh')"
                 :title="t('common.refresh')"
               >
-                <Icon name="refresh" size="md" :class="loading ? 'animate-spin' : ''" />
+                <Icon name="refresh" size="sm" :class="loading ? 'animate-spin' : ''" />
               </button>
               <!-- Filter Settings Dropdown -->
               <div class="relative" ref="filterDropdownRef">
                 <button
                   @click="showFilterDropdown = !showFilterDropdown"
-                  class="btn btn-secondary px-2 md:px-3"
+                  class="btn btn-secondary gap-1.5 px-2"
+                  :aria-label="t('admin.users.filterSettings')"
+                  :aria-expanded="showFilterDropdown"
                   :title="t('admin.users.filterSettings')"
                 >
-                  <Icon name="filter" size="sm" class="md:mr-1.5" />
+                  <Icon name="filter" size="sm" class="shrink-0" />
                   <span class="hidden md:inline">{{ t('admin.users.filterSettings') }}</span>
                 </button>
                 <!-- Dropdown menu -->
                 <div
                   v-if="showFilterDropdown"
-                  class="absolute right-0 top-full z-50 mt-1 w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-dark-600 dark:bg-dark-800"
+                  class="absolute right-0 top-full z-50 mt-1 max-h-80 w-48 overflow-y-auto rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-dark-600 dark:bg-dark-800"
                 >
                   <!-- Built-in filters -->
                   <button
@@ -194,10 +198,12 @@
               <div class="relative" ref="columnDropdownRef">
                 <button
                   @click="showColumnDropdown = !showColumnDropdown"
-                  class="btn btn-secondary px-2 md:px-3"
+                  class="btn btn-secondary gap-1.5 px-2"
+                  :aria-label="t('admin.users.columnSettings')"
+                  :aria-expanded="showColumnDropdown"
                   :title="t('admin.users.columnSettings')"
                 >
-                  <Icon name="columns" size="none" class="h-4 w-4 md:mr-1.5" :stroke-width="1.5" />
+                  <Icon name="columns" size="none" class="h-4 w-4 shrink-0" :stroke-width="1.5" />
                   <span class="hidden md:inline">{{ t('admin.users.columnSettings') }}</span>
                 </button>
                 <!-- Dropdown menu -->
@@ -232,41 +238,41 @@
               <!-- Attributes Config Button -->
               <button
                 @click="showAttributesModal = true"
-                class="btn btn-secondary px-2 md:px-3"
+                class="btn btn-secondary btn-icon"
+                :aria-label="t('admin.users.attributes.configButton')"
                 :title="t('admin.users.attributes.configButton')"
               >
-                <Icon name="cog" size="sm" class="md:mr-1.5" />
-                <span class="hidden md:inline">{{ t('admin.users.attributes.configButton') }}</span>
+                <Icon name="cog" size="sm" />
+                <span class="sr-only">{{ t('admin.users.attributes.configButton') }}</span>
               </button>
             </div>
 
-            <div class="users-context-actions">
+            <div v-if="selectedCount > 0" class="users-context-actions flex flex-wrap items-center justify-end gap-2">
               <button
-                v-if="selectedCount > 0"
-                class="btn btn-secondary flex-1 md:flex-initial"
+                class="btn btn-secondary gap-1.5"
                 data-test="bulk-edit-limits"
                 @click="showBulkEditModal = true"
               >
-                <Icon name="users" size="md" class="mr-2" />
+                <Icon name="users" size="sm" />
                 {{ t('admin.users.bulkLimits.action', { count: selectedCount }) }}
               </button>
 
               <button
-                v-if="selectedCount > 0"
-                class="btn btn-danger flex-1 md:flex-initial"
+                class="btn btn-danger gap-1.5"
                 data-test="bulk-delete-users"
                 :disabled="bulkDeleting"
                 @click="bulkDeleteIds = [...selectedIds]"
               >
-                <Icon name="trash" size="md" class="mr-2" />
+                <Icon name="trash" size="sm" />
                 {{ t('admin.users.bulkDelete.action', { count: selectedCount }) }}
               </button>
-
-              <button @click="showCreateModal = true" class="btn btn-primary users-create-action">
-                <Icon name="plus" size="md" class="mr-2" />
+            </div>
+            <HeaderActions>
+              <button @click="showCreateModal = true" class="btn btn-primary gap-1.5">
+                <Icon name="plus" size="sm" />
                 {{ t('admin.users.createUser') }}
               </button>
-            </div>
+            </HeaderActions>
           </div>
         </div>
       </template>
@@ -290,15 +296,15 @@
           @update:selected-keys="handleSelectedKeysUpdate"
         >
           <template #cell-email="{ value }">
-            <div class="flex items-center gap-2">
+            <div class="flex min-w-0 items-center gap-2">
               <div
-                class="flex h-8 w-8 items-center justify-center rounded-full bg-primary-100 dark:bg-primary-900/30"
+                class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gray-100 dark:bg-dark-700"
               >
-                <span class="text-sm font-medium text-primary-700 dark:text-primary-300">
+                <span class="text-xs font-medium text-gray-600 dark:text-gray-300">
                   {{ value.charAt(0).toUpperCase() }}
                 </span>
               </div>
-              <span class="font-medium text-gray-900 dark:text-white">{{ value }}</span>
+              <span class="min-w-0 font-medium text-gray-900 [overflow-wrap:anywhere] dark:text-white lg:whitespace-nowrap">{{ value }}</span>
             </div>
           </template>
 
@@ -435,7 +441,7 @@
             <div class="flex items-center gap-2">
               <div class="group relative">
                 <button
-                  class="font-medium text-gray-900 underline decoration-dashed decoration-gray-300 underline-offset-4 transition-colors hover:text-primary-600 dark:text-white dark:decoration-dark-500 dark:hover:text-primary-400"
+                  class="font-medium tabular-nums text-gray-900 underline decoration-dashed decoration-gray-300 underline-offset-4 transition-colors hover:text-primary-600 dark:text-white dark:decoration-dark-500 dark:hover:text-primary-400"
                   @click="handleBalanceHistory(row)"
                 >
                   ${{ value.toFixed(2) }}
@@ -448,7 +454,7 @@
               </div>
               <button
                 @click.stop="handleDeposit(row)"
-                class="rounded px-2 py-0.5 text-xs font-medium text-emerald-600 transition-colors hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/20"
+                class="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-300 dark:hover:bg-emerald-900/50"
                 :title="t('admin.users.deposit')"
               >
                 {{ t('admin.users.deposit') }}
@@ -558,52 +564,46 @@
           </template>
 
           <template #cell-status="{ value }">
-            <div class="flex items-center gap-1.5">
-              <span
-                :class="[
-                  'inline-block h-2 w-2 rounded-full',
-                  value === 'active' ? 'bg-green-500' : 'bg-red-500'
-                ]"
-              ></span>
-              <span class="text-sm text-gray-700 dark:text-gray-300">
-                {{ value === 'active' ? t('common.active') : t('admin.users.disabled') }}
-              </span>
-            </div>
+            <span :class="['badge', value === 'active' ? 'badge-success' : 'badge-danger']">
+              {{ value === 'active' ? t('common.active') : t('admin.users.disabled') }}
+            </span>
           </template>
 
           <template #cell-created_at="{ value }">
-            <span class="text-sm text-gray-500 dark:text-dark-400">{{ formatDateTime(value) }}</span>
+            <span class="whitespace-nowrap text-xs tabular-nums text-gray-500 dark:text-gray-400">{{ formatDateTime(value) }}</span>
           </template>
 
           <template #cell-last_used_at="{ value }">
-            <span class="text-sm text-gray-500 dark:text-dark-400">
+            <span class="whitespace-nowrap text-xs tabular-nums text-gray-500 dark:text-gray-400">
               {{ value ? formatDateTime(value) : '-' }}
             </span>
           </template>
 
           <template #cell-last_active_at="{ value }">
-            <span class="text-sm text-gray-500 dark:text-dark-400">
+            <span class="whitespace-nowrap text-xs tabular-nums text-gray-500 dark:text-gray-400">
               {{ value ? formatDateTime(value) : '-' }}
             </span>
           </template>
 
           <template #cell-actions="{ row }">
-            <div class="flex items-center gap-1">
+            <div class="flex items-center justify-end gap-1 lg:justify-start lg:gap-0.5">
               <!-- Edit Button -->
               <button
                 @click="handleEdit(row)"
-                class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-primary-600 dark:hover:bg-dark-700 dark:hover:text-primary-400"
+                :title="t('common.edit')"
+                class="inline-flex h-10 w-10 items-center justify-center rounded-lg lg:h-8 lg:w-8 text-gray-500 transition-colors dark:text-gray-400 hover:bg-gray-100 hover:text-primary-600 dark:hover:bg-dark-700 dark:hover:text-primary-400"
               >
                 <Icon name="edit" size="sm" />
-                <span class="text-xs">{{ t('common.edit') }}</span>
+                <span class="sr-only">{{ t('common.edit') }}</span>
               </button>
 
               <!-- Toggle Status Button (not for admin) -->
               <button
                 v-if="row.role !== 'admin'"
                 @click="handleToggleStatus(row)"
+                :title="row.status === 'active' ? t('admin.users.disable') : t('admin.users.enable')"
                 :class="[
-                  'flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors',
+                  'inline-flex h-10 w-10 items-center justify-center rounded-lg lg:h-8 lg:w-8 text-gray-500 transition-colors dark:text-gray-400',
                   row.status === 'active'
                     ? 'hover:bg-orange-50 hover:text-orange-600 dark:hover:bg-orange-900/20 dark:hover:text-orange-400'
                     : 'hover:bg-green-50 hover:text-green-600 dark:hover:bg-green-900/20 dark:hover:text-green-400'
@@ -611,17 +611,18 @@
               >
                 <Icon v-if="row.status === 'active'" name="ban" size="sm" />
                 <Icon v-else name="checkCircle" size="sm" />
-                <span class="text-xs">{{ row.status === 'active' ? t('admin.users.disable') : t('admin.users.enable') }}</span>
+                <span class="sr-only">{{ row.status === 'active' ? t('admin.users.disable') : t('admin.users.enable') }}</span>
               </button>
 
               <!-- More Actions Menu Trigger -->
               <button
                 @click="openActionMenu(row, $event)"
-                class="action-menu-trigger flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-dark-700 dark:hover:text-white"
+                :title="t('common.more')"
+                class="action-menu-trigger inline-flex h-10 w-10 items-center justify-center rounded-lg lg:h-8 lg:w-8 text-gray-500 transition-colors dark:text-gray-400 hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-dark-700 dark:hover:text-white"
                 :class="{ 'bg-gray-100 text-gray-900 dark:bg-dark-700 dark:text-white': activeMenuId === row.id }"
               >
                 <Icon name="more" size="sm" />
-                <span class="text-xs">{{ t('common.more') }}</span>
+                <span class="sr-only">{{ t('common.more') }}</span>
               </button>
             </div>
           </template>
@@ -785,6 +786,7 @@ import type { SelectOption } from '@/components/common/Select.vue'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import TablePageLayout from '@/components/layout/TablePageLayout.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
+import HeaderActions from '@/components/layout/HeaderActions.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import Pagination from '@/components/common/Pagination.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
@@ -1859,152 +1861,23 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.admin-users-workbench {
-  --users-control-height: 38px;
-}
-
-.users-command-bar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 14px 20px;
-  padding: 14px;
-  border: 1px solid var(--signal-line);
-  border-radius: 8px;
-  background: var(--signal-surface);
-  box-shadow: inset 0 1px color-mix(in srgb, var(--signal-text) 7%, transparent);
-}
-
 .users-query-zone {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.users-search {
-  width: min(100%, 30rem);
-}
-
-.users-search :deep(.input),
-.users-search > .input {
-  min-height: var(--users-control-height);
-}
-
-.users-filter-row,
-.users-view-tools,
-.users-context-actions {
-  display: flex;
-  min-width: 0;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.users-filter-row {
-  padding-top: 10px;
-  border-top: 1px solid color-mix(in srgb, var(--signal-line) 76%, transparent);
-}
-
-.users-action-zone {
-  display: flex;
-  min-width: max-content;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.users-view-tools {
-  justify-content: flex-end;
-}
-
-.users-context-actions {
-  justify-content: flex-end;
-  padding-top: 10px;
-  border-top: 1px solid color-mix(in srgb, var(--signal-line) 76%, transparent);
-}
-
-.users-create-action {
-  flex: 0 0 auto;
-}
-
-.admin-users-workbench :deep(.table-scroll-container) {
-  border-top: 1px solid var(--signal-line);
-  border-bottom: 1px solid var(--signal-line);
-  box-shadow: inset 0 1px color-mix(in srgb, var(--signal-text) 5%, transparent);
-}
-
-.admin-users-workbench :deep(.table-wrapper th) {
-  padding-top: 11px;
-  padding-bottom: 11px;
-}
-
-.admin-users-workbench :deep(.table-wrapper td) {
-  padding-top: 10px;
-  padding-bottom: 10px;
-}
-
-.admin-users-workbench :deep(.table-body tr) {
-  transition: background-color 140ms ease, box-shadow 140ms ease;
-}
-
-.admin-users-workbench :deep(.table-body tr:hover) {
-  box-shadow: inset 2px 0 var(--signal-accent);
-}
-
-.admin-users-workbench :deep(.layout-section-fixed:last-child) {
-  padding-top: 2px;
-  border-top: 1px solid var(--signal-line);
-}
-
-@media (max-width: 1023px) {
-  .users-command-bar {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .users-action-zone {
-    min-width: 0;
-    align-items: stretch;
-  }
-
-  .users-view-tools,
-  .users-context-actions {
-    justify-content: flex-start;
-  }
-
-  .admin-users-workbench :deep(.table-scroll-container) {
-    border: 0;
-    box-shadow: none;
-  }
-
-  .admin-users-workbench :deep(.table-scroll-container > .space-y-3) {
-    min-width: 0;
-  }
+  flex: 1 1 20rem;
 }
 
 @media (max-width: 639px) {
-  .users-command-bar {
-    padding: 12px;
-  }
-
-  .users-filter-row > *,
-  .users-context-actions > * {
-    width: 100%;
-  }
-
-  .users-view-tools {
+  .users-query-zone {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .users-view-tools > * {
-    min-width: 0;
+  .users-search {
+    grid-column: 1 / -1;
   }
 
-  .users-view-tools :deep(.btn),
-  .users-view-tools > .btn {
-    width: 100%;
-    justify-content: center;
+  .users-view-tools .btn {
+    min-width: 40px;
+    min-height: 40px;
   }
 }
 

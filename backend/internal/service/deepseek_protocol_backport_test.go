@@ -44,7 +44,10 @@ func TestDeepSeekBackportNative400IsSingleTransparentRequest(t *testing.T) {
 				_, err := svc.Forward(context.Background(), c, account, body)
 				require.Error(t, err)
 				require.Len(t, upstream.requests, 1, "native protocol errors must not cause a modified retry or Chat fallback")
-				require.JSONEq(t, string(nativeReplayPlaceholderWant(t, body, 0)), string(upstream.lastBody))
+				want := string(nativeReplayPlaceholderWant(t, body, 0))
+				require.Equal(t, "call_a_dup2", gjson.GetBytes(upstream.lastBody, "input.3.call_id").String())
+				require.Equal(t, "call_a_dup2", gjson.GetBytes(upstream.lastBody, "input.4.call_id").String())
+				require.JSONEq(t, want, strings.ReplaceAll(string(upstream.lastBody), "call_a_dup2", "call_a"))
 				require.Equal(t, body, RewriteInboundDeepSeekCallIDs(PlatformDeepseek, "alias", body))
 			})
 		}

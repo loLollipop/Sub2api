@@ -170,6 +170,11 @@ export default {
 
   // Navigation
   nav: {
+    managementSection: '核心管理',
+    operationsSection: '运营中心',
+    commerceSection: '商业与计费',
+    securitySection: '安全与生态',
+    modulesSection: '功能模块',
     dashboard: '仪表盘',
     announcements: '公告',
     apiKeys: 'API 密钥',

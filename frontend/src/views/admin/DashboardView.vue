@@ -1,6 +1,6 @@
 <template>
   <AppLayout>
-    <div class="signal-admin-dashboard space-y-6">
+    <div class="signal-admin-dashboard dashboard-layout">
       <PageHeader :title="t('admin.dashboard.title')" />
       <AnalyticsToolbar refresh :loading="loading || chartsLoading" @refresh="loadDashboardStats">
         <template #date><DateRangePicker v-model:start-date="startDate" v-model:end-date="endDate" @change="onDateRangeChange" /></template>
@@ -19,25 +19,98 @@
       </div>
 
       <template v-else-if="stats">
-        <DashboardStatGrid>
-          <DashboardStat icon="key" tone="green" :label="t('admin.dashboard.apiKeys')">{{ stats.total_api_keys }}<template #detail><span>{{ stats.active_api_keys }} {{ t('common.active') }}</span></template></DashboardStat>
-          <DashboardStat icon="server" tone="violet" :label="t('admin.dashboard.accounts')">{{ stats.total_accounts }}<template #detail><span>{{ stats.normal_accounts }} {{ t('common.active') }}</span><span v-if="stats.error_accounts > 0" class="text-red-500">{{ stats.error_accounts }} {{ t('common.error') }}</span></template></DashboardStat>
-          <DashboardStat icon="chart" tone="blue" :label="t('admin.dashboard.todayRequests')">{{ stats.today_requests }}<template #detail><span>{{ t('common.total') }}: <strong>{{ formatNumber(stats.total_requests) }}</strong></span></template></DashboardStat>
-          <DashboardStat icon="userPlus" tone="green" :label="t('admin.dashboard.users')">{{ formatNumber(stats.total_users) }}<template #badge><span :class="{ 'stat-badge-success': stats.today_new_users > 0 }" :title="t('admin.dashboard.newUsersToday')">+{{ stats.today_new_users }}</span></template></DashboardStat>
-          <DashboardStat icon="cube" :label="t('admin.dashboard.todayTokens')">{{ formatTokens(stats.today_tokens) }}<template #detail><span>{{ t('admin.dashboard.actual') }} <strong>${{ formatCost(stats.today_actual_cost) }}</strong></span><span>{{ t('admin.dashboard.accountCost') }} <strong>${{ formatCost(stats.today_account_cost) }}</strong></span><span>{{ t('admin.dashboard.standard') }} ${{ formatCost(stats.today_cost) }}</span></template></DashboardStat>
-          <DashboardStat icon="database" tone="violet" :label="t('admin.dashboard.totalTokens')">{{ formatTokens(stats.total_tokens) }}<template #detail><span>{{ t('admin.dashboard.actual') }} <strong>${{ formatCost(stats.total_actual_cost) }}</strong></span><span>{{ t('admin.dashboard.accountCost') }} <strong>${{ formatCost(stats.total_account_cost) }}</strong></span><span>{{ t('admin.dashboard.standard') }} ${{ formatCost(stats.total_cost) }}</span></template></DashboardStat>
-          <DashboardStat icon="bolt" tone="blue" :label="t('admin.dashboard.performance')">{{ formatTokens(stats.rpm) }} <small>RPM</small><template #detail><span><strong>{{ formatTokens(stats.tpm) }}</strong> TPM</span></template></DashboardStat>
-          <DashboardStat icon="banknotes" tone="purple" :label="t('admin.dashboard.usersWithBalance')" data-testid="users-with-balance">${{ formatCost(stats.users_with_balance_total) }}<template #detail><span>{{ formatNumber(stats.users_with_balance) }} {{ t('admin.dashboard.usersWithBalanceUnit') }}</span></template></DashboardStat>
+        <DashboardStatGrid class="admin-stats">
+          <DashboardStat icon="key" tone="neutral" :label="t('admin.dashboard.apiKeys')">
+            {{ formatNumber(stats.total_api_keys) }}
+            <template #badge><span class="stat-badge-success">{{ stats.active_api_keys }} {{ t('common.active') }}</span></template>
+          </DashboardStat>
+          <DashboardStat icon="server" :tone="accountTone" :label="t('admin.dashboard.accounts')">
+            {{ formatNumber(stats.total_accounts) }}
+            <template #badge>
+              <span class="stat-badge-success">{{ stats.normal_accounts }} {{ t('common.active') }}</span>
+              <span v-if="stats.error_accounts > 0" class="stat-badge-error">{{ stats.error_accounts }} {{ t('common.error') }}</span>
+              <span v-if="stats.ratelimit_accounts > 0" class="stat-badge-warning">{{ stats.ratelimit_accounts }} {{ t('admin.accounts.status.limited') }}</span>
+              <span v-if="stats.overload_accounts > 0" class="stat-badge-warning">{{ stats.overload_accounts }} {{ t('admin.accounts.status.overloaded') }}</span>
+            </template>
+            <template v-if="accountAvailability !== null" #detail>
+              <div class="account-availability">
+                <span class="availability-track" aria-hidden="true">
+                  <span :style="{ width: accountAvailability + '%' }" />
+                </span>
+                <span>{{ localText('availability', { rate: accountAvailability }) }}</span>
+              </div>
+            </template>
+          </DashboardStat>
+          <DashboardStat icon="chart" tone="neutral" :label="t('admin.dashboard.todayRequests')">{{ formatNumber(stats.today_requests) }}<template #detail><span>{{ t('common.total') }}: <strong>{{ formatNumber(stats.total_requests) }}</strong></span></template></DashboardStat>
+          <DashboardStat icon="users" tone="neutral" :label="t('admin.dashboard.users')">
+            {{ formatNumber(stats.total_users) }}
+            <template #badge>
+              <span :class="{ 'stat-badge-success': stats.today_new_users > 0 }" :title="t('admin.dashboard.newUsersToday')">+{{ stats.today_new_users }}</span>
+            </template>
+            <template v-if="stats.active_users > 0" #detail>
+              <span>{{ t('admin.dashboard.activeUsers') }}: <strong>{{ formatNumber(stats.active_users) }}</strong></span>
+            </template>
+          </DashboardStat>
+          <DashboardStat icon="cube" tone="neutral" :label="t('admin.dashboard.todayTokens')">{{ formatTokens(stats.today_tokens) }}<template #detail><span>{{ t('admin.dashboard.actual') }} <strong>${{ formatCost(stats.today_actual_cost) }}</strong></span><span>{{ t('admin.dashboard.accountCost') }} <strong>${{ formatCost(stats.today_account_cost) }}</strong></span><span>{{ t('admin.dashboard.standard') }} ${{ formatCost(stats.today_cost) }}</span></template></DashboardStat>
+          <DashboardStat icon="database" tone="neutral" :label="t('admin.dashboard.totalTokens')">{{ formatTokens(stats.total_tokens) }}<template #detail><span>{{ t('admin.dashboard.actual') }} <strong>${{ formatCost(stats.total_actual_cost) }}</strong></span><span>{{ t('admin.dashboard.accountCost') }} <strong>${{ formatCost(stats.total_account_cost) }}</strong></span><span>{{ t('admin.dashboard.standard') }} ${{ formatCost(stats.total_cost) }}</span></template></DashboardStat>
+          <DashboardStat icon="bolt" tone="neutral" :label="t('admin.dashboard.performance')">
+            {{ formatTokens(stats.rpm) }} <small>RPM</small>
+            <template #detail>
+              <span><strong>{{ formatTokens(stats.tpm) }}</strong> TPM</span>
+              <span v-if="stats.average_duration_ms > 0" :title="t('admin.dashboard.avgResponse')">· {{ formatDuration(stats.average_duration_ms) }}</span>
+            </template>
+          </DashboardStat>
+          <DashboardStat icon="banknotes" tone="neutral" :label="t('admin.dashboard.usersWithBalance')" data-testid="users-with-balance">${{ formatCost(stats.users_with_balance_total) }}<template #detail><span>{{ formatNumber(stats.users_with_balance) }} {{ t('admin.dashboard.usersWithBalanceUnit') }}</span></template></DashboardStat>
         </DashboardStatGrid>
 
-        <nav class="admin-dashboard-shortcuts" :aria-label="t('admin.dashboard.quickActions')">
-          <RouterLink v-if="canUseBatchImage" to="/batch-image"><Icon name="sparkles" size="sm" /><span>{{ t('admin.dashboard.batchImage') }}</span></RouterLink>
-          <RouterLink to="/admin/groups"><Icon name="grid" size="sm" /><span>{{ t('admin.dashboard.groupPricing') }}</span></RouterLink>
+        <nav class="admin-quick-actions" :aria-label="t('admin.dashboard.quickActions')">
+          <header class="quick-actions-heading">
+            <h2>{{ t('admin.dashboard.quickActions') }}</h2>
+            <span>{{ localText('quickHint') }}</span>
+          </header>
+          <div class="dashboard-links">
+            <RouterLink v-if="!authStore.isSimpleMode" class="dashboard-link" to="/admin/users">
+              <Icon name="users" size="sm" />
+              <span class="quick-action-copy">
+                <span>{{ t('nav.users') }}</span>
+                <small>{{ t('admin.dashboard.viewUserAccounts') }}</small>
+              </span>
+            </RouterLink>
+            <RouterLink class="dashboard-link" to="/admin/accounts">
+              <Icon name="server" size="sm" />
+              <span class="quick-action-copy">
+                <span>{{ t('nav.accounts') }}</span>
+                <small>{{ t('admin.dashboard.configureAiAccounts') }}</small>
+              </span>
+            </RouterLink>
+            <RouterLink v-if="canUseBatchImage" class="dashboard-link" to="/batch-image">
+              <Icon name="sparkles" size="sm" />
+              <span class="quick-action-copy">
+                <span>{{ t('admin.dashboard.batchImage') }}</span>
+                <small>{{ t('admin.dashboard.batchImageDesc') }}</small>
+              </span>
+            </RouterLink>
+            <RouterLink class="dashboard-link" to="/admin/groups">
+              <Icon name="grid" size="sm" />
+              <span class="quick-action-copy">
+                <span>{{ t('admin.dashboard.groupPricing') }}</span>
+                <small>{{ t('admin.dashboard.groupPricingDesc') }}</small>
+              </span>
+            </RouterLink>
+            <RouterLink class="dashboard-link" to="/admin/usage">
+              <Icon name="chartBar" size="sm" />
+              <span class="quick-action-copy">
+                <span>{{ t('nav.usage') }}</span>
+                <small>{{ t('dashboard.checkDetailedLogs') }}</small>
+              </span>
+            </RouterLink>
+          </div>
         </nav>
 
         <!-- Charts Section -->
-        <div class="admin-dashboard-charts space-y-6">
+        <div class="admin-dashboard-charts">
           <DashboardChartCard class="admin-trend-card" :title="t('admin.dashboard.tokenUsageTrend')" :value="chartsLoading || chartsError ? undefined : formatTokens(trendTotalTokens)">
+            <template #subtitle>{{ startDate }} ~ {{ endDate }}</template>
             <p v-if="chartsError" role="alert" class="admin-chart-state">{{ t('admin.dashboard.failedToLoad') }}</p>
             <div v-else class="signal-trend admin-trend-body"><TokenUsageTrend :trend-data="trendData" :loading="chartsLoading" /></div>
           </DashboardChartCard>
@@ -58,7 +131,8 @@
 
           <!-- User Usage Trend (Full Width) -->
           <DashboardChartCard :title="`${t('admin.dashboard.recentUsage')} (Top 12)`" :value="userTrendLoading || userTrendError ? undefined : formatTokens(userTrendTotalTokens)">
-            <div class="h-64 p-4">
+            <template #subtitle>{{ startDate }} ~ {{ endDate }}</template>
+            <div class="h-64 px-2 pb-2 pt-4 sm:px-4">
               <div v-if="userTrendLoading" class="flex h-full items-center justify-center">
                 <LoadingSpinner size="md" />
               </div>
@@ -83,8 +157,17 @@ import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
+import { useAuthStore } from '@/stores/auth'
 
 const { t } = useI18n()
+const { t: localText } = useI18n({
+  useScope: 'local',
+  messages: {
+    zh: { availability: '可用率 {rate}%', quickHint: '常用管理与运维入口' },
+    en: { availability: '{rate}% available', quickHint: 'Frequent management tasks' },
+  },
+})
+const authStore = useAuthStore()
 import { adminAPI } from '@/api/admin'
 import type {
   DashboardStats,
@@ -93,6 +176,7 @@ import type {
   UserUsageTrendPoint,
   UserSpendingRankingItem
 } from '@/types'
+import '@/components/dashboard/dashboard-layout.css'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import AnalyticsToolbar from '@/components/dashboard/AnalyticsToolbar.vue'
@@ -135,6 +219,19 @@ const appStore = useAppStore()
 const router = useRouter()
 const { canUseBatchImage, refreshBatchImageAccess } = useBatchImageAccess()
 const stats = ref<DashboardStats | null>(null)
+const accountAvailability = computed(() => {
+  const current = stats.value
+  if (!current || !(current.total_accounts > 0) || !Number.isFinite(current.normal_accounts)) return null
+  return Math.min(100, Math.max(0, Math.round(current.normal_accounts / current.total_accounts * 100)))
+})
+const accountTone = computed(() => {
+  const current = stats.value
+  if (!current || accountAvailability.value === null) return 'neutral'
+  if (current.error_accounts > 0) return 'red'
+  if (current.ratelimit_accounts > 0 || current.overload_accounts > 0) return 'orange'
+  return 'green'
+})
+const formatDuration = (ms: number) => ms >= 1000 ? (ms / 1000).toFixed(2) + 's' : ms.toFixed(0) + 'ms'
 const loading = ref(false)
 const dashboardError = ref(false)
 const chartsLoading = ref(false)
@@ -209,6 +306,7 @@ const lineOptions = computed(() => ({
       }
     },
     tooltip: {
+      ...chartColors.value.tooltip,
       itemSort: (a: any, b: any) => {
         const aValue = typeof a?.raw === 'number' ? a.raw : Number(a?.parsed?.y ?? 0)
         const bValue = typeof b?.raw === 'number' ? b.raw : Number(b?.parsed?.y ?? 0)
@@ -223,9 +321,7 @@ const lineOptions = computed(() => ({
   },
   scales: {
     x: {
-      grid: {
-        color: chartColors.value.grid
-      },
+      grid: { display: false },
       ticks: {
         color: chartColors.value.text,
         font: {
@@ -288,7 +384,10 @@ const userTrendChartData = computed(() => {
     borderColor: colors[idx % colors.length],
     backgroundColor: `${colors[idx % colors.length]}20`,
     fill: false,
-    tension: 0.3
+    borderWidth: 2,
+    pointRadius: 2,
+    pointHoverRadius: 4,
+    tension: 0.25
   }))
 
   return {
@@ -481,16 +580,62 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.admin-dashboard-shortcuts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-width: 0; }
-.admin-dashboard-shortcuts > a { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 46px; padding: 12px; border: 1px solid var(--signal-line); border-radius: 10px; background: var(--signal-surface); color: var(--signal-text); }
-.admin-dashboard-shortcuts > a:hover { background: var(--signal-hover); }
-.admin-dashboard-shortcuts > a:focus-visible { outline: 2px solid var(--signal-accent); outline-offset: 2px; }
-.admin-dashboard-shortcuts svg { width: 16px; height: 16px; flex: 0 0 16px; color: var(--signal-muted); }
-.admin-dashboard-shortcuts span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 20px; font-weight: 500; }
-@media (min-width: 1024px) { .admin-dashboard-shortcuts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.admin-trend-body { padding: 16px 20px 20px; }
+.admin-stats :deep(.overview-stat) { padding: 20px; }
+.admin-stats :deep(.overview-stat-heading) {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  color: var(--ui-text-muted);
+  font-size: 11px;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+.admin-stats :deep(.overview-stat-icon) { width: 32px; height: 32px; border-radius: var(--radius-control, 10px); }
+.admin-stats :deep(.overview-stat--neutral .overview-stat-icon) {
+  background: color-mix(in oklab, var(--ui-bg-elevated) 80%, var(--ui-bg));
+  border-color: var(--ui-border);
+}
+.admin-stats :deep(.overview-stat-value) { margin-top: 8px; font-size: 24px; }
+.account-availability {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  color: var(--metric-color);
+  font-weight: 500;
+}
+.availability-track { flex: 1; height: 6px; min-width: 18px; background: var(--ui-bg-elevated); border-radius: 999px; }
+.availability-track > span { display: block; height: 100%; border-radius: inherit; background: currentColor; }
+@media (prefers-reduced-motion: no-preference) {
+  .availability-track > span { transition: width 300ms; }
+}
+.admin-quick-actions { display: grid; gap: 10px; min-width: 0; }
+.quick-actions-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 2px; color: var(--ui-text-muted); font-size: 12px; line-height: 17px; }
+.admin-quick-actions .quick-actions-heading > h2 { font-size: 11px; line-height: 17px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; }
+.admin-quick-actions .dashboard-links {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.admin-quick-actions .dashboard-links:not(:has(> :nth-child(4))) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.quick-action-copy { display: grid; gap: 2px; min-width: 0; }
+.quick-action-copy small { color: var(--ui-text-muted); font-weight: 400; font-size: 12px; line-height: 17px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.admin-dashboard-charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--dashboard-gap); }
+.admin-dashboard-charts :deep(> .card.usage-chart-card) { padding: 0; border-radius: var(--radius-card, 16px); border: 1px solid var(--ui-border); background: var(--ui-bg); box-shadow: var(--dashboard-shadow); }
+.admin-trend-body { padding: 16px 16px 8px; }
 .admin-trend-card .admin-trend-body :deep(.card) { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-.admin-trend-body :deep(.card > h3) { display: none; }
-.admin-trend-body :deep(.h-48) { height: 260px; }
-.admin-chart-state { display: flex; align-items: center; justify-content: center; min-height: 240px; color: var(--signal-muted); font-size: 13px; }
+.admin-trend-body :deep(.h-48) { height: 280px; }
+.admin-chart-state { display: flex; align-items: center; justify-content: center; min-height: 240px; color: var(--ui-text-muted); font-size: 13px; }
+@container dashboard (max-width: 839px) {
+  .admin-quick-actions .dashboard-links,
+  .admin-quick-actions .dashboard-links:not(:has(> :nth-child(4))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-quick-actions .dashboard-link:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (max-width: 639px) {
+  .quick-action-copy small, .quick-actions-heading > span { display: none; }
+  .admin-stats :deep(.overview-stat) { padding: 14px 12px; }
+  .admin-stats :deep(.overview-stat-value) { font-size: 20px; }
+  .admin-stats :deep(.overview-stat-icon) { width: 28px; height: 28px; }
+  .admin-trend-body { padding: 16px 8px 8px; }
+  .admin-trend-body :deep(.h-48) { height: 220px; }
+}
 </style>

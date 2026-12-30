@@ -132,7 +132,7 @@ describe('AppSidebar direct navigation and responsive collapse', () => {
     expect(app.mobileOpen).toBe(false)
   })
 
-  it('keeps channel tools flat and folds redemption children beneath an arrow-free parent', async () => {
+  it('keeps channel tools reachable and folds commerce links beneath one parent icon', async () => {
     const { app } = await renderSidebar('admin')
     const branch = wrapper!.get('button[data-branch="/admin/redemption-center"]')
     const drawer = wrapper!.get(`#${branch.attributes('aria-controls')}`)
@@ -171,12 +171,23 @@ describe('AppSidebar direct navigation and responsive collapse', () => {
     expect(branch.attributes('aria-expanded')).toBe('true')
     const personal = wrapper!.findAll('.sidebar-section a').filter(item => ['/admin/keys', '/admin/profile'].includes(item.attributes('href')))
     expect(personal.map(item => item.attributes('href'))).toEqual(['/admin/keys', '/admin/profile'])
-    expect(personal[0].element.previousElementSibling).toBeTruthy()
-    expect(personal[0].element.previousElementSibling?.classList.contains('sidebar-link')).toBe(true)
+    const accountTrigger = wrapper!.get('[data-branch="/admin/personal"]')
+    expect(accountTrigger.text()).toBe('nav.myAccount')
+    expect(personal[0].element.closest('[inert]')).not.toBeNull()
+    await accountTrigger.trigger('click')
+    expect(personal[0].element.closest('[inert]')).toBeNull()
     expect(wrapper!.get('a[href="/admin/affiliates"]').exists()).toBe(true)
     expect(wrapper!.find('a[href="/admin/affiliates/invites"]').exists()).toBe(false)
-    expect(wrapper!.findAll('.sidebar-section-title')).toHaveLength(0)
-    expect(wrapper!.findAll('.sidebar-section')).toHaveLength(1)
+    expect(wrapper!.findAll('.sidebar-section-title').map(title => title.text())).toEqual([
+      'nav.managementSection', 'nav.modulesSection'
+    ])
+    const sections = wrapper!.findAll('.sidebar-section')
+    expect(sections).toHaveLength(2)
+    expect(sections[0].findAll('a').map(link => link.attributes('href'))).toEqual([
+      '/admin/dashboard', '/admin/users', '/admin/groups', '/admin/accounts', '/admin/upstream-monitor', '/admin/usage', '/admin/settings'
+    ])
+    expect(sections[1].find('[data-branch="/admin/security-audit"]').exists()).toBe(true)
+    expect(wrapper!.get('#' + accountTrigger.attributes('aria-controls')).findAll('a').map(link => link.attributes('href'))).toEqual(['/admin/keys', '/admin/profile'])
     app.sidebarCollapsed = true
     await flushPromises()
     expect(branch.attributes('aria-expanded')).toBe('false')

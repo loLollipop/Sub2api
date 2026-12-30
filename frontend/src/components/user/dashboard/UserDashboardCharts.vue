@@ -45,18 +45,19 @@ const totalLabel = computed(() => props.loading || props.error ? '-' : formatTok
 </script>
 
 <style scoped>
-.signal-chart-mode { display: flex; padding: 3px; border: 1px solid var(--signal-line); border-radius: 6px; background: var(--signal-inset); }
-.signal-chart-mode button { min-height: 30px; padding: 4px 12px; border-radius: 4px; font-size: 12px; color: var(--signal-muted); }
-.signal-chart-mode [aria-selected='true'] { background: var(--signal-raised); color: var(--signal-text); box-shadow: 0 1px 3px #00000010; }
-.signal-trend { min-width: 0; max-width: 100%; overflow: hidden; padding: 16px 20px 20px; }
+.signal-chart-mode { display: flex; padding: 3px; border-radius: 999px; background: var(--ui-bg-elevated); }
+.signal-chart-mode button { min-height: 24px; padding: 3px 8px; font-weight: 500; border-radius: 999px; font-size: 12px; color: var(--signal-muted); }
+.signal-chart-mode [aria-selected='true'] { background: var(--ui-primary); color: var(--ui-text-inverted); box-shadow: 0 1px 2px rgb(0 0 0 / 8%); }
+.signal-chart-mode button:focus-visible { outline: 2px solid var(--signal-accent); outline-offset: 2px; }
+.signal-trend { min-width: 0; max-width: 100%; overflow: hidden; padding: 16px 16px 8px; }
 .signal-trend :deep(canvas) { max-width: 100%; }
 .signal-trend :deep(.card) { background: transparent; border: 0; border-radius: 0; padding: 0; box-shadow: none; }
-.signal-trend :deep(.card > h3) { display: none; }
-.signal-trend :deep(.h-48) { height: 260px; }
+.signal-trend :deep(.h-48) { height: 280px; }
 .signal-chart-error { min-height: 290px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; color: var(--signal-muted); }
 .signal-chart-error button { gap: 8px; }
 @media (max-width: 639px) {
   .signal-chart-mode button { min-height: 38px; }
+  .signal-trend { padding: 16px 8px 8px; }
   .signal-trend :deep(.h-48) { height: 220px; }
 }
 </style>

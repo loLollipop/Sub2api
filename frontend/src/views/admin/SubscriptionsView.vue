@@ -1,6 +1,7 @@
 <template>
   <AppLayout>
     <TablePageLayout>
+      <template #header><PageHeader :title="t('admin.subscriptions.title')" :count="pagination.total" /></template>
       <template #filters>
         <!-- Top Toolbar: Left (search + filters) / Right (actions) -->
         <div class="flex flex-wrap items-start justify-between gap-4">
@@ -157,10 +158,12 @@
             >
               <Icon name="questionCircle" size="md" />
             </button>
-            <button @click="showAssignModal = true" class="btn btn-primary">
-              <Icon name="plus" size="md" class="mr-2" />
-              {{ t('admin.subscriptions.assignSubscription') }}
-            </button>
+            <HeaderActions>
+              <button @click="showAssignModal = true" class="btn btn-primary">
+                <Icon name="plus" size="md" class="mr-2" />
+                {{ t('admin.subscriptions.assignSubscription') }}
+              </button>
+            </HeaderActions>
           </div>
         </div>
       </template>
@@ -738,6 +741,8 @@ import { formatDateTimeToMinute } from '@/utils/format'
 import { getPersistedPageSize } from '@/composables/usePersistedPageSize'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import TablePageLayout from '@/components/layout/TablePageLayout.vue'
+import PageHeader from '@/components/layout/PageHeader.vue'
+import HeaderActions from '@/components/layout/HeaderActions.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import Pagination from '@/components/common/Pagination.vue'
 import BaseDialog from '@/components/common/BaseDialog.vue'

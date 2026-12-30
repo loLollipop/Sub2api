@@ -16,9 +16,9 @@ package service
 //     （用户-分组覆盖 ?? 分组默认）× Group.PeakMultiplierAt(pricingAt)，绝不在
 //     用户有覆盖时退回分组默认；开关与 margin/buffer 则始终取被调度
 //     openai/grok 分组。
-//   - U（上游成本倍率）取 accounts.rate_multiplier。倍率可以由运营者手工维护，
-//     也可以由上游倍率探测同步写回；利润门不再耦合探测协议、新鲜度或账号类型。
-//     0 是合法的免费上游倍率；nil、负数、NaN、Inf 属于非法数据并保守拒绝。
+//   - U 在每次尝试（含排队后终检）计算。仅对自动同步、有效且与落库基价
+//     一致的 API Key 报价应用上游峰谷时段。其余使用已配置的成本，手动 0 合法。
+//     nil、负数、NaN、Inf 属于非法数据并保守拒绝。
 //
 // 装门点（gate 随 ctx 传播，请求内复用，覆盖等待/重试/failover/抢槽后终检）：
 //   - handler 各文本入口经 WithOpenAIRequestPricingContext 在请求开始统一装门并
@@ -332,22 +332,60 @@ func ContextWithSelectionProfitGate(ctx context.Context, sel *AccountSelectionRe
 	return context.WithValue(ctx, openAIProfitControlGateCtxKey{}, sel.profitGate)
 }
 
+// profitAccountCost is a read-only admission decision. Never use it to mutate
+// the cached account, customer prices, account quotas or usage records.
+type profitAccountCost struct {
+	rate         float64
+	valid        bool
+	probeApplied bool
+	snapshot     *UpstreamBillingProbeSnapshot
+}
+
+func profitAccountCostAt(account *Account, at time.Time) profitAccountCost {
+	if account == nil || account.RateMultiplier == nil {
+		return profitAccountCost{}
+	}
+	base := *account.RateMultiplier
+	if base < 0 || math.IsNaN(base) || math.IsInf(base, 0) {
+		return profitAccountCost{}
+	}
+	cost := profitAccountCost{rate: base, valid: true}
+	if !isUpstreamBillingProbeAccount(account) || !upstreamBillingRateSyncEnabled(account) {
+		return cost
+	}
+	cost.snapshot = decodeUpstreamBillingProbeSnapshot(account.Extra)
+	if !upstreamBillingSnapshotFreshAt(cost.snapshot, at) {
+		return cost
+	}
+	// Compare at write-back precision. A rejected declaration or a snapshot
+	// from before a manual edit must never override the stored cost.
+	accepted, ok := upstreamBillingProbeSyncRate(cost.snapshot.Data)
+	if !ok || !equalBillingMultiplier(accepted, base) {
+		return cost
+	}
+	if rate, ok := upstreamBillingRateAt(cost.snapshot.Data, at); ok && rate > 0 {
+		cost.rate, cost.probeApplied = rate, true
+	}
+	return cost
+}
+
 // openAIProfitControlVetoReason 报告利润门是否否决该账号。ctx 中没有门
 // （分组未启用利润控制或本请求跳门）或账号为 nil 时一律放行。
 func openAIProfitControlVetoReason(ctx context.Context, account *Account) (bool, string) {
+	return profitControlVetoAt(ctx, account, time.Now())
+}
+
+func profitControlVetoAt(ctx context.Context, account *Account, at time.Time) (bool, string) {
 	gate, _ := ctx.Value(openAIProfitControlGateCtxKey{}).(*openAIProfitControlGate)
 	if gate == nil || account == nil {
 		return false, ""
 	}
-	if account.RateMultiplier == nil ||
-		math.IsNaN(*account.RateMultiplier) ||
-		math.IsInf(*account.RateMultiplier, 0) ||
-		*account.RateMultiplier < 0 {
+	cost := profitAccountCostAt(account, at)
+	if !cost.valid {
 		openAIProfitControlObserverInstance.recordVeto(gate.groupID, gate.platform, gate.threshold, openAIProfitFilterReasonInvalidAccountRate)
 		return true, openAIProfitFilterReasonInvalidAccountRate
 	}
-	upstream := *account.RateMultiplier
-	if profitControlOverThreshold(upstream, gate.threshold) {
+	if profitControlOverThreshold(cost.rate, gate.threshold) {
 		openAIProfitControlObserverInstance.recordVeto(gate.groupID, gate.platform, gate.threshold, openAIProfitFilterReasonThreshold)
 		return true, openAIProfitFilterReasonThreshold
 	}

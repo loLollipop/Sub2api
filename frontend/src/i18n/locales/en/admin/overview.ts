@@ -977,6 +977,7 @@ export default {
       nameRequired: 'Please enter group name',
       rateMultipliers: 'Rate Multipliers',
       rateMultipliersTitle: 'Group Rate Multipliers',
+      ratePrecisionHint: 'Enter a rate from 0.0001 to 999999.9999 with up to four decimal places. Batch multiplication rounds to four decimal places and cannot result in zero.',
       addUserRate: 'Add User Rate Multiplier',
       rpmOverrides: 'RPM Overrides',
       rpmOverridesTitle: 'Group RPM Overrides',

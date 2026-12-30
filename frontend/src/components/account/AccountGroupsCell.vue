@@ -1,7 +1,7 @@
 <template>
-  <div v-if="groups && groups.length > 0" class="relative max-w-56">
+  <div v-if="groups && groups.length > 0" class="relative min-w-[124px] max-w-[180px]">
     <!-- 限制列宽但不裁切行高，完整显示分组名称和 +N 按钮 -->
-    <div class="flex flex-wrap gap-1">
+    <div class="flex flex-wrap items-center gap-1">
       <GroupBadge
         v-for="group in displayGroups"
         :key="group.id"
@@ -11,14 +11,19 @@
         :rate-multiplier="group.rate_multiplier"
         :show-rate="false"
         :truncate="false"
-        class="min-w-0 max-w-full"
+        :title="group.name"
+        class="account-group-chip min-w-0 max-w-full"
       />
       <!-- 更多数量徽章 -->
       <button
         v-if="hiddenCount > 0"
         ref="moreButtonRef"
+        type="button"
+        :aria-expanded="showPopover"
+        :aria-label="t('admin.accounts.groupCountTotal', { count: groups.length })"
+        :title="t('admin.accounts.groupCountTotal', { count: groups.length })"
         @click.stop="showPopover = !showPopover"
-        class="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-xs font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-dark-600 dark:text-gray-300 dark:hover:bg-dark-500 transition-colors cursor-pointer whitespace-nowrap"
+        class="inline-flex min-h-[22px] items-center ring-1 ring-inset ring-black/5 dark:ring-white/10 rounded-md px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-dark-600 dark:text-gray-300 dark:hover:bg-dark-500 transition-colors cursor-pointer whitespace-nowrap"
       >
         <span>+{{ hiddenCount }}</span>
       </button>
@@ -45,6 +50,8 @@
               {{ t('admin.accounts.groupCountTotal', { count: groups.length }) }}
             </span>
             <button
+              type="button"
+              :aria-label="t('common.close')"
               @click="showPopover = false"
               class="rounded p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-dark-700 dark:hover:text-gray-300"
             >
@@ -158,3 +165,20 @@ onUnmounted(() => {
   window.removeEventListener('keydown', handleKeydown)
 })
 </script>
+
+<style scoped>
+.account-group-chip {
+  min-height: 22px;
+  gap: 4px;
+  padding-inline: 7px;
+  background-color: color-mix(in srgb, var(--signal-text, currentColor) 3%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--signal-text, currentColor) 7%, transparent);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.account-group-chip :deep(> span:last-child) {
+  color: var(--signal-text, inherit);
+  font-weight: 400;
+}
+</style>

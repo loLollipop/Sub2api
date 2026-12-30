@@ -1998,6 +1998,8 @@ const (
 	// openAISlotAcquireBusy：本账号本地并发已满，未写下游响应。调用方必须排除
 	// 该账号继续选号；全组都忙才把 gateway_concurrency_limit 返回给客户端。
 	openAISlotAcquireBusy
+	// A busy detour must not clear another account's healthy session.
+	openAISlotAcquireBusyPreserveSticky
 )
 
 type openAISlotLoopAction int
@@ -2207,7 +2209,7 @@ func (h *OpenAIGatewayHandler) openAISlotLoopAction(
 			return openAISlotLoopStop
 		}
 		return openAISlotLoopRotate
-	case openAISlotAcquireBusy:
+	case openAISlotAcquireBusy, openAISlotAcquireBusyPreserveSticky:
 		if busySeen != nil {
 			*busySeen = true
 		}
@@ -2216,7 +2218,7 @@ func (h *OpenAIGatewayHandler) openAISlotLoopAction(
 			return openAISlotLoopStop
 		}
 		failedAccountIDs[accountID] = struct{}{}
-		if h.gatewayService != nil {
+		if slotResult == openAISlotAcquireBusy && h.gatewayService != nil {
 			h.gatewayService.ClearStickySession(c.Request.Context(), groupID, sessionHash)
 		}
 		reqLog.Info("openai.account_slot_busy_rotating", zap.Int64("account_id", accountID))
@@ -2266,6 +2268,11 @@ func (h *OpenAIGatewayHandler) acquireOpenAIAccountSlot(
 
 	// 终检与准入后绑定使用选号结果携带的门：composite 等跨分组调度解析出的
 	// 门只存在于调度栈的局部 ctx，必须经选号结果重放到本函数的 ctx 上。
+	busy := openAISlotAcquireBusy
+	if selection.PreserveStickyBinding() {
+		sessionHash = ""
+		busy = openAISlotAcquireBusyPreserveSticky
+	}
 	ctx := service.ContextWithSelectionProfitGate(c.Request.Context(), selection)
 	account := selection.Account
 	if selection.Acquired {
@@ -2302,7 +2309,7 @@ func (h *OpenAIGatewayHandler) acquireOpenAIAccountSlot(
 	if err != nil {
 		if openAIAccountSlotErrorShouldRotate(c, err) {
 			reqLog.Info("openai.account_slot_busy", zap.Int64("account_id", account.ID), zap.Error(err))
-			return nil, openAISlotAcquireBusy
+			return nil, busy
 		}
 		reqLog.Warn("openai.account_slot_quick_acquire_failed", zap.Int64("account_id", account.ID), zap.Error(err))
 		status, errType, code, message := concurrencyErrorResponse(err, "account")
@@ -2329,7 +2336,7 @@ func (h *OpenAIGatewayHandler) acquireOpenAIAccountSlot(
 	}
 
 	reqLog.Info("openai.account_slot_busy", zap.Int64("account_id", account.ID))
-	return nil, openAISlotAcquireBusy
+	return nil, busy
 }
 
 // ResponsesWebSocket handles OpenAI Responses API WebSocket ingress endpoint
@@ -2817,7 +2824,9 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 					return false
 				}
 				failedAccountIDs[account.ID] = struct{}{}
-				h.gatewayService.ClearStickySession(ctx, apiKey.GroupID, sessionHash)
+				if !selection.PreserveStickyBinding() {
+					h.gatewayService.ClearStickySession(ctx, apiKey.GroupID, sessionHash)
+				}
 				reqLog.Info("openai.websocket_account_slot_busy_rotating", zap.Int64("account_id", account.ID))
 				return true
 			}
@@ -2876,10 +2885,12 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 		// captured by the previous failover account before credential lookup.
 		setOpsSelectedAccount(c, account.ID, account.Platform, account.Name)
 		currentAccountRelease = wrapReleaseOnDone(ctx, accountReleaseFunc)
-		if err := h.gatewayService.BindStickySessionAfterProfitAdmission(ctx, apiKey.GroupID, sessionHash, account.ID); err != nil {
-			reqLog.Warn("openai.websocket_bind_sticky_session_after_profit_admission_failed", zap.Int64("account_id", account.ID), zap.Error(err))
-		}
+		if !selection.PreserveStickyBinding() {
+			if err := h.gatewayService.BindStickySessionAfterProfitAdmission(ctx, apiKey.GroupID, sessionHash, account.ID); err != nil {
+				reqLog.Warn("openai.websocket_bind_sticky_session_after_profit_admission_failed", zap.Int64("account_id", account.ID), zap.Error(err))
+			}
 
+		}
 		token, _, err := h.gatewayService.GetRequestCredential(ctx, c, account)
 		if err != nil {
 			reqLog.Warn("openai.websocket_get_access_token_failed", zap.Int64("account_id", account.ID), zap.Error(err))

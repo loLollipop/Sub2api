@@ -1,16 +1,19 @@
 <template>
   <AppLayout>
     <div class="admin-usage-workbench">
-      <PageHeader :title="t('admin.usage.title')" :description="t('admin.usage.description')" />
-      <section class="usage-summary-strip">
-        <UsageStatsCards :stats="usageStats" />
-      </section>
-      <section class="usage-range-card">
-        <AnalyticsToolbar refresh :loading="loading || chartsLoading || modelStatsLoading" @refresh="refreshData">
-          <template #date><DateRangePicker ref="rangeToolbarRef" include-time :preset="datePreset" v-model:start-date="startDate" v-model:end-date="endDate" @change="onDateRangeChange" /></template>
-          <template #granularity><Select v-model="granularity" :options="granularityOptions" :aria-label="t('admin.dashboard.granularity')" @change="loadChartData" /></template>
-        </AnalyticsToolbar>
-      </section>
+      <PageHeader :title="t('admin.usage.title')" />
+      <div class="usage-overview">
+        <section class="usage-range-card">
+          <p class="usage-range-label">{{ t('admin.usage.description') }}</p>
+          <AnalyticsToolbar refresh :loading="loading || chartsLoading || modelStatsLoading" @refresh="refreshData">
+            <template #date><DateRangePicker ref="rangeToolbarRef" include-time :preset="datePreset" v-model:start-date="startDate" v-model:end-date="endDate" @change="onDateRangeChange" /></template>
+            <template #granularity><Select v-model="granularity" :options="granularityOptions" :aria-label="t('admin.dashboard.granularity')" @change="loadChartData" /></template>
+          </AnalyticsToolbar>
+        </section>
+        <section class="usage-summary-strip">
+          <UsageStatsCards :stats="usageStats" />
+        </section>
+      </div>
       <!-- Charts Section -->
       <section class="usage-analysis-workspace">
         <div class="usage-chart-grid">
@@ -209,6 +212,7 @@ import { getPersistedPageSize } from '@/composables/usePersistedPageSize'
 import { formatReasoningEffort } from '@/utils/format'
 import { resolveUsageRequestType, requestTypeToLegacyStream } from '@/utils/usageRequestType'
 import AppLayout from '@/components/layout/AppLayout.vue'
+import '@/styles/console-usage.css'
 import AnalyticsToolbar from '@/components/dashboard/AnalyticsToolbar.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'; import Pagination from '@/components/common/Pagination.vue'; import Select from '@/components/common/Select.vue'; import DateRangePicker from '@/components/common/DateRangePicker.vue'
 import InflightUsagePanel from '@/components/admin/usage/InflightUsagePanel.vue'
@@ -1053,14 +1057,13 @@ defineExpose({ requestedModelStats, refreshData })
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  gap: 18px;
+  gap: 16px;
 }
 
 .usage-summary-strip {
   min-width: 0;
 }
 
-.usage-range-card { padding: 10px 14px; border: 1px solid var(--signal-line); border-radius: 12px; background: var(--signal-surface); }
 
 .usage-analysis-workspace { display: grid; min-width: 0; gap: 14px; }
 
@@ -1113,7 +1116,7 @@ defineExpose({ requestedModelStats, refreshData })
   align-items: center;
   gap: 6px;
   padding: 12px 14px;
-  border-bottom: 2px solid transparent;
+  border-bottom-width: 2px;
   white-space: nowrap;
   font-size: 0.875rem;
   font-weight: 600;

@@ -16,13 +16,13 @@
       <!-- Custom Logo or Default Logo -->
       <router-link
         to="/"
-        class="sidebar-logo flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl shadow-glow transition-opacity hover:opacity-80"
+        class="sidebar-logo top-brand flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl shadow-glow transition-opacity hover:opacity-80"
         @click="handleMenuItemClick('/')"
       >
         <img v-if="settingsLoaded" :src="siteLogo || '/logo.svg'" alt="Logo" class="h-full w-full object-contain" />
       </router-link>
       <div class="sidebar-brand" :class="{ 'sidebar-brand-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">
-        <div class="flex items-baseline gap-2">
+        <div class="sidebar-brand-meta">
           <router-link
             to="/"
             class="sidebar-brand-title brand-gradient text-lg font-bold"
@@ -30,19 +30,23 @@
           >
             {{ siteName }}
           </router-link>
-          <VersionBadge v-if="authStore.isAdmin && !showHeaderVersion" :version="appStore.siteVersion" placement="header" />
+          <VersionBadge v-if="authStore.isAdmin && (desktopPanel || !showHeaderVersion) && !sidebarCollapsed" :version="appStore.siteVersion" placement="header" />
         </div>
         <VersionBadge v-if="!authStore.isAdmin" :version="appStore.siteVersion" />
       </div>
+    </div>
+
+    <div v-if="desktopPanel && authStore.isAuthenticated" class="panel-search">
+      <ConsoleNavigationSearch :expanded="!sidebarCollapsed" />
     </div>
 
     <!-- Navigation -->
     <nav ref="sidebarNavRef" class="sidebar-nav scrollbar-hide">
       <!-- Admin View: Admin menu first, then personal menu -->
       <template v-if="isAdmin">
-        <!-- Admin Section -->
-        <div class="sidebar-section">
-          <template v-for="item in adminNavItems" :key="item.path">
+        <div v-for="section in adminSections" :key="section.key" class="sidebar-section">
+          <h2 v-if="!sidebarCollapsed" class="sidebar-section-title">{{ t(section.key) }}</h2>
+          <template v-for="item in section.items" :key="item.path">
             <!-- Branches open inline; the icon rail keeps just the parent. -->
             <template v-if="item.children?.length">
               <button
@@ -56,7 +60,8 @@
                 :data-branch="item.path"
                 @click="toggleBranch(item.path)"
               >
-                <component :is="item.icon" class="h-5 w-5 flex-shrink-0" />
+                <PanelIcon v-if="panelIcons[item.path]" :name="item.path" class="h-5 w-5 shrink-0" />
+              <component v-else :is="item.icon" class="h-5 w-5 flex-shrink-0" />
                 <span class="sidebar-label" :class="{ 'sidebar-label-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">{{ item.label }}</span>
               </button>
               <div
@@ -75,9 +80,12 @@
                       class="sidebar-link sidebar-sublink"
                       :class="{ 'sidebar-link-active': isActive(child.path) }"
                       :id="child.path === '/admin/redeem' ? 'sidebar-wallet' : undefined"
+                      :data-tour="child.path === '/admin/keys' ? 'sidebar-my-keys' : undefined"
                       @click="handleMenuItemClick(child.path)"
                     >
-                      <span class="sidebar-child-dot" aria-hidden="true"></span>
+                      <PanelIcon v-if="panelIcons[child.path]" :name="child.path" class="h-4 w-4 shrink-0" />
+                      <component v-else-if="child.icon" :is="child.icon" class="h-4 w-4 shrink-0" />
+                      <span v-else class="sidebar-child-dot" aria-hidden="true"></span>
                       <span class="sidebar-label">{{ child.label }}</span>
                     </router-link>
                   </div>
@@ -105,26 +113,11 @@
               @click="handleMenuItemClick(item.path)"
             >
               <span v-if="item.iconSvg" class="h-5 w-5 flex-shrink-0 sidebar-svg-icon" v-html="sanitizeSvg(item.iconSvg)"></span>
+              <PanelIcon v-else-if="panelIcons[item.path]" :name="item.path" class="h-5 w-5 shrink-0" />
               <component v-else :is="item.icon" class="h-5 w-5 flex-shrink-0" />
               <span class="sidebar-label" :class="{ 'sidebar-label-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">{{ item.label }}</span>
             </router-link>
           </template>
-          <!-- Personal tools stay inside the admin workspace. -->
-          <router-link
-            v-for="item in personalNavItems"
-            :key="item.path"
-            :to="item.path"
-            class="sidebar-link mb-1"
-            :class="{ 'sidebar-link-active': isActive(item.path), 'sidebar-link-collapsed': sidebarCollapsed }"
-            :title="sidebarCollapsed ? item.label : undefined"
-            :aria-label="sidebarCollapsed ? item.label : undefined"
-            :data-tour="item.path === '/admin/keys' ? 'sidebar-my-keys' : undefined"
-            @click="handleMenuItemClick(item.path)"
-          >
-            <span v-if="item.iconSvg" class="h-5 w-5 flex-shrink-0 sidebar-svg-icon" v-html="sanitizeSvg(item.iconSvg)"></span>
-            <component v-else :is="item.icon" class="h-5 w-5 flex-shrink-0" />
-            <span class="sidebar-label" :class="{ 'sidebar-label-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">{{ item.label }}</span>
-          </router-link>
         </div>
       </template>
 
@@ -143,13 +136,20 @@
             @click="handleMenuItemClick(item.path)"
           >
             <span v-if="item.iconSvg" class="h-5 w-5 flex-shrink-0 sidebar-svg-icon" v-html="sanitizeSvg(item.iconSvg)"></span>
-            <component v-else :is="item.icon" class="h-5 w-5 flex-shrink-0" />
+            <PanelIcon v-else-if="panelIcons[item.path]" :name="item.path" class="h-5 w-5 shrink-0" />
+              <component v-else :is="item.icon" class="h-5 w-5 flex-shrink-0" />
             <span class="sidebar-label" :class="{ 'sidebar-label-collapsed': sidebarCollapsed }" :aria-hidden="sidebarCollapsed ? 'true' : 'false'">{{ item.label }}</span>
           </router-link>
         </div>
       </template>
     </nav>
 
+    <div v-if="desktopPanel && docs" class="panel-links">
+      <a :href="docs" target="_blank" rel="noopener noreferrer" class="sidebar-link" :aria-label="t('nav.docs')" :title="t('nav.docs')">
+        <PanelIcon name="book-open" />
+        <span v-if="!sidebarCollapsed">{{ t('nav.docs') }}</span>
+      </a>
+    </div>
   </aside>
 
   <!-- Mobile Overlay -->
@@ -165,16 +165,23 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { useAdminSettingsStore, useAppStore, useAuthStore, useOnboardingStore } from '@/stores'
 import VersionBadge from '@/components/common/VersionBadge.vue'
 import { sanitizeSvg } from '@/utils/sanitize'
 import { sanitizeUrl } from '@/utils/url'
-import { useConsoleNavigation } from '@/composables/useConsoleNavigation'
+import { useConsoleNavigation, type NavItem } from '@/composables/useConsoleNavigation'
 import { useMediaQuery } from '@vueuse/core'
 import { useConsoleSignal } from '@/composables/useConsoleSignal'
 import { useConsoleWorkspace } from '@/composables/useConsoleWorkspace'
 
+import ConsoleNavigationSearch from './ConsoleNavigationSearch.vue'
+import PanelIcon from './PanelIcon.vue'
+import { panelIcons } from './panelIcons'
+
+const props = defineProps<{ browse?: boolean }>()
 const route = useRoute()
+const { t } = useI18n()
 const { isConsoleSignal } = useConsoleSignal()
 const appStore = useAppStore()
 const authStore = useAuthStore()
@@ -182,7 +189,44 @@ const onboardingStore = useOnboardingStore()
 const adminSettingsStore = useAdminSettingsStore()
 const { userNavItems, personalNavItems, adminNavItems, refreshBatchImageAccess } = useConsoleNavigation()
 
+// Partition only destinations already allowed by useConsoleNavigation.
+const managementPaths = ['/admin/dashboard', '/admin/users', '/admin/groups', '/admin/accounts', '/admin/upstream-monitor', '/admin/usage', '/admin/settings']
+const adminSections = computed(() => {
+  const available = adminNavItems.value
+  const management = managementPaths.flatMap(path => available.filter(item => item.path === path))
+  // Derive sections from the permission-filtered menu, retaining flags and custom links.
+  const remaining = available.filter(item => !managementPaths.includes(item.path))
+  const used = new Set<NavItem>()
+  const modules: NavItem[] = []
+  function section(path: string, label: string, paths: string[]) {
+    const entries = paths.flatMap(key => remaining.filter(item => item.path === key))
+    const children = entries.flatMap(item => item.expandOnly && item.children ? item.children : [item])
+    entries.forEach(item => used.add(item))
+    if (children.length) modules.push({ path, label, icon: entries[0].icon, expandOnly: true, children })
+  }
+  section('/admin/operations', t('nav.operationsSection'), [
+    '/admin/ops', '/admin/channels/monitor', '/admin/proxies', '/admin/announcements'
+  ])
+  section('/admin/redemption-center', t('nav.commerceSection'), [
+    '/admin/subscriptions', '/admin/redemption-center', '/admin/affiliates'
+  ])
+  section('/admin/security-audit', t('nav.securitySection'), [
+    '/admin/security-audit', '/admin/audit-logs', '/admin/plugins'
+  ])
+  modules.push({
+    path: '/admin/personal', label: t('nav.myAccount'), icon: personalNavItems.value[0]?.icon,
+    expandOnly: true, children: personalNavItems.value
+  })
+  modules.push(...remaining.filter(item => !used.has(item)))
+  return [
+    { key: 'nav.managementSection', items: management },
+    { key: 'nav.modulesSection', items: modules }
+  ].filter(section => section.items.length)
+})
+
 const isDesktop = useMediaQuery('(min-width: 1024px)')
+const desktopPanel = computed(() => isDesktop.value && !props.browse)
+const docs = computed(() => sanitizeUrl(appStore.docUrl || ''))
 const showHeaderVersion = useMediaQuery('(min-width: 640px)')
 const sidebarCollapsed = computed(() => isDesktop.value && appStore.sidebarCollapsed)
 const sidebarRef = ref<HTMLElement | null>(null)
@@ -199,6 +243,8 @@ function branchId(path: string) {
 }
 
 function isBranchOpen(path: string) {
+  // The guided setup targets the nested API keys link across page transitions.
+  if (path === '/admin/personal' && onboardingStore.getDriverInstance()) return true
   return !sidebarCollapsed.value && appStore.sidebarExpandedGroups[path] === true
 }
 
@@ -211,9 +257,9 @@ function toggleBranch(path: string) {
   appStore.sidebarExpandedGroups[path] = !isBranchOpen(path)
 }
 
-watch([() => route.path, adminNavItems], () => {
+watch([() => route.path, adminSections], () => {
   if (!isAdmin.value) return
-  for (const item of adminNavItems.value) {
+  for (const item of adminSections.value.flatMap(section => section.items)) {
     if (item.children?.some(child => isActive(child.path))) {
       appStore.sidebarExpandedGroups[item.path] = true
     }

@@ -60,9 +60,41 @@ onMounted(() => loadSettings())
   --payment-amber: var(--signal-amber, #a86610);
   color: var(--payment-text);
 }
-.signal-empty-state { padding: 80px 24px; text-align: center; color: var(--payment-muted); }
-.signal-empty-state h1 { margin-bottom: 12px; color: var(--payment-text); font-size: 20px; font-weight: 600; }
-@media (min-width: 1024px) {
-  .signal-payment--shop { min-height: calc(100dvh - var(--signal-shell-header-height, 64px) - 48px); }
+.signal-empty-state {
+  padding: clamp(28px, 5vw, 48px) 16px;
+  border: 1px solid var(--payment-line);
+  border-radius: var(--radius-card);
+  background: var(--payment-surface);
+  text-align: center;
+  color: var(--payment-muted);
+  font-size: 13px;
+}
+.signal-empty-state h1 {
+  margin-bottom: 4px;
+  color: var(--payment-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.signal-payment :deep(:is(.shop-kicker[aria-hidden="true"], .shop-section-number)) {
+  display: none;
+}
+.signal-payment :deep(.shop-heading h1) {
+  margin-block: 0 4px;
+  font-size: clamp(18px, 2vw, 22px);
+  font-weight: 600;
+}
+.signal-payment :deep(:is(.shop-amount, .shop-summary)) {
+  border-radius: var(--radius-card);
+  box-shadow: none;
+}
+.signal-payment :deep(.shop-account) {
+  border-radius: var(--radius-card);
+  background: var(--ui-bg-muted);
+}
+.signal-payment :deep(.shop-account::before) {
+  content: none;
+}
+.signal-payment :deep(:is(.shop-tier, .shop-purchase)) {
+  border-radius: var(--radius-control);
 }
 </style>

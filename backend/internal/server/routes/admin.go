@@ -337,6 +337,7 @@ func registerGroupRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 		groups.GET("/live-capability", h.Admin.Group.GetLiveCapability)
 		groups.GET("/model-pricing", h.Admin.Channel.GetModelDefaultPricing)
 		groups.PUT("/sort-order", h.Admin.Group.UpdateSortOrder)
+		groups.PUT("/default-rates", h.Admin.Group.UpdateAccountGroupDefaultRates)
 		groups.GET("/:id/model-allowlist-candidates", h.Admin.Group.GetGroupModelAllowlistCandidates)
 		groups.GET("/:id/composite-routes", h.Admin.Group.ListCompositeRoutes)
 		groups.POST("/:id/composite-routes", h.Admin.Group.CreateCompositeRoute)
@@ -360,20 +361,26 @@ func registerGroupRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 
 func registerAccountRoutes(admin *gin.RouterGroup, h *handler.Handlers, stepUpAuth middleware.StepUpAuthMiddleware) {
 	accounts := admin.Group("/accounts")
-	accounts.Use(func(c *gin.Context) {
+	ownerScope := func(c *gin.Context) {
 		if subject, ok := middleware.GetAuthSubjectFromContext(c); ok && subject.UserID > 0 {
 			c.Request = c.Request.WithContext(service.EnsureAccountOwnerScope(c.Request.Context(), subject.UserID))
 		}
 		c.Next()
-	})
-	accounts.Use(h.Admin.Account.RequireAccountOwnerAccess)
+	}
+	accounts.Use(ownerScope, h.Admin.Account.RequireAccountOwnerAccess)
 	customUsage := h.Admin.Account.NewCustomUsageHandler()
+	// The monitor shares the account list's ownership boundary and balance cache.
+	monitor := admin.Group("/upstream-monitor", ownerScope, h.Admin.Account.RequireAccountOwnerAccess)
+	monitor.GET("/overview", customUsage.MonitorOverview)
+	monitor.GET("/accounts", customUsage.MonitorAccounts)
+	monitor.POST("/accounts/:id/refresh", customUsage.RefreshMonitorAccount)
 	{
 		accounts.GET("/:id/custom-usage-config", customUsage.GetConfig)
 		accounts.PUT("/:id/custom-usage-config", customUsage.PutConfig)
 		accounts.POST("/:id/custom-usage-query", customUsage.Query)
 		accounts.POST("/custom-usage-batch", customUsage.Batch)
 		accounts.GET("", h.Admin.Account.List)
+		accounts.GET("/upstream-hosts", h.Admin.Account.ListUpstreamHosts)
 		accounts.GET("/upstream-billing-rates", h.Admin.Account.GetUpstreamBillingRates)
 		accounts.GET("/upstream-billing-probe/settings", h.Admin.Account.GetUpstreamBillingProbeSettings)
 		accounts.PUT("/upstream-billing-probe/settings", h.Admin.Account.UpdateUpstreamBillingProbeSettings)

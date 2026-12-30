@@ -1,6 +1,7 @@
 <template>
   <AppLayout>
     <TablePageLayout>
+      <template #header><PageHeader :title="t('admin.audit.title')" :count="total" /></template>
       <!-- Filters -->
       <template #filters>
         <div class="card audit-filters">
@@ -360,6 +361,7 @@ import { adminAPI, type AuditLog } from '@/api/admin'
 import { totpAPI } from '@/api'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import TablePageLayout from '@/components/layout/TablePageLayout.vue'
+import PageHeader from '@/components/layout/PageHeader.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import type { Column } from '@/components/common/types'
 import Pagination from '@/components/common/Pagination.vue'

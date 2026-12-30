@@ -14,7 +14,7 @@
       </div>
     </template>
 
-    <template v-else-if="!data || data.length === 0">
+    <template v-else-if="(!data || data.length === 0) && !rowGroups?.length">
       <div class="data-table-card rounded-lg border border-gray-200 bg-white p-12 text-center dark:border-dark-700 dark:bg-dark-900">
         <slot name="empty">
           <div class="flex flex-col items-center">
@@ -86,9 +86,10 @@
           <span>{{ t('common.selectAll') }}</span>
         </label>
       </div>
+      <template v-for="{ row, index, groupKey } in renderRows" :key="groupKey === undefined ? resolveRowKey(row, index) : 'group:' + groupKey">
+      <slot v-if="groupKey !== undefined" name="row-group" :group-key="groupKey" />
       <div
-        v-for="(row, index) in sortedData"
-        :key="resolveRowKey(row, index)"
+        v-else
         class="data-table-card rounded-lg border border-gray-200 bg-white p-4 dark:border-dark-700 dark:bg-dark-900"
         :class="{
           'cursor-pointer': clickableRows,
@@ -131,6 +132,7 @@
           </div>
         </div>
       </div>
+      </template>
     </template>
   </div>
 
@@ -212,7 +214,7 @@
         </tr>
 
         <!-- Empty state -->
-        <tr v-else-if="!data || data.length === 0">
+        <tr v-else-if="(!data || data.length === 0) && !rowGroups?.length">
           <td
             :colspan="tableColumnCount"
             :class="['py-12 text-center text-gray-500 dark:text-dark-400', getAdaptivePaddingClass()]"
@@ -239,9 +241,14 @@
                 :style="{ height: virtualPaddingTop + 'px', padding: 0, border: 'none' }">
             </td>
           </tr>
+          <template v-for="item in renderRows" :key="item.groupKey === undefined ? resolveRowKey(item.row, item.index) : 'group:' + item.groupKey">
+          <tr v-if="item.groupKey !== undefined">
+            <td :colspan="tableColumnCount">
+              <slot name="row-group" :group-key="item.groupKey" />
+            </td>
+          </tr>
           <tr
-            v-for="item in renderRows"
-            :key="resolveRowKey(item.row, item.index)"
+            v-else
             :data-row-id="resolveRowKey(item.row, item.index)"
             :data-index="item.index"
             :ref="item.measure ? measureElement : undefined"
@@ -286,6 +293,7 @@
               </slot>
             </td>
           </tr>
+          </template>
           <tr v-if="virtualPaddingBottom > 0" aria-hidden="true">
             <td :colspan="tableColumnCount"
                 :style="{ height: virtualPaddingBottom + 'px', padding: 0, border: 'none' }">
@@ -476,6 +484,8 @@ onUnmounted(() => {
 interface Props {
   columns: Column[]
   data: any[]
+  /** Ordered sections. Each length counts its visible rows in data. */
+  rowGroups?: { key: string; length: number }[]
   loading?: boolean
   stickyFirstColumn?: boolean
   stickyActionsColumn?: boolean
@@ -818,7 +828,7 @@ const toggleAllVisible = (checked: boolean) => {
 // 是否启用虚拟化:仅桌面端且行数超过阈值时开启。小列表全量渲染,彻底绕开虚拟器的
 // 估算/测量/滚动补偿链路,消除可变行高导致的滚动抖动。
 const shouldVirtualize = computed(() =>
-  isDesktopViewport.value && (sortedData.value?.length ?? 0) > (props.virtualizeThreshold ?? 100)
+  !props.rowGroups && isDesktopViewport.value && (sortedData.value?.length ?? 0) > (props.virtualizeThreshold ?? 100)
 )
 
 const rowVirtualizer = useVirtualizer(computed(() => ({
@@ -900,8 +910,19 @@ watch(
 
 // 统一的渲染行列表:虚拟化开启时只取窗口内的行(需 measure 交给虚拟器测量),
 // 关闭时取全部行(无需测量)。模板据此渲染,两种模式共用同一套单元格结构。
-const renderRows = computed<Array<{ index: number; row: any; measure: boolean }>>(() => {
+type RenderRow = { index: number; row?: any; measure: boolean; groupKey?: string }
+const renderRows = computed<RenderRow[]>(() => {
   const data = sortedData.value ?? []
+  if (props.rowGroups) {
+    const rows: RenderRow[] = []
+    let index = 0
+    for (const group of props.rowGroups) {
+      rows.push({ index, measure: false, groupKey: group.key })
+      const end = index + group.length
+      for (; index < end; index++) rows.push({ index, row: data[index], measure: false })
+    }
+    return rows
+  }
   if (shouldVirtualize.value) {
     return virtualItems.value.map(vr => ({ index: vr.index, row: data[vr.index], measure: true }))
   }

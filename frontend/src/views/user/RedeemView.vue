@@ -1,6 +1,6 @@
 <template>
   <AppLayout>
-    <div class="signal-account-page signal-redeem mx-auto max-w-3xl space-y-6">
+    <div class="signal-account-page signal-redeem mx-auto max-w-3xl">
       <PageHeader :title="t('redeem.title')" />
       <section class="redeem-wallet">
         <div class="signal-balance-strip">
@@ -58,7 +58,8 @@
       <transition name="fade">
         <div
           v-if="redeemResult"
-          class="card border-emerald-200 bg-emerald-50 dark:border-emerald-800/50 dark:bg-emerald-900/20"
+          class="card redeem-feedback redeem-feedback--success"
+          role="status"
         >
           <div class="p-6">
             <div class="flex items-start gap-4">
@@ -111,7 +112,8 @@
       <transition name="fade">
         <div
           v-if="errorMessage"
-          class="card border-red-200 bg-red-50 dark:border-red-800/50 dark:bg-red-900/20"
+          class="card redeem-feedback redeem-feedback--error"
+          role="alert"
         >
           <div class="p-6">
             <div class="flex items-start gap-4">
@@ -340,6 +342,7 @@ import { useSubscriptionStore } from '@/stores/subscriptions'
 import { redeemAPI, authAPI, type RedeemHistoryItem } from '@/api'
 import type { RedeemCode } from '@/types'
 import AppLayout from '@/components/layout/AppLayout.vue'
+import './user-workspace.css'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import Icon from '@/components/icons/Icon.vue'
 import { formatDateTime } from '@/utils/format'

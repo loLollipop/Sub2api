@@ -255,7 +255,7 @@ body:has(.console-signal) > .select-dropdown-portal {
 }
 
 .console-signal.signal-admin .table-scroll-container :is(th, td) {
-  padding: 12px 14px;
+  padding-block: 12px;
   font-size: 13px;
 }
 

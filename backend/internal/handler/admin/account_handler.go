@@ -199,6 +199,7 @@ type CheckMixedChannelRequest struct {
 // AccountWithConcurrency extends Account with real-time concurrency info
 type AccountWithConcurrency struct {
 	*dto.Account
+	UpstreamHost       string                       `json:"upstream_host,omitempty"`
 	simpleMode         bool                         `json:"-"`
 	CurrentConcurrency int                          `json:"current_concurrency"`
 	SchedulerScore     *AccountSchedulerScore       `json:"scheduler_score,omitempty"`
@@ -214,6 +215,7 @@ type AccountWithConcurrency struct {
 // so groups/account_groups never appear in the list payload.
 type AccountListItemWithConcurrency struct {
 	*dto.AccountListItem
+	UpstreamHost       string                       `json:"upstream_host,omitempty"`
 	CurrentConcurrency int                          `json:"current_concurrency"`
 	SchedulerScore     *AccountSchedulerScore       `json:"scheduler_score,omitempty"`
 	SchedulerScores    []AccountSchedulerGroupScore `json:"scheduler_scores,omitempty"`
@@ -648,19 +650,19 @@ func (h *AccountHandler) listAccountSchedulerScoreFilterPool(
 // List handles listing all accounts with pagination
 // GET /api/v1/admin/accounts
 func (h *AccountHandler) List(c *gin.Context) {
+	listCtx, err := accountListUpstreamFilterContext(c, c.Request.Context())
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
 	page, pageSize := response.ParsePagination(c)
 	platform := c.Query("platform")
 	accountType := c.Query("type")
 	status := c.Query("status")
-	search := c.Query("search")
+	search := normalizeAccountListSearch(c.Query("search"))
 	privacyMode := strings.TrimSpace(c.Query("privacy_mode"))
 	sortBy := c.DefaultQuery("sort_by", "name")
 	sortOrder := c.DefaultQuery("sort_order", "asc")
-	// 标准化和验证 search 参数
-	search = strings.TrimSpace(search)
-	if len(search) > 100 {
-		search = search[:100]
-	}
 	lite := parseBoolQueryWithDefault(c.Query("lite"), false)
 	// 调度分需要跨候选池批量打分并读取负载，默认列表不计算；只有前端列可见时才显式开启。
 	includeSchedulerScore := parseBoolQueryWithDefault(c.Query("include_scheduler_score"), false)
@@ -683,7 +685,7 @@ func (h *AccountHandler) List(c *gin.Context) {
 		}
 	}
 
-	accounts, total, err := h.adminService.ListAccounts(c.Request.Context(), page, pageSize, platform, accountType, status, search, groupID, privacyMode, sortBy, sortOrder)
+	accounts, total, err := h.adminService.ListAccounts(listCtx, page, pageSize, platform, accountType, status, search, groupID, privacyMode, sortBy, sortOrder)
 	if err != nil {
 		response.ErrorFrom(c, err)
 		return
@@ -801,6 +803,7 @@ func (h *AccountHandler) List(c *gin.Context) {
 		}
 		item := AccountWithConcurrency{
 			Account:            accountResponse,
+			UpstreamHost:       service.ExtractAccountUpstreamHostDisplay(acc),
 			simpleMode:         h.isSimpleMode(),
 			CurrentConcurrency: concurrencyCounts[acc.ID],
 			SchedulerScore:     schedulerScores[acc.ID],
@@ -833,12 +836,18 @@ func (h *AccountHandler) List(c *gin.Context) {
 
 	h.enrichShadowParents(c.Request.Context(), result)
 
+	etagFilters := accountListETagFilters{
+		GroupID: groupID, PrivacyMode: privacyMode, SortBy: sortBy, SortOrder: sortOrder,
+		UpstreamHost:       service.AccountListUpstreamHostFromContext(listCtx),
+		HasUpstreamBalance: service.AccountListHasUpstreamBalanceFromContext(listCtx),
+	}
 	if lite {
 		compact := make([]AccountListItemWithConcurrency, len(result))
 		for i := range result {
 			item := result[i]
 			compact[i] = AccountListItemWithConcurrency{
 				AccountListItem:    dto.AccountListItemFromAccount(item.Account),
+				UpstreamHost:       item.UpstreamHost,
 				CurrentConcurrency: item.CurrentConcurrency,
 				SchedulerScore:     item.SchedulerScore,
 				SchedulerScores:    item.SchedulerScores,
@@ -847,7 +856,7 @@ func (h *AccountHandler) List(c *gin.Context) {
 				CurrentRPM:         item.CurrentRPM,
 			}
 		}
-		etag := buildAccountsListETag(compact, total, page, pageSize, platform, accountType, status, search, true)
+		etag := buildAccountsListETag(compact, total, page, pageSize, platform, accountType, status, search, true, etagFilters)
 		if etag != "" {
 			c.Header("ETag", etag)
 			c.Header("Vary", "If-None-Match")
@@ -860,7 +869,7 @@ func (h *AccountHandler) List(c *gin.Context) {
 		return
 	}
 
-	etag := buildAccountsListETag(result, total, page, pageSize, platform, accountType, status, search, false)
+	etag := buildAccountsListETag(result, total, page, pageSize, platform, accountType, status, search, false, etagFilters)
 	if etag != "" {
 		c.Header("ETag", etag)
 		c.Header("Vary", "If-None-Match")
@@ -873,23 +882,34 @@ func (h *AccountHandler) List(c *gin.Context) {
 	response.Paginated(c, result, total, page, pageSize)
 }
 
+type accountListETagFilters struct {
+	GroupID            int64
+	PrivacyMode        string
+	SortBy             string
+	SortOrder          string
+	UpstreamHost       string
+	HasUpstreamBalance bool
+}
+
 func buildAccountsListETag[T any](
 	items []T,
 	total int64,
 	page, pageSize int,
 	platform, accountType, status, search string,
 	lite bool,
+	filters accountListETagFilters,
 ) string {
 	payload := struct {
-		Total       int64  `json:"total"`
-		Page        int    `json:"page"`
-		PageSize    int    `json:"page_size"`
-		Platform    string `json:"platform"`
-		AccountType string `json:"type"`
-		Status      string `json:"status"`
-		Search      string `json:"search"`
-		Lite        bool   `json:"lite"`
-		Items       []T    `json:"items"`
+		Total       int64                  `json:"total"`
+		Page        int                    `json:"page"`
+		PageSize    int                    `json:"page_size"`
+		Platform    string                 `json:"platform"`
+		AccountType string                 `json:"type"`
+		Status      string                 `json:"status"`
+		Search      string                 `json:"search"`
+		Lite        bool                   `json:"lite"`
+		Filters     accountListETagFilters `json:"filters"`
+		Items       []T                    `json:"items"`
 	}{
 		Total:       total,
 		Page:        page,
@@ -899,6 +919,7 @@ func buildAccountsListETag[T any](
 		Status:      status,
 		Search:      search,
 		Lite:        lite,
+		Filters:     filters,
 		Items:       items,
 	}
 	raw, err := json.Marshal(payload)
@@ -2799,6 +2820,27 @@ func (h *AccountHandler) SetSchedulable(c *gin.Context) {
 	response.Success(c, h.buildAccountResponseWithRuntime(c.Request.Context(), account))
 }
 
+// The admin test panel must recognize image aliases even when their public
+// names (e.g. "paint") have no media hint. Keep this metadata out of /v1/models.
+type openAITestPickerModel struct {
+	openai.Model
+	ImageGeneration bool `json:"image_generation,omitempty"`
+}
+
+func openAITestPickerModels(account *service.Account, models []openai.Model) []openAITestPickerModel {
+	result := make([]openAITestPickerModel, 0, len(models))
+	for _, model := range models {
+		target := model.ID
+		if !account.IsOpenAIPassthroughEnabled() {
+			target = account.GetMappedModel(model.ID)
+		}
+		result = append(result, openAITestPickerModel{
+			Model: model, ImageGeneration: service.IsGPTImageGenerationModel(target),
+		})
+	}
+	return result
+}
+
 // GetAvailableModels handles getting available models for an account
 // GET /api/v1/admin/accounts/:id/models
 func (h *AccountHandler) GetAvailableModels(c *gin.Context) {
@@ -2825,7 +2867,7 @@ func (h *AccountHandler) GetAvailableModels(c *gin.Context) {
 		// retain the legacy local catalog below so the test dialog remains usable.
 		if h.accountTestService != nil {
 			if models, fetchErr := h.accountTestService.FetchOpenAIAccountModels(c.Request.Context(), account); fetchErr == nil {
-				response.Success(c, models)
+				response.Success(c, openAITestPickerModels(account, models))
 				return
 			}
 		}
@@ -2841,18 +2883,38 @@ func (h *AccountHandler) GetAvailableModels(c *gin.Context) {
 			return
 		}
 
-		// Return mapped models
-		var models []openai.Model
-		for requestedModel := range mapping {
-			var found bool
-			for _, dm := range openai.DefaultModels {
-				if dm.ID == requestedModel {
-					models = append(models, dm)
-					found = true
-					break
-				}
+		defaultByID := make(map[string]openai.Model, len(openai.DefaultModels))
+		for _, dm := range openai.DefaultModels {
+			defaultByID[dm.ID] = dm
+		}
+
+		requestedModels := make([]string, 0, len(mapping))
+		for rawModel := range mapping {
+			requestedModel := strings.TrimSpace(rawModel)
+			if requestedModel == "" || strings.Contains(requestedModel, "*") {
+				continue
 			}
-			if !found {
+			if !account.IsModelSupported(requestedModel) {
+				continue
+			}
+			requestedModels = append(requestedModels, requestedModel)
+		}
+		if len(requestedModels) == 0 {
+			response.Success(c, openai.DefaultModels)
+			return
+		}
+		sort.Strings(requestedModels)
+
+		models := make([]openai.Model, 0, len(requestedModels))
+		seen := make(map[string]struct{}, len(requestedModels))
+		for _, requestedModel := range requestedModels {
+			if _, exists := seen[requestedModel]; exists {
+				continue
+			}
+			seen[requestedModel] = struct{}{}
+			if dm, found := defaultByID[requestedModel]; found {
+				models = append(models, dm)
+			} else {
 				models = append(models, openai.Model{
 					ID:          requestedModel,
 					Object:      "model",
@@ -2861,7 +2923,7 @@ func (h *AccountHandler) GetAvailableModels(c *gin.Context) {
 				})
 			}
 		}
-		response.Success(c, models)
+		response.Success(c, openAITestPickerModels(account, models))
 		return
 	}
 

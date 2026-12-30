@@ -18,7 +18,14 @@ type userGroupRateResolver struct {
 	sf           *singleflight.Group
 	logComponent string
 	cacheWriteMu sync.Mutex
+	warmMu       sync.Mutex
+	warmInFlight map[string]struct{}
 }
+
+const (
+	userGroupRateWarmConcurrency = 8
+	userGroupRateWarmTimeout     = 2 * time.Second
+)
 
 // Cache only the override, including its absence. A resolved fallback belongs
 // to one model and must never be reused for another model in the same group.
@@ -53,7 +60,7 @@ func (r *userGroupRateResolver) cachedRate(key string, revision uint64) (cachedU
 	return cachedUserGroupRate{}, false
 }
 
-func (r *userGroupRateResolver) cacheRate(key string, rate cachedUserGroupRate) {
+func (r *userGroupRateResolver) cacheRate(key string, rate cachedUserGroupRate, onlyIfMissing bool) {
 	if r.cache == nil {
 		return
 	}
@@ -61,6 +68,11 @@ func (r *userGroupRateResolver) cacheRate(key string, rate cachedUserGroupRate) 
 	defer r.cacheWriteMu.Unlock()
 	if r.revision() != rate.Revision {
 		return
+	}
+	if onlyIfMissing {
+		if _, ok := r.cachedRate(key, rate.Revision); ok {
+			return
+		}
 	}
 	r.cache.Set(key, rate, r.cacheTTL)
 	// A commit can occur between the check and Set. Remove that old load
@@ -131,7 +143,7 @@ func (r *userGroupRateResolver) Resolve(ctx context.Context, userID, groupID int
 			if userRate != nil {
 				multiplier.Present, multiplier.Value = true, *userRate
 			}
-			r.cacheRate(key, multiplier)
+			r.cacheRate(key, multiplier, false)
 			return multiplier, nil
 		})
 		if shared {
@@ -155,22 +167,69 @@ func (r *userGroupRateResolver) Resolve(ctx context.Context, userID, groupID int
 	}
 }
 
-// ResolveSnapshotOnly returns a user-specific multiplier only when it is
-// already present in the process-local cache. It deliberately never invokes
-// the repository. Scheduler/profit admission uses this variant on the
-// snapshot-authoritative request path so a cold user×group override cannot
-// turn an otherwise database-free model request into a PostgreSQL query.
-// Billing paths must continue to use Resolve, which may perform the explicit
-// durable lookup needed to calculate the final charge.
-func (r *userGroupRateResolver) ResolveSnapshotOnly(userID, groupID int64, groupDefaultMultiplier float64) float64 {
+// ResolveSnapshotOnly never calls the repository, even in the background.
+func (r *userGroupRateResolver) ResolveSnapshotOnly(userID, groupID int64, fallback float64) float64 {
+	return r.resolveSnapshot(userID, groupID, fallback, false)
+}
+
+// ResolveSnapshotAndWarm never waits for a database read during admission.
+// Cold requests retain the group fallback. Later requests reuse the override.
+func (r *userGroupRateResolver) ResolveSnapshotAndWarm(userID, groupID int64, fallback float64) float64 {
+	return r.resolveSnapshot(userID, groupID, fallback, true)
+}
+
+func (r *userGroupRateResolver) resolveSnapshot(userID, groupID int64, fallback float64, warm bool) float64 {
 	if r == nil || userID <= 0 || groupID <= 0 {
-		return groupDefaultMultiplier
+		return fallback
 	}
 	key := fmt.Sprintf("%d:%d", userID, groupID)
 	revision := r.revision()
 	if multiplier, ok := r.cachedRate(key, revision); ok && r.revision() == revision {
 		userGroupRateCacheHitTotal.Add(1)
-		return multiplier.resolve(groupDefaultMultiplier)
+		return multiplier.resolve(fallback)
 	}
-	return groupDefaultMultiplier
+	if warm && r.repo != nil && r.cache != nil {
+		r.scheduleWarm(key, revision, userID, groupID)
+	}
+	return fallback
+}
+
+func (r *userGroupRateResolver) scheduleWarm(key string, revision uint64, userID, groupID int64) {
+	flightKey := fmt.Sprintf("%s:%d", key, revision)
+	r.warmMu.Lock()
+	if _, exists := r.warmInFlight[flightKey]; exists || len(r.warmInFlight) >= userGroupRateWarmConcurrency {
+		r.warmMu.Unlock()
+		return
+	}
+	if r.warmInFlight == nil {
+		r.warmInFlight = make(map[string]struct{})
+	}
+	r.warmInFlight[flightKey] = struct{}{}
+	r.warmMu.Unlock()
+
+	go func() {
+		defer func() {
+			r.warmMu.Lock()
+			delete(r.warmInFlight, flightKey)
+			r.warmMu.Unlock()
+		}()
+		if _, ok := r.cachedRate(key, revision); ok || r.revision() != revision {
+			return
+		}
+
+		// Never join billing's singleflight: a short speculative timeout must
+		// not cause a foreground lookup to fall back to the group price.
+		ctx, cancel := context.WithTimeout(context.Background(), userGroupRateWarmTimeout)
+		defer cancel()
+		userGroupRateCacheLoadTotal.Add(1)
+		rate, err := r.repo.GetByUserAndGroup(ctx, userID, groupID)
+		if err != nil || ctx.Err() != nil {
+			return
+		}
+		value := cachedUserGroupRate{Revision: revision}
+		if rate != nil {
+			value.Present, value.Value = true, *rate
+		}
+		r.cacheRate(key, value, true)
+	}()
 }

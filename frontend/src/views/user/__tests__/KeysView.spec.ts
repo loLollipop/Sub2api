@@ -1,13 +1,17 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 
+import { getLocale, loadLocaleMessages } from '@/i18n'
 import type { ApiKey } from '@/types'
 import type { MonitorMatrixBucket } from '@/api/channelMonitorV2'
 import GroupOptionItem from '@/components/common/GroupOptionItem.vue'
 import KeysView from '../KeysView.vue'
 import SearchInput from '@/components/common/SearchInput.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
+
+// 平台选项直接读取全局翻译，组件的 useI18n 模拟不会为它加载语言包。
+beforeAll(() => loadLocaleMessages(getLocale()))
 
 const {
   listKeys,
@@ -711,9 +715,13 @@ describe('user KeysView column settings', () => {
 
 
   it('does not inherit a stale key provider after cancelling deletion', async () => {
-    listKeys.mockResolvedValue({ items: [{ ...createApiKey(), group_id: 3, group: { id: 3, platform: 'deepseek' } }], total: 1 })
+    listKeys.mockResolvedValue({
+      items: [{ ...createApiKey(), group_id: 3, group: { id: 3, name: 'DeepSeek', platform: 'deepseek' } }],
+      total: 1,
+    })
     getAvailableGroups.mockResolvedValue([{ id: 2, name: 'GPT', platform: 'openai' }])
     const wrapper = await mountView()
+    expect(wrapper.getComponent({ name: 'GroupBadge' }).props('name')).toBe('DeepSeek')
     await getButtonByText(wrapper, 'common.delete').trigger('click')
     wrapper.findAllComponents({ name: 'ConfirmDialog' }).find((dialog) => dialog.props('title') === 'keys.deleteKey')!.vm.$emit('cancel')
     await wrapper.get('[data-tour="keys-create-btn"]').trigger('click')
@@ -796,6 +804,88 @@ describe('user KeysView column settings', () => {
     wrapper.unmount()
   })
 
+  function assignPlatforms(platforms: string[]) {
+    const groups = platforms.map((platform, index) => ({ id: index + 1, name: platform, platform, status: 'active' }))
+    getAvailableGroups.mockResolvedValue(groups)
+    listKeys.mockResolvedValue({
+      items: [{ ...createApiKey(), group_id: 1, group_ids: groups.map(group => group.id) }], total: 1
+    })
+  }
+
+  it('waits for site settings and respects a hidden importer', async () => {
+    assignPlatforms(['openai'])
+    let finish!: (value: unknown) => void
+    getPublicSettings.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+    const wrapper = await mountView()
+    const button = wrapper.get('[data-testid="quick-connect"]')
+    expect(button.attributes('disabled')).toBeDefined()
+    await button.trigger('click')
+    expect(wrapper.find('[data-testid="quick-magpie"]').exists()).toBe(false)
+    finish({ api_base_url: 'https://api.example.test/prefix/v1/', hide_ccs_import_button: true })
+    await flushPromises()
+    await button.trigger('click')
+    expect(wrapper.find('[data-testid="quick-magpie"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="quick-ccswitch"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('https://api.example.test/prefix/v1')
+    wrapper.unmount()
+  })
+
+  it.each(['groups', 'settings'])('retries only failed %s without exporting guessed settings', async failed => {
+    assignPlatforms(['openai'])
+    const source = failed === 'groups' ? getAvailableGroups : getPublicSettings
+    source.mockRejectedValueOnce(new Error('offline')).mockRejectedValueOnce(new Error('offline'))
+    const wrapper = await mountView()
+    const button = wrapper.get('[data-testid="quick-connect"]')
+    expect(button.text()).toContain('common.tryAgain')
+    await button.trigger('click')
+    await flushPromises()
+    expect(showError).toHaveBeenCalledWith('keys.failedToLoad')
+    expect(wrapper.find('[data-testid="quick-ccswitch"]').exists()).toBe(false)
+    await button.trigger('click')
+    await flushPromises()
+    expect(getAvailableGroups).toHaveBeenCalledTimes(failed === 'groups' ? 3 : 1)
+    expect(getPublicSettings).toHaveBeenCalledTimes(failed === 'settings' ? 3 : 1)
+    expect(wrapper.find('[data-testid="quick-ccswitch"]').exists()).toBe(true)
+    expect(updateKey).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('uses the selected client gateway and ignores stale models from the primary route', async () => {
+    assignPlatforms(['openai', 'antigravity'])
+    getPublicSettings.mockResolvedValue({ api_base_url: 'https://api.example.test/gw/v1/?region=eu#ignore' })
+    let finish!: (value: unknown) => void
+    const fetchMock = vi.fn().mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+      .mockResolvedValue({ ok: true, json: async () => ({ data: ['claude-new'] }) })
+    vi.stubGlobal('fetch', fetchMock)
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    const wrapper = await mountView()
+    try {
+      await wrapper.get('[data-testid="quick-connect"]').trigger('click')
+      await wrapper.get('[data-testid="quick-ccswitch"]').trigger('click')
+      const select = wrapper.getComponent('#ccs-import-platform')
+      expect(select.props('modelValue')).toBe('codex')
+      expect(fetchMock.mock.calls[0][0]).toBe('https://api.example.test/gw/v1/models?region=eu')
+      select.vm.$emit('update:modelValue', 'claude')
+      await flushPromises()
+      expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(true)
+      expect(fetchMock.mock.calls[1][0]).toBe('https://api.example.test/gw/antigravity/v1/models?region=eu')
+      finish({ ok: true, json: async () => ({ data: ['stale-model'] }) })
+      await flushPromises()
+      expect(wrapper.getComponent('#ccs-import-model').props('modelValue')).toBe('claude-new')
+      await getButtonByText(wrapper, 'common.import').trigger('click')
+      const params = new URL(String(open.mock.calls[0][0])).searchParams
+      expect(params.get('endpoint')).toBe('https://api.example.test/gw/antigravity?region=eu')
+      expect(params.get('apiFormat')).toBe('anthropic')
+      expect(params.get('enabled')).toBe('false')
+      expect(params.get('model')).toBe('claude-new')
+      expect(updateKey).not.toHaveBeenCalled()
+    } finally {
+      wrapper.unmount()
+      open.mockRestore()
+      vi.unstubAllGlobals()
+    }
+  })
+
   it.each([
     ['mcode', 'gpt-5.6-sol'],
     ['kimi', 'gpt-5.6-sol'],
@@ -804,14 +894,16 @@ describe('user KeysView column settings', () => {
     ['omp', 'gpt-5.6-sol'],
     ['pi', 'claude-sonnet-4-6'],
     ['claude-desktop', 'claude-sonnet-4-6'],
-  ])('imports supported app=%s from the key dialog with a default model', async (app, model) => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: [] }) })
+  ])('imports supported app=%s from the key dialog with its available default model', async (app, model) => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: [{ id: 'other' }, { id: model }] }) })
     vi.stubGlobal('fetch', fetchMock)
     const open = vi.spyOn(window, 'open').mockReturnValue(null)
     getPublicSettings.mockResolvedValue({ api_base_url: 'https://api.example.test' })
+    assignPlatforms(['openai', 'anthropic', 'gemini', 'grok'])
     const wrapper = await mountView()
     try {
-      await getButtonByText(wrapper, 'keys.importToCcSwitch').trigger('click')
+      await wrapper.get('[data-testid="quick-connect"]').trigger('click')
+      await wrapper.get('[data-testid="quick-ccswitch"]').trigger('click')
       await flushPromises()
       expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/v1/models',
         expect.objectContaining({ headers: { Authorization: 'Bearer sk-test-key' } }))
@@ -829,7 +921,8 @@ describe('user KeysView column settings', () => {
       const params = new URL(String(open.mock.calls[0][0])).searchParams
       expect(params.get('app')).toBe(app)
       expect(params.get('model')).toBe(model)
-      expect(params.get('endpoint')).toBe('https://api.example.test')
+      const suffix = ['agy', 'claude-desktop'].includes(app) ? '' : '/v1'
+      expect(params.get('endpoint')).toBe('https://api.example.test' + suffix)
     } finally {
       wrapper.unmount()
       open.mockRestore()
@@ -846,9 +939,11 @@ describe('user KeysView column settings', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: [] }) }))
     const open = vi.spyOn(window, 'open').mockReturnValue(null)
     getPublicSettings.mockResolvedValue({ api_base_url: baseUrl })
+    assignPlatforms(['openai'])
     const wrapper = await mountView()
     try {
-      await getButtonByText(wrapper, 'keys.importToCcSwitch').trigger('click')
+      await wrapper.get('[data-testid="quick-connect"]').trigger('click')
+      await wrapper.get('[data-testid="quick-ccswitch"]').trigger('click')
       await flushPromises()
       await getButtonByText(wrapper, 'common.import').trigger('click')
       const params = new URL(String(open.mock.calls[0][0])).searchParams
@@ -875,9 +970,11 @@ describe('user KeysView column settings', () => {
       ok: true, json: async () => ({ data: [{ id: 'key-only-model' }, { id: 'gpt-5.6-sol' }] }),
     }))
     const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    assignPlatforms(['openai', 'gemini'])
     const wrapper = await mountView()
     try {
-      await getButtonByText(wrapper, 'keys.importToCcSwitch').trigger('click')
+      await wrapper.get('[data-testid="quick-connect"]').trigger('click')
+      await wrapper.get('[data-testid="quick-ccswitch"]').trigger('click')
       await flushPromises()
       const appSelect = wrapper.getComponent('#ccs-import-platform')
       const modelSelect = wrapper.getComponent('#ccs-import-model')

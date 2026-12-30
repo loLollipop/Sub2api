@@ -9,14 +9,16 @@
       :aria-label="t('common.refresh')"
       @click="$emit('refresh')"
     >
-      <Icon name="refresh" size="md" :class="[loading ? 'animate-spin' : '']" />
+      <Icon name="refresh" size="sm" :class="[loading ? 'animate-spin' : '']" />
     </button>
     <slot name="after"></slot>
     <slot name="beforeCreate"></slot>
-    <button type="button" class="btn btn-primary account-create-action" @click="$emit('create')">
-      <Icon name="plus" size="sm" />
-      <span>{{ t('admin.accounts.createAccount') }}</span>
-    </button>
+    <HeaderActions>
+      <button type="button" class="btn btn-primary account-create-action" @click="$emit('create')">
+        <Icon name="plus" size="sm" />
+        <span>{{ t('admin.accounts.createAccount') }}</span>
+      </button>
+    </HeaderActions>
     <slot name="afterCreate"></slot>
   </div>
 </template>
@@ -24,6 +26,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import Icon from '@/components/icons/Icon.vue'
+import HeaderActions from '@/components/layout/HeaderActions.vue'
 
 defineProps(['loading'])
 defineEmits(['refresh', 'create'])
@@ -34,15 +37,18 @@ const { t } = useI18n()
 <style scoped>
 .account-table-actions {
   display: flex;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  margin-inline-start: auto;
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
 }
 
 .account-icon-action {
-  width: 40px;
-  min-width: 40px;
+  width: var(--account-control-size);
+  min-width: var(--account-control-size);
+  height: var(--account-control-size);
   padding-inline: 0;
 }
 
@@ -56,29 +62,6 @@ const { t } = useI18n()
 @media (max-width: 767px) {
   .account-table-actions {
     width: 100%;
-  }
-
-  .account-table-actions :deep(.btn) {
-    min-height: 44px;
-  }
-
-  .account-icon-action {
-    width: 44px;
-    min-width: 44px;
-  }
-
-  .account-create-action {
-    margin-left: auto;
-  }
-}
-
-@media (max-width: 359px) {
-  .account-table-actions {
-    gap: 4px;
-  }
-
-  .account-create-action {
-    padding-inline: 10px;
   }
 }
 </style>

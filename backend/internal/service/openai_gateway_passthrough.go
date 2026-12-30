@@ -827,7 +827,8 @@ func shouldFailoverOpenAIPassthroughResponse(account *Account, statusCode int, r
 	if isOpenAIHTTPUpstreamAccessStateError(statusCode, "", responseBody) {
 		return true
 	}
-	if isUpstreamBillingAccountFrozen(responseBody) || isUpstreamUsageLimitExhausted(responseBody) {
+	if isUpstreamBillingAccountFrozen(responseBody) || isUpstreamUsageLimitExhausted(responseBody) ||
+		syncedKeyBalanceExhausted(account, statusCode, responseBody) {
 		return true
 	}
 	// A supplier instance whose request-body memory budget is full must be
@@ -1395,11 +1396,6 @@ func openAIStreamEventIsPreamble(eventType string) bool {
 	}
 }
 
-func openAIStreamAddedEventStartsClientOutput(payload []byte, eventType string) bool {
-	frame := parseOpenAISSEDataFrame(payload, "")
-	frame.eventType = strings.TrimSpace(eventType)
-	return openAIStreamAddedFrameStartsClientOutput(frame)
-}
 
 func openAIStreamAddedFrameStartsClientOutput(frame openAISSEDataFrame) bool {
 	if !frame.validJSON {
@@ -1760,7 +1756,7 @@ func openAIStreamFailedEventSemanticStatus(payload []byte, message string) int {
 		return http.StatusBadGateway
 	}
 	switch {
-	case strings.Contains(combined, "rate_limit"):
+	case code == "usage_limit_reached", errType == "usage_limit_reached", strings.Contains(combined, "rate_limit"):
 		return http.StatusTooManyRequests
 	case strings.Contains(errType, "invalid_request"):
 		return http.StatusBadRequest
@@ -2457,6 +2453,7 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 	nonBillableUpstreamError := false
 	var bareErrorPayload []byte
 	bareErrorAccountSideEffectsPending := false
+	deferQuotaFailover := false
 	// Observe upstream timestamps without rewriting passthrough events.
 	var createdAtTracker responsesCreatedAtStamper
 	upstreamRequestID := strings.TrimSpace(resp.Header.Get("x-request-id"))
@@ -2772,7 +2769,7 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 						return resultWithUsage(), compactErr
 					}
 				}
-				if outputStarted && !cyberHit {
+				if !cyberHit && (outputStarted || (observedBillingUnits() && openAIStreamFailureStatus(dataBytes, failedMessage) == http.StatusTooManyRequests)) {
 					if codexFailureTerminal && eventType == "error" {
 						// Wait for the authoritative response.failed before mutating
 						// account health; EOF synthesis applies the pending effect.
@@ -2791,7 +2788,11 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 							shouldFailover = openAIStreamFailedEventShouldFailover(dataBytes, failedMessage)
 						}
 					}
-					if shouldFailover && !observedBillingUnits() {
+					// A quota error can precede response.failed with billable usage.
+					// Delay retry until the terminal frame or EOF proves replay is safe.
+					deferQuotaFailover = shouldFailover && eventType == "error" && codexFailureTerminal &&
+						IsUpstreamFinancialError(0, dataBytes) && openAIStreamFailureStatus(dataBytes, failedMessage) == http.StatusTooManyRequests
+					if shouldFailover && !deferQuotaFailover && !observedBillingUnits() {
 						return resultWithUsage(),
 							s.newOpenAIStreamFailoverErrorWithModel(c, account, true, upstreamRequestID, dataBytes, failedMessage, mappedModel, resp.Header)
 					}
@@ -2964,6 +2965,9 @@ func (s *OpenAIGatewayService) handleStreamingResponsePassthrough(
 				flushPendingOutput()
 			}
 		}
+	}
+	if deferQuotaFailover && sawBareError && !sawResponseFailed && !clientDisconnected && !observedBillingUnits() && !openAIStreamClientOutputStarted(c, clientOutputStarted) {
+		return resultWithUsage(), s.newOpenAIStreamFailoverErrorWithModel(c, account, true, upstreamRequestID, bareErrorPayload, failedMessage, mappedModel, resp.Header)
 	}
 	ensureResponseFailedTerminal()
 	communicateIncomplete := func(cause error) error {
@@ -3185,9 +3189,6 @@ func (s *OpenAIGatewayService) handlePassthroughSSEToJSON(resp *http.Response, c
 
 	usage := s.parseSSEUsageFromBody(bodyText)
 	if ok {
-		if parsedUsage, parsed := extractOpenAIUsageFromJSONBytes(finalResponse); parsed {
-			*usage = parsedUsage
-		}
 		// When the terminal event has an empty output array, reconstruct
 		// output from accumulated delta events so the client gets full content.
 		if len(gjson.GetBytes(finalResponse, "output").Array()) == 0 {

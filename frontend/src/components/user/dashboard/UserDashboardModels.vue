@@ -52,28 +52,38 @@ const options = computed<ChartOptions<'doughnut'>>(() => ({
   maintainAspectRatio: false,
   cutout: '74%',
   animation: { duration: motion.value === 'reduce' ? 0 : 160 },
-  plugins: { legend: { display: false }, tooltip: { callbacks: {
+  plugins: { legend: { display: false }, tooltip: { ...palette.value.tooltip, callbacks: {
     label: context => `${context.label}: ${formatTokensK(context.parsed)} tokens`,
   } } },
 }))
 </script>
 
 <style scoped>
-.signal-model-body { padding: 20px; }
+.signal-model-body { padding: 24px; }
 .signal-model-period { font-size: 12px; color: var(--signal-muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .signal-model-summary { display: flex; flex-direction: column; align-items: stretch; gap: 24px; }
 .signal-model-ring { width: 160px; height: 160px; flex-shrink: 0; align-self: center; }
 .signal-model-table { min-width: 0; max-height: 288px; overflow-y: auto; flex: 1; }
 .signal-model-legend { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 12px; color: var(--signal-muted); font-variant-numeric: tabular-nums; }
 .signal-model-legend th, .signal-model-legend td { padding: 9px 5px; border-bottom: 1px solid var(--signal-line); text-align: right; white-space: nowrap; }
-.signal-model-legend th { background: var(--signal-inset); font-weight: 500; }
+.signal-model-legend th {
+  position: sticky;
+  top: 0;
+  background: color-mix(in oklab, var(--ui-bg-elevated) 55%, var(--ui-bg));
+  border-top: 1px solid var(--ui-border);
+  color: var(--ui-text);
+  font-weight: 500;
+}
+.signal-model-legend td:last-child { color: var(--ui-text-highlighted); font-weight: 500; }
+.signal-model-legend tbody tr:hover { background: var(--ui-bg-muted); }
 .signal-model-legend :is(th, td):first-child { width: 50%; padding-left: 8px; text-align: left; }
-.signal-model-legend th:first-child { border-radius: 6px 0 0 6px; }
-.signal-model-legend th:last-child { border-radius: 0 6px 6px 0; }
+.signal-model-legend th:first-child { border-left: 1px solid var(--ui-border); border-radius: 10px 0 0 10px; }
+.signal-model-legend th:last-child { border-right: 1px solid var(--ui-border); border-radius: 0 10px 10px 0; }
 .signal-model-legend tbody tr:last-child td { border-bottom: 0; }
 .signal-model-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .signal-model-dot { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; }
 .signal-model-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--signal-text); }
 .signal-model-state { min-height: 120px; display: grid; place-items: center; color: var(--signal-muted); font-size: 12px; }
+@media (max-width: 639px) { .signal-model-body { padding: 16px; } }
 @media (min-width: 640px) { .signal-model-summary { flex-direction: row; align-items: flex-start; } .signal-model-ring { align-self: flex-start; } }
 </style>

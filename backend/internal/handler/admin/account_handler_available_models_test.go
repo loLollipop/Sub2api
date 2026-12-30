@@ -699,3 +699,46 @@ func TestAccountHandlerSyncUpstreamModels_MetadataEnrichmentFailureReturnsWarnin
 	require.Len(t, resp.Data.Warnings, 1)
 	require.Equal(t, "upstream_model_metadata_incomplete", resp.Data.Warnings[0].Code)
 }
+
+func TestAccountHandlerGetAvailableModels_OpenAIModelFallbackSkipsWildcards(t *testing.T) {
+	svc := &availableModelsAdminService{
+		stubAdminService: newStubAdminService(),
+		account: service.Account{
+			ID:       47,
+			Name:     "openai-apikey-fallback",
+			Platform: service.PlatformOpenAI,
+			Type:     service.AccountTypeAPIKey,
+			Status:   service.StatusActive,
+			Credentials: map[string]any{
+				"api_key": "test-key",
+				"model_mapping": map[string]any{
+					"paint":       "gpt-image-2",
+					"gpt-image-2": "gpt-image-2",
+					"gpt-5.*":     "gpt-5.6-sol",
+				},
+			},
+		},
+	}
+	router := setupAvailableModelsRouter(svc)
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/admin/accounts/47/models", nil)
+	router.ServeHTTP(rec, req)
+
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var resp struct {
+		Data []struct {
+			ID              string `json:"id"`
+			DisplayName     string `json:"display_name"`
+			ImageGeneration bool   `json:"image_generation"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	require.Len(t, resp.Data, 2)
+	require.Equal(t, "gpt-image-2", resp.Data[0].ID)
+	require.NotEmpty(t, resp.Data[0].DisplayName)
+	require.Equal(t, "paint", resp.Data[1].ID)
+	require.Equal(t, "paint", resp.Data[1].DisplayName)
+	require.True(t, resp.Data[1].ImageGeneration)
+}

@@ -18,6 +18,11 @@ server {
     include /etc/nginx/cloudflare.conf;
 
     client_max_body_size 256m;
+
+    # Keep request and upstream response spill files on this site-owned volume.
+    # The deploy preflight checks these paths as the actual nginx worker user.
+    client_body_temp_path /var/cache/nginx-sub2api/client_temp;
+    proxy_temp_path /var/cache/nginx-sub2api/proxy_temp;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;

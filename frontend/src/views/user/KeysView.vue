@@ -2,29 +2,83 @@
   <AppLayout>
     <TablePageLayout class="signal-keys">
       <template #filters>
-        <div class="signal-key-filters flex flex-col gap-3">
-          <div class="flex flex-wrap items-center gap-3">
-            <SearchInput
-              v-model="filterSearch"
-              :placeholder="t('keys.searchPlaceholder')"
-              class="w-full sm:w-64"
-              @search="onSearchChange"
-            />
-            <Select
-              :model-value="filterGroupId"
-              class="w-full sm:w-40"
-              :options="groupFilterOptions"
-              @update:model-value="onGroupFilterChange"
-            />
-            <Select
-              :model-value="filterStatus"
-              class="w-full sm:w-40"
-              :options="statusFilterOptions"
-              @update:model-value="onStatusFilterChange"
-            />
-            <button v-if="hasActiveFilters" type="button" class="btn btn-secondary" data-testid="keys-clear-filters" @click="clearFilters">
-              {{ t('keys.clearFilters') }}
-            </button>
+        <div class="flex flex-col gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="grid min-w-0 flex-1 basis-full grid-cols-2 gap-2 sm:flex sm:basis-auto sm:flex-wrap sm:items-center">
+              <SearchInput
+                v-model="filterSearch"
+                :placeholder="t('keys.searchPlaceholder')"
+                class="col-span-2 min-w-0 sm:w-72 xl:w-96"
+                @search="onSearchChange"
+              />
+              <Select
+                :model-value="filterGroupId"
+                class="min-w-0 sm:w-36"
+                :options="groupFilterOptions"
+                @update:model-value="onGroupFilterChange"
+              />
+              <Select
+                :model-value="filterStatus"
+                class="min-w-0 sm:w-36"
+                :options="statusFilterOptions"
+                @update:model-value="onStatusFilterChange"
+              />
+              <button v-if="hasActiveFilters" type="button" class="btn btn-secondary col-span-2" data-testid="keys-clear-filters" @click="clearFilters">
+                {{ t('keys.clearFilters') }}
+              </button>
+            </div>
+            <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
+              <button
+                v-if="selectedKeyIds.length > 0"
+                type="button"
+                class="btn btn-secondary"
+                :disabled="loading"
+                data-test="keys-bulk-edit"
+                @click="bulkEditTargets = [...selectedKeyIds]"
+              >
+                {{ t('keys.bulkEdit.entry') }} ({{ selectedKeyIds.length }})
+              </button>
+              <button
+                @click="loadApiKeys"
+                :disabled="loading"
+                class="btn btn-secondary btn-icon"
+                :title="t('common.refresh')"
+                :aria-label="t('common.refresh')"
+              >
+                <Icon name="refresh" size="sm" :class="loading ? 'animate-spin' : ''" />
+              </button>
+              <div class="relative" ref="columnDropdownRef">
+                <button
+                  @click="showColumnDropdown = !showColumnDropdown"
+                  class="btn btn-secondary btn-icon"
+                  :title="t('keys.columnSettings')"
+                  :aria-label="t('keys.columnSettings')"
+                  :aria-expanded="showColumnDropdown"
+                >
+                  <Icon name="columns" size="sm" />
+                </button>
+                <div
+                  v-if="showColumnDropdown"
+                  class="absolute right-0 top-full z-50 mt-1 max-h-80 w-48 overflow-y-auto rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-dark-600 dark:bg-dark-800"
+                >
+                  <button
+                    v-for="col in toggleableColumns"
+                    :key="col.key"
+                    @click="toggleColumn(col.key)"
+                    class="flex w-full items-center justify-between px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-dark-700"
+                  >
+                    <span>{{ col.label }}</span>
+                    <Icon
+                      v-if="isColumnVisible(col.key)"
+                      name="check"
+                      size="sm"
+                      class="text-primary-500"
+                      :stroke-width="2"
+                    />
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
           <EndpointPopover
             class="signal-key-endpoints"
@@ -38,60 +92,12 @@
       <template #actions>
         <PageHeader :title="t('keys.title')" :count="pagination.total">
           <template #actions>
-          <button
-            v-if="selectedKeyIds.length > 0"
-            type="button"
-            class="btn btn-secondary"
-            :disabled="loading"
-            data-test="keys-bulk-edit"
-            @click="bulkEditTargets = [...selectedKeyIds]"
-          >
-            {{ t('keys.bulkEdit.entry') }} ({{ selectedKeyIds.length }})
-          </button>
-          <button
-            @click="loadApiKeys"
-            :disabled="loading"
-            class="btn btn-secondary btn-icon"
-            :title="t('common.refresh')"
-            :aria-label="t('common.refresh')"
-          >
-            <Icon name="refresh" size="md" :class="loading ? 'animate-spin' : ''" />
-          </button>
-          <div class="relative" ref="columnDropdownRef">
-            <button
-              @click="showColumnDropdown = !showColumnDropdown"
-              class="btn btn-secondary btn-icon"
-              :title="t('keys.columnSettings')"
-              :aria-label="t('keys.columnSettings')"
-              :aria-expanded="showColumnDropdown"
-            >
-              <Icon name="grid" size="md" />
-            </button>
-            <div
-              v-if="showColumnDropdown"
-              class="absolute left-0 top-full z-50 mt-1 max-h-80 w-48 overflow-y-auto rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-dark-600 dark:bg-dark-800 sm:left-auto sm:right-0"
-            >
-              <button
-                v-for="col in toggleableColumns"
-                :key="col.key"
-                @click="toggleColumn(col.key)"
-                class="flex w-full items-center justify-between px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-dark-700"
-              >
-                <span>{{ col.label }}</span>
-                <Icon
-                  v-if="isColumnVisible(col.key)"
-                  name="check"
-                  size="sm"
-                  class="text-primary-500"
-                  :stroke-width="2"
-                />
+            <HeaderActions>
+              <button @click="showCreateModal = true" class="btn btn-primary gap-1.5" data-tour="keys-create-btn">
+                <Icon name="plus" size="sm" />
+                {{ t('keys.createKey') }}
               </button>
-            </div>
-          </div>
-          <button @click="showCreateModal = true" class="btn btn-primary" data-tour="keys-create-btn">
-            <Icon name="plus" size="md" class="mr-2" />
-            {{ t('keys.createKey') }}
-          </button>
+            </HeaderActions>
           </template>
         </PageHeader>
       </template>
@@ -115,13 +121,13 @@
           </template>
 
           <template #cell-key="{ value, row }">
-            <div class="flex items-center gap-2">
-              <code class="code text-xs">
+            <div class="flex items-center gap-1.5">
+              <code class="code whitespace-nowrap text-xs">
                 {{ maskApiKey(value) }}
               </code>
               <button
                 @click="copyToClipboard(value, row.id)"
-                class="rounded-lg p-1 transition-colors hover:bg-gray-100 dark:hover:bg-dark-700"
+                class="rounded-lg p-1.5 transition-colors hover:bg-gray-100 dark:hover:bg-dark-700"
                 :class="
                   copiedKeyId === row.id
                     ? 'text-green-500'
@@ -142,7 +148,7 @@
 
           <template #cell-name="{ value, row }">
             <div class="flex items-center gap-1.5">
-              <span class="font-medium text-gray-900 dark:text-white">{{ value }}</span>
+              <span class="font-medium [overflow-wrap:anywhere] text-gray-900 dark:text-white">{{ value }}</span>
               <Icon
                 v-if="row.ip_whitelist?.length > 0 || row.ip_blacklist?.length > 0"
                 name="shield"
@@ -158,7 +164,8 @@
               <button
                 :ref="(el) => setGroupButtonRef(row.id, el)"
                 @click="openGroupSelector(row)"
-                class="-mx-2 -my-1 flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 transition-all duration-200 hover:bg-gray-100 dark:hover:bg-dark-700"
+                :class="{ 'lg:flex-col lg:items-start lg:gap-1': isSmartRoutingKey(row) }"
+                class="-mx-2 -my-1 flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 transition-colors hover:bg-gray-100 dark:hover:bg-dark-700"
                 :title="isSmartRoutingKey(row) ? t('keys.smartRoutingChangeInEditor') : t('keys.clickToChangeGroup')"
               >
                 <GroupBadge
@@ -183,8 +190,8 @@
                   {{ t('keys.smartRouting') }}
                   {{ t('keys.smartRoutingMore', { count: (row.group_ids?.length || 1) - 1 }) }}
                 </span>
-                <span v-else class="text-xs text-gray-500 dark:text-gray-400">{{ t('keys.selectGroup') }}</span>
-                <Icon name="sort" size="none" class="h-3.5 w-3.5 text-gray-400 opacity-60 transition-opacity group-hover/dropdown:opacity-100" :stroke-width="2" />
+                <span v-else class="text-xs text-gray-500 dark:text-gray-400 lg:sr-only">{{ t('keys.selectGroup') }}</span>
+                <Icon v-if="!isSmartRoutingKey(row)" name="sort" size="none" class="h-3.5 w-3.5 text-gray-400 opacity-60 transition-opacity group-hover/dropdown:opacity-100" :stroke-width="2" />
               </button>
             </div>
           </template>
@@ -192,7 +199,7 @@
           <template #cell-current_concurrency="{ value }">
             <span
               :class="[
-                'inline-flex min-w-8 items-center justify-center rounded px-2 py-1 text-sm font-semibold tabular-nums',
+                'inline-flex min-w-8 items-center justify-center rounded px-2 py-0.5 text-[13px] font-medium tabular-nums',
                 (value ?? 0) > 0
                   ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-900/25 dark:text-emerald-300 dark:ring-emerald-800'
                   : 'bg-gray-100 text-gray-500 dark:bg-dark-700 dark:text-dark-400'
@@ -203,33 +210,33 @@
           </template>
 
           <template #cell-usage="{ row }">
-            <div class="text-sm">
-              <div class="flex items-center gap-1.5">
+            <div class="min-w-32 text-xs leading-[18px] tabular-nums">
+              <div class="flex items-baseline justify-between gap-2">
                 <span class="text-gray-500 dark:text-gray-400">{{ t('keys.today') }}:</span>
                 <span
                   v-if="usageLoading"
                   data-test="usage-pending"
                   class="inline-block h-3 w-14 animate-pulse rounded bg-gray-200 dark:bg-dark-600"
                 />
-                <span v-else-if="usageStats[row.id]" class="font-medium text-gray-900 dark:text-white">
+                <span v-else-if="usageStats[row.id]" class="font-semibold text-gray-900 dark:text-white">
                   ${{ usageStats[row.id].today_actual_cost.toFixed(4) }}
                 </span>
                 <span v-else :title="t('usage.statsUnavailable')">—</span>
               </div>
-              <div class="mt-0.5 flex items-center gap-1.5">
+              <div class="mt-0.5 flex items-baseline justify-between gap-2">
                 <span class="text-gray-500 dark:text-gray-400">{{ t('keys.total') }}:</span>
                 <span
                   v-if="usageLoading"
                   class="inline-block h-3 w-14 animate-pulse rounded bg-gray-200 dark:bg-dark-600"
                 />
-                <span v-else-if="usageStats[row.id]" class="font-medium text-gray-900 dark:text-white">
+                <span v-else-if="usageStats[row.id]" class="text-gray-700 dark:text-gray-300">
                   ${{ usageStats[row.id].total_actual_cost.toFixed(4) }}
                 </span>
                 <span v-else :title="t('usage.statsUnavailable')">—</span>
               </div>
               <!-- Quota progress (if quota is set) -->
-              <div v-if="row.quota > 0" class="mt-1.5">
-                <div class="flex items-center gap-1.5">
+              <div v-if="row.quota > 0" class="mt-1">
+                <div class="flex items-baseline justify-between gap-2">
                   <span class="text-gray-500 dark:text-gray-400">{{ t('keys.quota') }}:</span>
                   <span :class="[
                     'font-medium',
@@ -240,7 +247,7 @@
                     ${{ row.quota_used?.toFixed(2) || '0.00' }} / ${{ row.quota?.toFixed(2) }}
                   </span>
                 </div>
-                <div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-dark-600">
+                <div class="mt-1 h-1 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-dark-600">
                   <div
                     :class="[
                       'h-full rounded-full transition-all',
@@ -287,12 +294,12 @@
 
           <template #cell-expires_at="{ value }">
             <span v-if="value" :class="[
-              'text-sm',
+              'whitespace-nowrap key-timestamp text-xs tabular-nums',
               new Date(value) < new Date() ? 'text-red-500 dark:text-red-400' : 'text-gray-500 dark:text-dark-400'
             ]">
               {{ formatDateTime(value) }}
             </span>
-            <span v-else class="text-sm text-gray-400 dark:text-dark-500">{{ t('keys.noExpiration') }}</span>
+            <span v-else class="whitespace-nowrap text-xs tabular-nums text-gray-400 dark:text-dark-500">{{ t('keys.noExpiration') }}</span>
           </template>
 
           <template #cell-status="{ value }">
@@ -308,47 +315,43 @@
           </template>
 
           <template #cell-last_used_at="{ value }">
-            <span v-if="value" class="text-sm text-gray-500 dark:text-dark-400">
+            <span v-if="value" class="key-timestamp text-xs tabular-nums text-gray-500 dark:text-gray-400">
               {{ formatDateTime(value) }}
             </span>
             <span v-else class="text-sm text-gray-400 dark:text-dark-500">-</span>
           </template>
 
           <template #cell-last_used_ip="{ value }">
-            <span v-if="value" class="text-sm text-gray-500 dark:text-dark-400">
+            <span v-if="value" class="text-xs tabular-nums text-gray-500 dark:text-gray-400">
               {{ value }}
             </span>
             <span v-else class="text-sm text-gray-400 dark:text-dark-500">-</span>
           </template>
 
           <template #cell-created_at="{ value }">
-            <span class="text-sm text-gray-500 dark:text-dark-400">{{ formatDateTime(value) }}</span>
+            <span class="key-timestamp text-xs tabular-nums text-gray-500 dark:text-gray-400">{{ formatDateTime(value) }}</span>
           </template>
 
           <template #cell-actions="{ row }">
-            <div class="flex items-center gap-1">
-              <!-- Use Key Button -->
+            <div class="flex flex-wrap items-center justify-end gap-1 lg:flex-nowrap lg:justify-start lg:gap-0.5">
               <button
+                type="button"
+                data-testid="quick-connect"
+                :disabled="quickConnectLoading"
+                :aria-busy="quickConnectLoading"
+                class="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-primary-700 transition-colors hover:bg-primary-50 focus-visible:ring-2 focus-visible:ring-primary-400 dark:text-primary-300 dark:hover:bg-primary-500/10"
                 @click="openUseKeyModal(row)"
-                class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-green-50 hover:text-green-600 dark:hover:bg-green-900/20 dark:hover:text-green-400"
               >
                 <Icon name="terminal" size="sm" />
-                <span class="text-xs">{{ t('keys.useKey') }}</span>
-              </button>
-              <!-- Import to CC Switch Button -->
-              <button
-                v-if="!publicSettings?.hide_ccs_import_button"
-                @click="importToCcswitch(row)"
-                class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-900/20 dark:hover:text-blue-400"
-              >
-                <Icon name="upload" size="sm" />
-                <span class="text-xs">{{ t('keys.importToCcSwitch') }}</span>
+                {{ t('keys.quick.title') }}
+                <span v-if="!quickConnectLoading && !quickConnectReady">· {{ t('common.tryAgain') }}</span>
               </button>
               <!-- Toggle Status Button -->
               <button
                 @click="toggleKeyStatus(row)"
+                :title="row.status === 'active' ? t('keys.disable') : t('keys.enable')"
                 :class="[
-                  'flex flex-col items-center gap-0.5 rounded-lg p-1.5 transition-colors',
+                  'inline-flex h-10 w-10 items-center justify-center rounded-lg lg:h-8 lg:w-8 transition-colors',
                   row.status === 'active'
                     ? 'text-gray-500 hover:bg-yellow-50 hover:text-yellow-600 dark:hover:bg-yellow-900/20 dark:hover:text-yellow-400'
                     : 'text-gray-500 hover:bg-green-50 hover:text-green-600 dark:hover:bg-green-900/20 dark:hover:text-green-400'
@@ -356,23 +359,25 @@
               >
                 <Icon v-if="row.status === 'active'" name="ban" size="sm" />
                 <Icon v-else name="checkCircle" size="sm" />
-                <span class="text-xs">{{ row.status === 'active' ? t('keys.disable') : t('keys.enable') }}</span>
+                <span class="sr-only">{{ row.status === 'active' ? t('keys.disable') : t('keys.enable') }}</span>
               </button>
               <!-- Edit Button -->
               <button
                 @click="editKey(row)"
-                class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-primary-600 dark:hover:bg-dark-700 dark:hover:text-primary-400"
+                :title="t('common.edit')"
+                class="inline-flex h-10 w-10 items-center justify-center rounded-lg lg:h-8 lg:w-8 text-gray-500 transition-colors dark:text-gray-400 hover:bg-gray-100 hover:text-primary-600 dark:hover:bg-dark-700 dark:hover:text-primary-400"
               >
                 <Icon name="edit" size="sm" />
-                <span class="text-xs">{{ t('common.edit') }}</span>
+                <span class="sr-only">{{ t('common.edit') }}</span>
               </button>
               <!-- Delete Button -->
               <button
                 @click="confirmDelete(row)"
-                class="flex flex-col items-center gap-0.5 rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                :title="t('common.delete')"
+                class="inline-flex h-10 w-10 items-center justify-center rounded-lg lg:h-8 lg:w-8 text-gray-500 transition-colors dark:text-gray-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
               >
                 <Icon name="trash" size="sm" />
-                <span class="text-xs">{{ t('common.delete') }}</span>
+                <span class="sr-only">{{ t('common.delete') }}</span>
               </button>
             </div>
           </template>
@@ -1077,82 +1082,16 @@
       @cancel="showResetRateLimitDialog = false"
     />
 
-    <!-- Use Key Modal -->
-    <UseKeyModal
-      :show="showUseKeyModal"
-      :api-key="selectedKey?.key || ''"
-      :base-url="publicSettings?.api_base_url || ''"
-      :platform="selectedKey?.group?.platform || null"
-      :allow-messages-dispatch="selectedKey?.group?.allow_messages_dispatch || false"
+    <QuickConnectDialog
+      v-if="showUseKeyModal && selectedKey && publicSettings && groupsLoaded"
+      :key="selectedKey.id"
+      :row="selectedKey"
+      :groups="groups"
+      :base-url="publicSettings.api_base_url || ''"
+      :site-name="publicSettings.site_name || 'Sub2API'"
+      :hide-cc-switch="!!publicSettings.hide_ccs_import_button"
       @close="closeUseKeyModal"
     />
-
-    <!-- CCS import: pick platform + model, then open ccswitch:// deeplink -->
-    <BaseDialog
-      :show="showCcsImportModal"
-      :title="t('keys.ccsImport.title')"
-      width="narrow"
-      @close="closeCcsImportModal"
-    >
-      <div class="space-y-4">
-        <p class="text-sm text-gray-600 dark:text-gray-400">
-          {{ t('keys.ccsImport.description') }}
-        </p>
-        <div>
-          <label class="input-label" for="ccs-import-platform">{{ t('keys.ccsImport.platform') }}</label>
-          <Select
-            id="ccs-import-platform"
-            :model-value="ccsImportApp"
-            :options="ccsAppOptions"
-            :aria-label="t('keys.ccsImport.platform')"
-            @update:model-value="onCcsAppChange"
-          />
-        </div>
-        <div>
-          <label class="input-label" for="ccs-import-model">{{ t('keys.ccsImport.model') }}</label>
-          <Select
-            id="ccs-import-model"
-            :model-value="ccsImportModel"
-            :options="ccsModelOptions"
-            :placeholder="t('keys.ccsImport.modelPlaceholder')"
-            :searchable="true"
-            :creatable="true"
-            :clearable="true"
-            :error="ccsImportModelMissing"
-            :aria-describedby="ccsImportModelMissing ? 'ccs-import-model-error' : undefined"
-            :aria-label="t('keys.ccsImport.model')"
-            @update:model-value="onCcsModelChange"
-          />
-          <p v-if="ccsImportModelMissing" id="ccs-import-model-error" class="mt-1 text-xs text-red-600 dark:text-red-400">
-            {{ t('keys.ccsImport.modelRequired') }}
-          </p>
-          <p class="input-hint mt-1">
-            {{ ccsModelsLoading ? t('keys.ccsImport.modelLoading') : t('keys.ccsImport.modelHint') }}
-          </p>
-        </div>
-        <p
-          v-if="ccsImportDeeplinkUnsupported"
-          class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800 dark:border-amber-500/40 dark:bg-amber-950/30 dark:text-amber-200"
-        >
-          {{ t('keys.ccsImport.deeplinkUnsupported') }}
-        </p>
-      </div>
-      <template #footer>
-        <div class="flex justify-end gap-2">
-          <button type="button" class="btn btn-secondary" @click="closeCcsImportModal">
-            {{ t('common.cancel') }}
-          </button>
-          <button
-            type="button"
-            class="btn btn-primary"
-            :disabled="ccsImportDeeplinkUnsupported || ccsImportModelMissing"
-            @click="confirmCcsImport"
-          >
-            {{ t('common.import') }}
-          </button>
-        </div>
-      </template>
-    </BaseDialog>
 
     <!-- Group Selector Dropdown (Teleported to body to avoid overflow clipping) -->
     <Teleport to="body">
@@ -1241,6 +1180,7 @@ import { keysAPI, authAPI, usageAPI, userGroupsAPI, endpointsAPI } from '@/api'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import TablePageLayout from '@/components/layout/TablePageLayout.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
+import HeaderActions from '@/components/layout/HeaderActions.vue'
 	import DataTable from '@/components/common/DataTable.vue'
 	import Pagination from '@/components/common/Pagination.vue'
 	import BaseDialog from '@/components/common/BaseDialog.vue'
@@ -1249,7 +1189,7 @@ import PageHeader from '@/components/layout/PageHeader.vue'
 	import Select from '@/components/common/Select.vue'
 	import SearchInput from '@/components/common/SearchInput.vue'
 	import Icon from '@/components/icons/Icon.vue'
-	import UseKeyModal from '@/components/keys/UseKeyModal.vue'
+	import QuickConnectDialog from '@/components/keys/QuickConnectDialog.vue'
 	import EndpointPopover from '@/components/keys/EndpointPopover.vue'
 	import GroupBadge from '@/components/common/GroupBadge.vue'
 	import GroupOptionItem from '@/components/common/GroupOptionItem.vue'
@@ -1263,20 +1203,6 @@ import { formatDateTime } from '@/utils/format'
 import { maskApiKey } from '@/utils/maskApiKey'
 import { rateLimitWindows, RATE_LIMIT_BAR_CLASS, RATE_LIMIT_TEXT_CLASS } from '@/utils/keyRateLimits'
 import { platformBadgeLightClass } from '@/utils/platformColors'
-import {
-  buildCcSwitchImportDeeplink,
-  CC_SWITCH_APP_LABEL_KEYS,
-  CC_SWITCH_APPS,
-  CC_SWITCH_MODEL_SUGGESTIONS,
-  ccSwitchProviderDeeplinkSupported,
-  ccSwitchModelRequired,
-  defaultCcSwitchModel,
-  fetchCcSwitchModels,
-  isCcSwitchApp,
-  pickCcSwitchModel,
-  resolveCcSwitchImportConfig,
-  type CcSwitchApp
-} from '@/utils/ccswitchImport'
 
 // Helper to format date for datetime-local input
 const formatDateTimeLocal = (isoDate: string): string => {
@@ -1447,42 +1373,7 @@ const showDeleteDialog = ref(false)
 const showResetQuotaDialog = ref(false)
 const showResetRateLimitDialog = ref(false)
 const showUseKeyModal = ref(false)
-const showCcsImportModal = ref(false)
 const showColumnDropdown = ref(false)
-const pendingCcsRow = ref<ApiKey | null>(null)
-const ccsImportApp = ref<CcSwitchApp>('claude')
-const ccsImportModel = ref('')
-const ccsAvailableModels = ref<string[]>([])
-const ccsModelsLoading = ref(false)
-let ccsModelsAbort: AbortController | null = null
-
-const ccsAppOptions = computed(() =>
-  CC_SWITCH_APPS.map((value) => ({
-    value,
-    label: t(`keys.ccsImport.${CC_SWITCH_APP_LABEL_KEYS[value]}`)
-  }))
-)
-
-const ccsImportDeeplinkUnsupported = computed(
-  () => !ccSwitchProviderDeeplinkSupported(ccsImportApp.value)
-)
-
-const ccsImportModelMissing = computed(
-  () => ccSwitchModelRequired(ccsImportApp.value) && !ccsImportModel.value.trim()
-)
-
-const ccsModelOptions = computed(() => {
-  const suggestions =
-    ccsAvailableModels.value.length > 0
-      ? ccsAvailableModels.value
-      : CC_SWITCH_MODEL_SUGGESTIONS[ccsImportApp.value] || []
-  const values = [...suggestions]
-  const current = ccsImportModel.value.trim()
-  if (current && !values.includes(current)) {
-    values.unshift(current)
-  }
-  return values.map((value) => ({ value, label: value }))
-})
 const selectedKey = ref<ApiKey | null>(null)
 const copiedKeyId = ref<number | null>(null)
 const groupSelectorKeyId = ref<number | null>(null)
@@ -1505,6 +1396,9 @@ const groupStatusTitle = (groupId: number) => {
   return `${t('channelMonitorV3.successRate')} ${formatMonitorPercent(1 - bucket.metrics.error_rate, locale.value)}`
 }
 const publicSettings = ref<PublicSettings | null>(null)
+const groupsLoaded = ref(false)
+const quickConnectLoading = ref(true)
+const quickConnectReady = computed(() => !!publicSettings.value && groupsLoaded.value)
 const customEndpoints = ref<CustomEndpoint[]>([])
 const dropdownRef = ref<HTMLElement | null>(null)
 const columnDropdownRef = ref<HTMLElement | null>(null)
@@ -1818,8 +1712,9 @@ const loadUsageStats = async (keyIds: number[], owner: AbortController) => {
 const loadGroups = async () => {
   try {
     groups.value = await userGroupsAPI.getAvailable()
-  } catch (error) {
-    console.error('Failed to load groups:', error)
+    groupsLoaded.value = true
+  } catch {
+    groupsLoaded.value = false
   }
 }
 
@@ -1834,8 +1729,21 @@ const loadUserGroupRates = async () => {
 const loadPublicSettings = async () => {
   try {
     publicSettings.value = await authAPI.getPublicSettings()
-  } catch (error) {
-    console.error('Failed to load public settings:', error)
+  } catch {
+    publicSettings.value = null
+  }
+}
+
+// Don't offer the current origin or reveal a hidden importer while either request is pending.
+const loadQuickConnectData = async () => {
+  quickConnectLoading.value = true
+  try {
+    await Promise.all([
+      groupsLoaded.value ? undefined : loadGroups(),
+      publicSettings.value ? undefined : loadPublicSettings()
+    ])
+  } finally {
+    quickConnectLoading.value = false
   }
 }
 
@@ -1849,8 +1757,18 @@ const loadCustomEndpoints = async () => {
   }
 }
 
-const openUseKeyModal = (key: ApiKey) => {
-  selectedKey.value = key
+const openUseKeyModal = async (key: ApiKey) => {
+  if (quickConnectLoading.value) return
+  if (!quickConnectReady.value) {
+    await loadQuickConnectData()
+    if (!quickConnectReady.value) {
+      appStore.showError(t('keys.failedToLoad'))
+      return
+    }
+  }
+  const current = apiKeys.value.find(row => row.id === key.id)
+  if (!current || current.key !== key.key) return
+  selectedKey.value = current
   showUseKeyModal.value = true
 }
 
@@ -2217,129 +2135,6 @@ const resetRateLimitUsage = async () => {
   }
 }
 
-const applyCcsModelDefault = () => {
-  ccsImportModel.value = pickCcSwitchModel(
-    defaultCcSwitchModel(ccsImportApp.value),
-    ccsAvailableModels.value
-  )
-}
-
-const loadCcsModels = async (row: ApiKey) => {
-  ccsModelsAbort?.abort()
-  const abort = new AbortController()
-  ccsModelsAbort = abort
-  ccsAvailableModels.value = []
-  ccsModelsLoading.value = true
-  try {
-    const baseUrl = publicSettings.value?.api_base_url || window.location.origin
-    const ids = await fetchCcSwitchModels(baseUrl, row.key, abort.signal)
-    if (abort.signal.aborted) return
-    ccsAvailableModels.value = ids
-    applyCcsModelDefault()
-  } catch {
-    if (abort.signal.aborted) return
-    applyCcsModelDefault()
-  } finally {
-    if (ccsModelsAbort === abort) {
-      ccsModelsLoading.value = false
-    }
-  }
-}
-
-const importToCcswitch = (row: ApiKey) => {
-  const platform = row.group?.platform || 'anthropic'
-  const baseUrl = publicSettings.value?.api_base_url || window.location.origin
-  const config = resolveCcSwitchImportConfig(
-    platform,
-    platform === 'gemini' ? 'gemini' : 'claude',
-    baseUrl
-  )
-  pendingCcsRow.value = row
-  ccsImportApp.value = config.app
-  ccsImportModel.value = config.model || defaultCcSwitchModel(config.app)
-  showCcsImportModal.value = true
-  void loadCcsModels(row)
-}
-
-const onCcsAppChange = (value: string | number | boolean | null) => {
-  const app = String(value)
-  if (!isCcSwitchApp(app)) return
-  ccsImportApp.value = app
-  applyCcsModelDefault()
-}
-
-const onCcsModelChange = (value: string | number | boolean | null) => {
-  ccsImportModel.value = value == null ? '' : String(value)
-}
-
-const executeCcsImport = (row: ApiKey, app: CcSwitchApp, model: string) => {
-  const baseUrl = publicSettings.value?.api_base_url || window.location.origin
-  const platform = row.group?.platform || 'anthropic'
-
-  const usageScript = `({
-    request: {
-      url: (() => {
-        const base = "{{baseUrl}}".split("#")[0];
-        const queryAt = base.indexOf("?");
-        const path = queryAt < 0 ? base : base.slice(0, queryAt);
-        const query = queryAt < 0 ? "" : base.slice(queryAt);
-        return path.replace(/\\/+$/, "").replace(/\\/v1$/, "") + "/v1/usage" + query;
-      })(),
-      method: "GET",
-      headers: { "Authorization": "Bearer {{apiKey}}" }
-    },
-    extractor: function(response) {
-      const remaining = response?.remaining ?? response?.quota?.remaining ?? response?.balance;
-      const unit = response?.unit ?? response?.quota?.unit ?? "USD";
-      return {
-        isValid: response?.is_active ?? response?.isValid ?? true,
-        remaining,
-        unit
-      };
-    }
-  })`
-  const providerName = (publicSettings.value?.site_name || 'sub2api').trim() || 'sub2api'
-  const deeplink = buildCcSwitchImportDeeplink({
-    baseUrl,
-    platform,
-    providerName,
-    apiKey: row.key,
-    usageScript,
-    app,
-    model
-  })
-
-  try {
-    window.open(deeplink, '_self')
-
-    // Check if the protocol handler worked by detecting if we're still focused
-    setTimeout(() => {
-      if (document.hasFocus()) {
-        // Still focused means the protocol handler likely failed
-        appStore.showError(t('keys.ccSwitchNotInstalled'))
-      }
-    }, 100)
-  } catch (error) {
-    appStore.showError(t('keys.ccSwitchNotInstalled'))
-  }
-}
-
-const confirmCcsImport = () => {
-  if (!pendingCcsRow.value) return
-  if (ccsImportDeeplinkUnsupported.value || ccsImportModelMissing.value) return
-  executeCcsImport(pendingCcsRow.value, ccsImportApp.value, ccsImportModel.value.trim())
-  closeCcsImportModal()
-}
-
-const closeCcsImportModal = () => {
-  ccsModelsAbort?.abort()
-  ccsModelsAbort = null
-  ccsModelsLoading.value = false
-  ccsAvailableModels.value = []
-  showCcsImportModal.value = false
-  pendingCcsRow.value = null
-}
-
 function formatResetTime(resetAt: string | null): string {
   if (!resetAt) return ''
   const diff = new Date(resetAt).getTime() - now.value.getTime()
@@ -2355,9 +2150,8 @@ function formatResetTime(resetAt: string | null): string {
 onMounted(() => {
   loadSavedColumns()
   loadApiKeys()
-  loadGroups()
+  loadQuickConnectData()
   loadUserGroupRates()
-  loadPublicSettings()
   loadCustomEndpoints()
   document.addEventListener('click', closeGroupSelector)
   resetTimer = setInterval(() => { now.value = new Date() }, 60000)
@@ -2368,6 +2162,5 @@ onUnmounted(() => {
   usageAbortController?.abort()
   document.removeEventListener('click', closeGroupSelector)
   if (resetTimer) clearInterval(resetTimer)
-  ccsModelsAbort?.abort()
 })
 </script>

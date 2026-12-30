@@ -966,6 +966,7 @@ export type ProxyProtocol = 'http' | 'https' | 'socks5' | 'socks5h'
 // Claude Model type (returned by /v1/models and account models API)
 export interface ClaudeModel {
   id: string
+  image_generation?: boolean
   type: string
   display_name: string
   created_at: string

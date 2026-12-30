@@ -30,26 +30,18 @@ func (s *GatewayService) getUserGroupRateMultiplier(ctx context.Context, userID,
 	return resolver.Resolve(ctx, userID, groupID, groupDefaultMultiplier)
 }
 
-// getUserGroupRateMultiplierSnapshotOnly is used by request admission code
-// that has opted into the immutable scheduler snapshot contract. It reuses a
-// warm local override but never falls through to PostgreSQL. Usage billing
-// continues to call getUserGroupRateMultiplier so its durable pricing lookup
-// semantics remain unchanged.
+// getUserGroupRateMultiplierSnapshotOnly reads the admission snapshot and warms a cold
+// override asynchronously. Final billing retains its own durable lookup.
 func (s *GatewayService) getUserGroupRateMultiplierSnapshotOnly(userID, groupID int64, groupDefaultMultiplier float64) float64 {
 	if s == nil {
 		return groupDefaultMultiplier
 	}
-	resolver := s.userGroupRateResolver
-	if resolver == nil {
-		resolver = newUserGroupRateResolver(
-			s.userGroupRateRepo,
-			s.userGroupRateCache,
-			resolveUserGroupRateCacheTTL(s.cfg),
-			&s.userGroupRateSF,
-			"service.gateway",
-		)
+	if s.userGroupRateResolver == nil {
+		// A partial service has no persistent resolver to own background work.
+		resolver := &userGroupRateResolver{repo: s.userGroupRateRepo, cache: s.userGroupRateCache}
+		return resolver.ResolveSnapshotOnly(userID, groupID, groupDefaultMultiplier)
 	}
-	return resolver.ResolveSnapshotOnly(userID, groupID, groupDefaultMultiplier)
+	return s.userGroupRateResolver.ResolveSnapshotAndWarm(userID, groupID, groupDefaultMultiplier)
 }
 
 // ResolveUserGroupRateMultiplier resolves the same cached multiplier used by usage billing.

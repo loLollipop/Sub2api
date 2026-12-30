@@ -18,8 +18,8 @@
         </template>
 
         <template #filters>
-          <div class="signal-channel-filterbar flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
-            <div class="flex flex-1 flex-wrap items-center gap-3">
+          <div class="signal-channel-filterbar">
+            <div class="flex min-w-0 flex-1 items-center">
               <div class="relative w-full sm:w-80">
                 <Icon
                   name="search"
@@ -36,11 +36,13 @@
               </div>
             </div>
 
-            <div class="flex w-full flex-shrink-0 flex-wrap items-center justify-end gap-3 lg:w-auto">
+            <div class="signal-channel-actions">
               <button
+                type="button"
                 @click="loadChannels"
                 :disabled="loading"
                 class="btn btn-secondary"
+                :aria-label="t('common.refresh', 'Refresh')"
                 :title="t('common.refresh', 'Refresh')"
               >
                 <Icon name="refresh" size="md" :class="loading ? 'animate-spin' : ''" />

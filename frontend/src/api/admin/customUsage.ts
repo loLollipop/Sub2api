@@ -29,6 +29,8 @@ export interface CustomUsageConfig {
   clear_api_key?: boolean
   clear_access_token?: boolean
 }
+export type UpstreamBalanceScope = 'wallet' | 'key_quota' | 'key_and_wallet' | 'subscription' | 'unknown'
+
 export interface CustomUsageResult {
   interval_minutes?: number
   enabled: boolean
@@ -41,8 +43,61 @@ export interface CustomUsageResult {
   updated_at?: string
   error?: string
   stale?: boolean
+  balance_scope?: UpstreamBalanceScope
+  wallet_balance?: number
+  unlimited?: boolean
+  source?: string
+  expires_at?: string
 }
+interface UpstreamBalanceRefresh {
+  balance: number | null
+  wallet_balance?: number | null
+  unlimited?: boolean
+  unit: string
+  balance_scope?: UpstreamBalanceScope
+  balance_status: 'ok' | 'pending' | 'stale' | 'failed' | 'unsupported' | 'unknown'
+  balance_read_at: string | null
+  balance_fresh_until?: string | null
+  balance_error?: string
+  source?: string
+  upstream_kind?: string
+  usage?: {
+    plan_name?: string
+    used?: number | null
+    limit?: number | null
+    expires_at?: string | null
+  } | null
+}
+
 export interface CustomUsageBatch { items: Record<string, CustomUsageResult> }
+
+export async function refreshUpstreamBalance(id: number, signal?: AbortSignal): Promise<CustomUsageResult> {
+  const { data } = await apiClient.post<UpstreamBalanceRefresh>(
+    '/admin/upstream-monitor/accounts/' + id + '/refresh',
+    {},
+    { signal, timeout: 35000 }
+  )
+  const freshUntil = Date.parse(data.balance_fresh_until ?? '')
+  return {
+    enabled: false,
+    configured: false,
+    balance_scope: data.balance_scope,
+    remaining: data.balance ?? undefined,
+    wallet_balance: data.wallet_balance ?? undefined,
+    unlimited: data.unlimited,
+    unit: data.unit,
+    used: data.usage?.used ?? undefined,
+    total: data.usage?.limit ?? undefined,
+    plan_name: data.usage?.plan_name,
+    updated_at: data.balance_read_at ?? undefined,
+    expires_at: data.usage?.expires_at ?? undefined,
+    stale: data.balance_status === 'stale' || freshUntil <= Date.now(),
+    error: data.balance_status === 'failed' || (data.balance_error && data.balance_status !== 'unsupported')
+      ? 'upstream_balance_failed'
+      : undefined,
+    source: data.source || data.upstream_kind || 'standard_usage'
+  }
+}
 const endpoint = (id: number) => '/admin/accounts/' + id
 
 export async function getConfig(id: number, signal?: AbortSignal): Promise<CustomUsageConfig> {

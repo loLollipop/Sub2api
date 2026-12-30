@@ -1,0 +1,167 @@
+/*
+  Nuxt UI design tokens.
+  - Light: soft studio neutral surfaces (whisper-tinted canvas + off-white cards derived from
+    --ui-color-neutral-*), calibrated charcoal ink (<= 14:1, never stark black-on-white glare),
+    and tempered Studio Blue / semantic accents that clear WCAG AA without harsh chroma.
+  - Dark: calm Obsidian Graphite surfaces (#15181f canvas -> #1c2029 card -> #2e3544 accented)
+    with low-halation moonlit ink (4.6:1 to 13.3:1 across every surface) and softened luminous accents.
+  Nuxt UI declares its defaults in `@layer theme`; these rules are unlayered, so they win.
+  Keep `--ui-radius` aligned with DEFAULT_SITE_THEME.theme_radius (`0.375rem` = 6px):
+  Nuxt UI derives the `rounded-*` scale and tokens.css derives `--radius-*` from it.
+*/
+:root {
+  --ui-radius: 0.375rem;
+  --kl-bg: var(--ui-bg);
+  /* Fallback until useSiteTheme runs: tempered Studio Blue (5.37:1 WCAG AA on card, 5.19:1 with white text). */
+  --ui-primary: #2f63cf;
+
+  /* Calibrated Light surfaces: soft canvas-to-card layering that eliminates pure #fff glare
+     while automatically respecting the admin's chosen neutral palette (neutral/slate/zinc/stone). */
+  --ui-bg: color-mix(in oklab, var(--ui-color-neutral-50) 50%, #ffffff);
+  --ui-bg-muted: color-mix(in oklab, var(--ui-color-neutral-100) 84%, #ffffff);
+  --ui-bg-elevated: var(--ui-color-neutral-100);
+  --ui-bg-accented: color-mix(in oklab, var(--ui-color-neutral-200) 78%, var(--ui-color-neutral-100));
+  --ui-bg-inverted: color-mix(in oklab, var(--ui-color-neutral-800) 86%, var(--ui-color-neutral-700));
+
+  /* Smooth monotonic Light ink scale (4.7:1 to 13.7:1 on card — crisp hierarchy, zero harsh blackness). */
+  --ui-text-dimmed: color-mix(in oklab, var(--ui-color-neutral-600) 14%, var(--ui-color-neutral-500));
+  --ui-text-muted: color-mix(in oklab, var(--ui-color-neutral-600) 36%, var(--ui-color-neutral-500));
+  --ui-text-toned: var(--ui-color-neutral-600);
+  --ui-text: color-mix(in oklab, var(--ui-color-neutral-700) 78%, var(--ui-color-neutral-600));
+  --ui-text-highlighted: color-mix(in oklab, var(--ui-color-neutral-800) 88%, var(--ui-color-neutral-700));
+  --ui-text-inverted: #f7f8fa;
+
+  /* Whisper-soft hairline borders instead of heavy gray boxes. */
+  --ui-border: color-mix(in oklab, var(--ui-color-neutral-200) 82%, var(--ui-color-neutral-100));
+  --ui-border-muted: color-mix(in oklab, var(--ui-color-neutral-200) 52%, var(--ui-color-neutral-50));
+  --ui-border-accented: color-mix(in oklab, var(--ui-color-neutral-300) 76%, var(--ui-color-neutral-200));
+  --ui-border-inverted: color-mix(in oklab, var(--ui-color-neutral-800) 86%, var(--ui-color-neutral-700));
+
+  /* Tempered Light semantic accents (all >= 5.0:1 WCAG AA on card without heavy ink harshness). */
+  --ui-success: #247650;
+  --ui-warning: #995a19;
+  --ui-error: #bc3b3b;
+  --ui-info: #2f63cf;
+
+  /* 6-step categorical chart series (Light 500 OKLCH; Dark swaps to 400 below). */
+  --ui-chart-1: oklch(62.3% 0.214 259.815);
+  --ui-chart-2: oklch(69.6% 0.17 162.48);
+  --ui-chart-3: oklch(76.9% 0.188 70.08);
+  --ui-chart-4: oklch(60.6% 0.25 292.717);
+  --ui-chart-5: oklch(71.5% 0.143 215.221);
+  --ui-chart-6: oklch(64.5% 0.246 16.439);
+
+  /* Frame surfaces: soft studio canvas + gently recessed sidebar rail so elevated white active pills read immediately. */
+  --app-page-bg: color-mix(in oklab, var(--ui-color-neutral-100) 86%, #ffffff);
+  --app-sidebar-bg: color-mix(in oklab, var(--ui-color-neutral-100) 68%, var(--ui-color-neutral-200));
+
+  /* Quiet depth, not a glow: hairline border defines the edge, subtle shadow separates planes. */
+  --app-shadow-card: 0 1px 2px rgb(15 23 42 / 0.03), 0 4px 12px -8px rgb(15 23 42 / 0.07);
+  --app-shadow-popover: 0 4px 12px -4px rgb(15 23 42 / 0.08), 0 14px 32px -12px rgb(15 23 42 / 0.13);
+  --app-shadow-dialog: 0 10px 24px -10px rgb(15 23 42 / 0.11), 0 28px 64px -24px rgb(15 23 42 / 0.18);
+
+  /*
+    Ledger semantics (record rows). Pinned here instead of reusing --ui-success /
+    --ui-error: those follow the admin's appearance palette, and a "credited" row
+    must stay green even when the theme's success colour is re-pointed.
+  */
+  --app-amount-positive: #247650;
+  --app-amount-negative: var(--ui-text-highlighted);
+  --app-amount-reversal: #bc3b3b;
+  --app-amount-pending: #687285;
+  /* Control outline on quiet auth surfaces. */
+  --app-control-border: var(--ui-border-accented);
+}
+
+.dark {
+  /* Luxury Matte Carbon Black dark theme: true achromatic obsidian surfaces (#090909 canvas ->
+     #121213 cards -> #1e1e21 elevated -> #27272b accented) with zero blue cast, crisp hairline
+     borders, and WCAG AA (>= 4.5:1) neutral silver/off-white typography across every surface. */
+  --ui-primary: #61a3f5;
+  --ui-secondary: #a1a1aa;
+  --ui-success: #5cc494;
+  --ui-info: #7ab8e8;
+  --ui-warning: #e0b35c;
+  --ui-error: #e38282;
+
+  /* 6-step categorical chart series (Dark 400 OKLCH for balanced luminance on matte carbon surfaces). */
+  --ui-chart-1: oklch(70.7% 0.165 254.624);
+  --ui-chart-2: oklch(76.5% 0.177 163.223);
+  --ui-chart-3: oklch(82.8% 0.189 84.429);
+  --ui-chart-4: oklch(70.2% 0.183 293.541);
+  --ui-chart-5: oklch(78.9% 0.154 211.53);
+  --ui-chart-6: oklch(71.2% 0.194 13.428);
+
+  --ui-text-dimmed: #8e8e93;
+  --ui-text-muted: #9e9ea4;
+  --ui-text-toned: #b5b5bb;
+  --ui-text: #d1d1d6;
+  --ui-text-highlighted: #e6e6e9;
+  --ui-text-inverted: #090909;
+
+  /* Strictly rising luminance steps in pure neutral carbon — zero blue-slate tint. */
+  --ui-bg: #121213;
+  --ui-bg-muted: #171719;
+  --ui-bg-elevated: #1e1e21;
+  --ui-bg-accented: #27272b;
+  --ui-bg-inverted: #ededef;
+
+  --ui-border: #2a2a2e;
+  --ui-border-muted: #1c1c1e;
+  --ui-border-accented: #343438;
+  --ui-border-inverted: #ededef;
+
+  --app-page-bg: #090909;
+  --app-sidebar-bg: #0c0c0c;
+  /* Crisp top hairline rim + deep ambient shadow separates matte black card planes cleanly. */
+  --app-shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.055), 0 1px 2px rgb(0 0 0 / 0.42), 0 10px 24px -12px rgb(0 0 0 / 0.72);
+  --app-shadow-popover: inset 0 1px 0 rgb(255 255 255 / 0.055), 0 8px 20px -4px rgb(0 0 0 / 0.55), 0 20px 44px -12px rgb(0 0 0 / 0.72);
+  --app-shadow-dialog: inset 0 1px 0 rgb(255 255 255 / 0.065), 0 16px 36px -10px rgb(0 0 0 / 0.62), 0 36px 80px -20px rgb(0 0 0 / 0.80);
+
+  /* Carbon ledger tones: calm mint, coral and neutral ink on --ui-bg. */
+  --app-amount-positive: #5cc494;
+  --app-amount-negative: var(--ui-text-highlighted);
+  --app-amount-reversal: #e38282;
+  --app-amount-pending: #9e9ea4;
+  /* WCAG 2.2 SC 1.4.11 (>= 3:1 across dark surfaces up to --ui-bg-accented #27272b). */
+  --app-control-border: #75757a;
+  --kl-bg: var(--ui-bg);
+}
+
+/*
+  Form-control affordance guard: keep checkboxes and switches unmistakably legible in both
+  themes without making surrounding card hairlines boxy or high-glare.
+*/
+html:not(.dark) [role='checkbox'][data-state='unchecked'] {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ui-color-neutral-400) 78%, var(--ui-color-neutral-500));
+  background-color: var(--ui-bg);
+}
+
+.dark [role='checkbox'][data-state='unchecked'] {
+  box-shadow: inset 0 0 0 1px var(--app-control-border);
+  background-color: var(--ui-bg);
+}
+
+html:not(.dark) [role='switch'][data-state='unchecked'] {
+  background-color: color-mix(in oklab, var(--ui-color-neutral-300) 78%, var(--ui-color-neutral-400));
+  border-color: color-mix(in oklab, var(--ui-color-neutral-400) 52%, var(--ui-color-neutral-300));
+}
+
+/* Keep dark-theme unchecked switches at >= 3:1 non-text contrast against dark surfaces (#121213..#27272b). */
+.dark [role='switch'][data-state='unchecked'] {
+  background-color: var(--ui-bg-accented);
+  box-shadow: inset 0 0 0 1px var(--app-control-border);
+}
+
+/*
+  Switch knob: keep unchecked thumb clearly visible against the dark track, while checked
+  switches flip the thumb back to dark surface ink so it separates cleanly from the blue track.
+  Scoped to the switch's own thumb slot so sliders and other `thumb` slots are untouched.
+*/
+.dark [role='switch'] [data-slot='thumb'] {
+  background-color: var(--ui-bg-inverted);
+}
+
+.dark [role='switch'][data-state='checked'] [data-slot='thumb'] {
+  background-color: var(--ui-bg);
+}

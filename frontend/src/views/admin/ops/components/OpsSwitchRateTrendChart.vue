@@ -120,7 +120,7 @@ const options = computed(() => {
 </script>
 
 <template>
-  <div class="flex h-full flex-col card p-4 sm:p-5">
+  <div class="flex h-full flex-col ops-dashboard-panel p-4 sm:p-5">
     <div class="mb-4 flex shrink-0 items-center justify-between">
       <h3 class="flex items-center gap-2 text-sm font-bold text-gray-900 dark:text-white">
         <Icon name="barsDescending" size="none" class="h-4 w-4 text-teal-500" :stroke-width="2" />

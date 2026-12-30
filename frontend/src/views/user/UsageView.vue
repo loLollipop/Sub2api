@@ -1,20 +1,22 @@
 <template>
   <AppLayout>
     <div class="signal-usage space-y-4">
-      <PageHeader :title="t('usage.title')" :description="`${startDate} / ${endDate}`" />
-      <div class="usage-stats-strip">
-        <UsageStatsCards v-if="usageStats || statsLoading" :stats="usageStats" :loading="statsLoading" :show-account-cost="false" :strike-standard-cost="true" />
-        <p v-else class="card p-4 text-sm text-gray-500" role="status">
-          {{ t('usage.statsUnavailable') }}
-        </p>
+      <PageHeader :title="t('usage.title')" />
+      <div class="usage-overview">
+        <section class="usage-range-card">
+          <p class="usage-range-label">{{ `${startDate} / ${endDate}` }}</p>
+          <AnalyticsToolbar refresh :loading="loading || chartsLoading || modelStatsLoading" @refresh="refreshData">
+            <template #date><DateRangePicker ref="dateRangeRef" v-model:start-date="startDate" v-model:end-date="endDate" @change="onDateRangeChange" /></template>
+            <template #granularity><Select v-model="granularity" :options="granularityOptions" :aria-label="t('admin.dashboard.granularity')" @change="loadChartData" /></template>
+          </AnalyticsToolbar>
+        </section>
+        <div class="usage-stats-strip">
+          <UsageStatsCards v-if="usageStats || statsLoading" :stats="usageStats" :loading="statsLoading" :show-account-cost="false" :strike-standard-cost="true" />
+          <p v-else class="card p-4 text-sm text-gray-500" role="status">
+            {{ t('usage.statsUnavailable') }}
+          </p>
+        </div>
       </div>
-
-      <section class="usage-range-card">
-        <AnalyticsToolbar refresh :loading="loading || chartsLoading || modelStatsLoading" @refresh="refreshData">
-          <template #date><DateRangePicker ref="dateRangeRef" v-model:start-date="startDate" v-model:end-date="endDate" @change="onDateRangeChange" /></template>
-          <template #granularity><Select v-model="granularity" :options="granularityOptions" :aria-label="t('admin.dashboard.granularity')" @change="loadChartData" /></template>
-        </AnalyticsToolbar>
-      </section>
 
       <div class="signal-usage-chart-grid grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ModelDistributionChart
@@ -275,6 +277,7 @@ import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
 import { keysAPI, usageAPI, userGroupsAPI } from '@/api'
 import AppLayout from '@/components/layout/AppLayout.vue'
+import '@/styles/console-usage.css'
 import AnalyticsToolbar from '@/components/dashboard/AnalyticsToolbar.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import Pagination from '@/components/common/Pagination.vue'
@@ -1146,7 +1149,6 @@ watch(endpointDistributionSource, () => {
 </script>
 
 <style scoped>
-.usage-range-card { padding: 10px 14px; border: 1px solid var(--signal-line); border-radius: 12px; background: var(--signal-surface); }
 .usage-record-workspace { min-width: 0; padding: 0; }
 .signal-usage .signal-log-filters { padding: 18px; border: 0; border-radius: 12px 12px 0 0; background: transparent; }
 .usage-record-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; border-top: 1px solid var(--signal-line); border-bottom: 1px solid var(--signal-line); }

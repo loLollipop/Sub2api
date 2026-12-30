@@ -202,25 +202,97 @@ describe("GroupsView edit request ownership", () => {
     }));
   });
 
-  it("clears the old draft and prevents saving while the next group's routes load", async () => {
+  it("replaces A's draft immediately and saves only B's IDs and pricing while names load", async () => {
     getAccount.mockResolvedValueOnce({ id: 101, name: "Account A" });
     const b = deferred<{ id: number; name: string }>();
     getAccount.mockReturnValueOnce(b.promise);
     const { wrapper, state } = await openView();
-    await state.handleEdit(sourceGroup);
+    await state.handleEdit({ ...sourceGroup, rate_multiplier: 0.15 });
     await flushPromises();
-    expect(wrapper.find("#edit-group-form").exists()).toBe(true);
+    expect(state.editModelRoutingRules[0].accounts[0].name).toBe("Account A");
 
-    const editB = state.handleEdit(groupB);
+    const manifest = { enabled: true, account_ids: [102], fallback_to_scheduler: false };
+    await state.handleEdit({
+      ...groupB,
+      rate_multiplier: 0.25,
+      profit_control_enabled: true,
+      profit_min_margin: 0.3,
+      profit_safety_buffer: 0.02,
+      codex_models_manifest_config: manifest,
+    });
     await flushPromises();
-    expect(state.showEditModal).toBe(false);
-    expect(state.editModelRoutingRules).toEqual([]);
-    expect(wrapper.find("#edit-group-form").exists()).toBe(false);
-    await state.handleUpdateGroup();
-    expect(updateGroup).not.toHaveBeenCalled();
-    b.resolve({ id: 102, name: "Account B" });
-    await editB;
+    expect(state.editingGroup?.id).toBe(43);
     expect(state.showEditModal).toBe(true);
+    expect(state.editModelRoutingRules).toEqual([
+      { pattern: "model-b", accounts: [{ id: 102, name: "#102" }] },
+    ]);
+    expect(state.editCodexManifestAccountNames).toEqual({});
+    expect(getAccount).toHaveBeenCalledWith(102);
+    expect(updateGroup).not.toHaveBeenCalled();
+
+    // Names are display-only. Do not require an account lookup to save known IDs.
+    await wrapper.get("#edit-group-form").trigger("submit");
+    await flushPromises();
+    expect(updateGroup).toHaveBeenCalledTimes(1);
+    expect(updateGroup).toHaveBeenCalledWith(43, expect.objectContaining({
+      name: "Group B",
+      rate_multiplier: 0.25,
+      profit_control_enabled: true,
+      profit_min_margin: 0.3,
+      profit_safety_buffer: 0.02,
+      model_routing: { "model-b": [102] },
+      codex_models_manifest_config: manifest,
+    }));
+    b.resolve({ id: 102, name: "Account B" });
+    await flushPromises();
+    expect(state.editingGroup).toBeNull();
+    expect(state.editModelRoutingRules).toEqual([]);
+    expect(state.editCodexManifestAccountNames).toEqual({});
+  });
+
+  it("keeps the new draft open when a previous save completes", async () => {
+    getAccount.mockImplementation(async (id: number) => ({ id, name: `Account ${id}` }));
+    const saving = deferred<AdminGroup>();
+    updateGroup.mockReturnValueOnce(saving.promise);
+    const { wrapper, state } = await openView();
+    await state.handleEdit({ ...sourceGroup, rate_multiplier: 0.15 });
+    const pending = state.handleUpdateGroup();
+    await state.handleUpdateGroup();
+    expect(updateGroup).toHaveBeenCalledTimes(1);
+    expect(updateGroup).toHaveBeenCalledWith(42, expect.objectContaining({
+      rate_multiplier: 0.15,
+      model_routing: { "model-a": [101] },
+    }));
+    state.closeEditModal();
+    await state.handleEdit({ ...groupB, rate_multiplier: 0.25 });
+    saving.resolve(sourceGroup);
+    await pending;
+    await flushPromises();
+    expect(state.editingGroup?.id).toBe(43);
+    expect(wrapper.find("#edit-group-form").exists()).toBe(true);
+    await wrapper.get("#edit-group-form").trigger("submit");
+    await flushPromises();
+    expect(updateGroup).toHaveBeenCalledTimes(2);
+    expect(updateGroup).toHaveBeenLastCalledWith(43, expect.objectContaining({
+      rate_multiplier: 0.25,
+      model_routing: { "model-b": [102] },
+    }));
+  });
+
+  it("does not reload the group list when a save finishes after unmount", async () => {
+    getAccount.mockImplementation(async (id: number) => ({ id, name: `Account ${id}` }));
+    const saving = deferred<AdminGroup>();
+    updateGroup.mockReturnValueOnce(saving.promise);
+    const { wrapper, state } = await openView();
+    await state.handleEdit(sourceGroup);
+    const pending = state.handleUpdateGroup();
+    expect(updateGroup).toHaveBeenCalledTimes(1);
+    const previousCalls = listGroups.mock.calls.length;
+    wrapper.unmount();
+    saving.resolve(sourceGroup);
+    await pending;
+    await flushPromises();
+    expect(listGroups).toHaveBeenCalledTimes(previousCalls);
   });
 
   it("does not reopen a closed dialog when routing account resolution finishes", async () => {
@@ -229,6 +301,8 @@ describe("GroupsView edit request ownership", () => {
     const { state } = await openView();
     const edit = state.handleEdit(sourceGroup);
     state.closeEditModal();
+    await state.handleUpdateGroup();
+    expect(updateGroup).not.toHaveBeenCalled();
     account.resolve({ id: 101, name: "Account A" });
     await edit;
     expect(state.showEditModal).toBe(false);
@@ -273,6 +347,11 @@ describe("GroupsView edit request ownership", () => {
     await flushPromises();
     const candidateCalls = getCandidates.mock.calls.length;
     wrapper.unmount();
+    expect(state.editingGroup).toBeNull();
+    expect(state.showEditModal).toBe(false);
+    expect(state.editModelRoutingRules).toEqual([]);
+    await state.handleUpdateGroup();
+    expect(updateGroup).not.toHaveBeenCalled();
     manifest.resolve({ id: 17, name: "Late manifest" });
     route.resolve({ id: 101, name: "Late route" });
     await edit;

@@ -41,11 +41,12 @@ func TestAccountTestService_OpenAIImageOAuthHandlesOutputItemDoneFallback(t *tes
 		Platform: PlatformOpenAI,
 		Type:     AccountTypeOAuth,
 		Credentials: map[string]any{
-			"access_token": "token-123",
+			"access_token":  "token-123",
+			"model_mapping": map[string]any{"paint": "gpt-image-2.5-flare", "gpt-image-2.5-flare": "gpt-image-2"},
 		},
 	}
 
-	err := svc.testOpenAIImageOAuth(c, context.Background(), account, "gpt-image-2.5-flare", "draw a cat")
+	err := svc.testOpenAIAccountConnection(c, account, "paint", "draw a cat", AccountTestModeDefault)
 	require.NoError(t, err)
 	require.NotNil(t, upstream.lastReq)
 	require.Equal(t, "gpt-5.6-sol", gjson.GetBytes(upstream.lastBody, "model").String())
@@ -109,4 +110,77 @@ func TestAccountTestService_OpenAIImageOAuthSurfacesSSEError(t *testing.T) {
 	err := svc.testOpenAIImageOAuth(c, context.Background(), account, "gpt-image-2.5-flare", "draw a cup")
 	require.ErrorContains(t, err, "The selected image model is unavailable")
 	require.NotContains(t, rec.Body.String(), "No images returned")
+}
+
+func TestAccountTestService_OpenAIImageNonPassthroughResolvesTrimmedAliasTarget(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	rec := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(rec)
+	c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/admin/accounts/1/test", nil)
+
+	upstream := &httpUpstreamRecorder{
+		resp: &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(strings.NewReader(`{"data":[{"b64_json":"aGVsbG8="}]}`)),
+		},
+	}
+	svc := &AccountTestService{validateTestTarget: allowFakeAccountTestTarget, httpUpstream: upstream, cfg: &config.Config{}}
+	account := &Account{
+		ID:       56,
+		Platform: PlatformOpenAI,
+		Type:     AccountTypeAPIKey,
+		Credentials: map[string]any{
+			"api_key":  "test-api-key",
+			"base_url": "https://image-upstream.example/v1",
+			"model_mapping": map[string]any{
+				"paint": "  gpt-image-2.5-flare  ",
+			},
+		},
+	}
+
+	err := svc.testOpenAIAccountConnection(c, account, "paint", "draw a cat", AccountTestModeDefault)
+	require.NoError(t, err)
+	require.NotNil(t, upstream.lastReq)
+	require.Equal(t, "https://image-upstream.example/v1/images/generations", upstream.lastReq.URL.String())
+
+	require.Equal(t, "gpt-image-2.5-flare", gjson.GetBytes(upstream.lastBody, "model").String())
+	require.Contains(t, rec.Body.String(), `"success":true`)
+}
+
+func TestAccountTestService_OpenAIImagePassthroughIgnoresStaleMappingTarget(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	rec := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(rec)
+	c.Request = httptest.NewRequest(http.MethodPost, "/api/v1/admin/accounts/1/test", nil)
+
+	upstream := &httpUpstreamRecorder{
+		resp: &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{"Content-Type": []string{"application/json"}},
+			Body:       io.NopCloser(strings.NewReader(`{"data":[{"b64_json":"aGVsbG8="}]}`)),
+		},
+	}
+	svc := &AccountTestService{validateTestTarget: allowFakeAccountTestTarget, httpUpstream: upstream, cfg: &config.Config{}}
+	account := &Account{
+		ID:       55,
+		Extra:    map[string]any{"openai_passthrough": true},
+		Platform: PlatformOpenAI,
+		Type:     AccountTypeAPIKey,
+		Credentials: map[string]any{
+			"api_key":  "test-api-key",
+			"base_url": "https://image-upstream.example/v1",
+			"model_mapping": map[string]any{
+				"gpt-image-2.5-flare": "stale-text-target",
+			},
+		},
+	}
+
+	err := svc.testOpenAIAccountConnection(c, account, "  gpt-image-2.5-flare  ", "draw a cat", AccountTestModeDefault)
+	require.NoError(t, err)
+	require.NotNil(t, upstream.lastReq)
+	require.Equal(t, "https://image-upstream.example/v1/images/generations", upstream.lastReq.URL.String())
+
+	require.Equal(t, "gpt-image-2.5-flare", gjson.GetBytes(upstream.lastBody, "model").String())
+	require.Contains(t, rec.Body.String(), `"success":true`)
 }

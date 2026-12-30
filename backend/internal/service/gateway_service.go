@@ -577,6 +577,13 @@ type AccountSelectionResult struct {
 	// 调度栈之外做抢槽后终检与准入后粘性绑定。
 	profitGate         *openAIProfitControlGate
 	profitGateResolved bool
+	// Temporary model or capacity spillover must survive handler-side waits.
+	preserveStickyBinding bool
+}
+
+// PreserveStickyBinding reports whether the current selection is temporary.
+func (r *AccountSelectionResult) PreserveStickyBinding() bool {
+	return r != nil && r.preserveStickyBinding
 }
 
 // ProfitGateActive 报告本次选号是否处于利润门之下。

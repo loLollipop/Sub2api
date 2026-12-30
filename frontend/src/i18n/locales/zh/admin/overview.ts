@@ -993,6 +993,7 @@ export default {
       nameRequired: '请输入分组名称',
       rateMultipliers: '专属倍率',
       rateMultipliersTitle: '分组专属倍率管理',
+      ratePrecisionHint: '专属倍率范围为 0.0001 至 999999.9999，最多四位小数。批量乘法按四位小数预览和保存，结果不能为零。',
       addUserRate: '添加用户专属倍率',
       rpmOverrides: '专属 RPM',
       rpmOverridesTitle: '分组专属 RPM 管理',

@@ -1,8 +1,8 @@
 <template>
-    <div class="backup-workspace space-y-4">
+    <div class="backup-workspace admin-tools-workspace">
       <!-- S3 Storage Config -->
-      <div class="card p-6">
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="card backup-section">
+        <div class="backup-section-heading">
           <div>
             <h3 class="text-base font-semibold text-gray-900 dark:text-white">
               {{ t('admin.backup.s3.title') }}
@@ -55,8 +55,8 @@
       </div>
 
       <!-- Async image object storage -->
-      <div class="card p-6">
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="card backup-section">
+        <div class="backup-section-heading">
           <div>
             <h3 class="text-base font-semibold text-gray-900 dark:text-white">
               {{ t('admin.backup.imageStorage.title') }}
@@ -130,8 +130,8 @@
       </div>
 
       <!-- Schedule Config -->
-      <div class="card p-6">
-        <div class="mb-4">
+      <div class="card backup-section">
+        <div class="backup-section-heading">
           <h3 class="text-base font-semibold text-gray-900 dark:text-white">
             {{ t('admin.backup.schedule.title') }}
           </h3>
@@ -168,8 +168,8 @@
       </div>
 
       <!-- Backup Operations -->
-      <div class="card p-6">
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="card backup-section">
+        <div class="backup-section-heading">
           <div>
             <h3 class="text-base font-semibold text-gray-900 dark:text-white">
               {{ t('admin.backup.operations.title') }}
@@ -192,7 +192,7 @@
           </div>
         </div>
 
-        <div class="overflow-x-auto">
+        <div class="admin-tools-table-scroll">
           <table class="w-full min-w-[800px] text-sm">
             <thead>
               <tr class="border-b border-gray-200 text-left text-xs uppercase tracking-wide text-gray-500 dark:border-dark-700 dark:text-gray-400">
@@ -408,6 +408,7 @@
 </template>
 
 <script setup lang="ts">
+import './admin-tools.css'
 import Icon from '@/components/icons/Icon.vue'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'

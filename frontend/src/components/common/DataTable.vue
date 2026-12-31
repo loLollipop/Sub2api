@@ -166,6 +166,10 @@
           <th
             v-for="(column, index) in columns"
             :key="column.key"
+            :data-column="column.key"
+            :tabindex="column.sortable ? 0 : undefined"
+            @keydown.enter.self.prevent="column.sortable && handleSort(column.key)"
+            @keydown.space.self.prevent="column.sortable && handleSort(column.key)"
             scope="col"
             :aria-sort="column.sortable ? getColumnAriaSort(column.key) : undefined"
             :class="[
@@ -276,6 +280,7 @@
             <td
               v-for="(column, colIndex) in columns"
               :key="column.key"
+              :data-column="column.key"
               :class="[
                 'whitespace-nowrap py-4 text-sm text-gray-900 dark:text-gray-100',
                 getAdaptivePaddingClass(),

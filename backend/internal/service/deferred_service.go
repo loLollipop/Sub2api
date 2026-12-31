@@ -90,8 +90,6 @@ func (s *DeferredService) flushLastUsed() {
 		if err := s.accountRepo.BatchUpdateLastUsed(ctx, updates); err != nil {
 			log.Printf("[DeferredService] BatchUpdateLastUsed failed (%d accounts): %v", len(updates), err)
 			restoreDeferredTimeUpdates(&s.lastUsedUpdates, updates)
-		} else {
-			log.Printf("[DeferredService] BatchUpdateLastUsed flushed %d accounts", len(updates))
 		}
 		cancel()
 	}
@@ -110,8 +108,6 @@ func (s *DeferredService) flushLastUsed() {
 		if err := batcher.BatchUpdateLastUsed(ctx, apiKeyUpdates); err != nil {
 			log.Printf("[DeferredService] BatchUpdateLastUsed API keys failed (%d keys): %v", len(apiKeyUpdates), err)
 			restoreDeferredTimeUpdates(&s.apiKeyLastUsedUpdates, apiKeyUpdates)
-		} else {
-			log.Printf("[DeferredService] BatchUpdateLastUsed flushed %d API keys", len(apiKeyUpdates))
 		}
 		cancel()
 		return

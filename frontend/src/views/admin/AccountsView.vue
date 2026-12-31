@@ -520,7 +520,7 @@
             <span class="whitespace-nowrap text-xs tabular-nums text-gray-500 dark:text-dark-400">{{ formatRelativeTime(value) }}</span>
           </template>
           <template #cell-created_at="{ value }">
-            <span class="block max-w-24 whitespace-normal text-[11px] leading-4 tabular-nums text-gray-500 dark:text-dark-400">{{ formatDateTime(value) }}</span>
+            <TableTimestamp :formatted="formatDateTime(value)" class="text-gray-500 dark:text-dark-400" />
           </template>
           <template #cell-expires_at="{ row, value }">
             <div class="flex flex-col items-start gap-1">
@@ -646,6 +646,7 @@ import AppLayout from '@/components/layout/AppLayout.vue'
 import TablePageLayout from '@/components/layout/TablePageLayout.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import DataTable from '@/components/common/DataTable.vue'
+import TableTimestamp from '@/components/common/TableTimestamp.vue'
 import HelpTooltip from '@/components/common/HelpTooltip.vue'
 import Pagination from '@/components/common/Pagination.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'

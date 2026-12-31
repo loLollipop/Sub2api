@@ -412,6 +412,25 @@ var (
 // ErrNoAvailableAccounts 表示没有可用的账号
 var ErrNoAvailableAccounts = errors.New("no available accounts")
 
+// ErrChannelModelRestricted identifies a persistent channel/model mismatch.
+var ErrChannelModelRestricted = errors.New("channel pricing restriction")
+
+type channelModelRestrictedError struct {
+	model string
+}
+
+func (e *channelModelRestrictedError) Error() string {
+	return fmt.Sprintf("%s supporting model: %s (channel pricing restriction)", ErrNoAvailableAccounts.Error(), e.model)
+}
+
+func (e *channelModelRestrictedError) Unwrap() []error {
+	return []error{ErrNoAvailableAccounts, ErrChannelModelRestricted}
+}
+
+func newChannelModelRestrictedError(requestedModel string) error {
+	return &channelModelRestrictedError{model: requestedModel}
+}
+
 // ErrClaudeCodeOnly 表示分组仅允许 Claude Code 客户端访问
 var ErrClaudeCodeOnly = errors.New("this group only allows Claude Code clients")
 

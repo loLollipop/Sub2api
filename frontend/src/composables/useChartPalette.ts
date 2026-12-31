@@ -3,14 +3,14 @@ import { useMutationObserver } from '@vueuse/core'
 
 // Keep the same color order for chart segments and their legends in both themes.
 const lightSeries = [
-  '#397fde', '#e56c45', '#28a074', '#a16bd0',
-  '#dfaa41', '#d87099', '#329fac', '#7375d7',
-  '#b68a54', '#6d9d45', '#c36563', '#697f9f'
+  '#3b82f6', '#10b981', '#6366f1', '#f59e0b', '#06b6d4',
+  '#f43f5e', '#8b5cf6', '#f97316', '#14b8a6', '#ec4899',
+  '#0ea5e9', '#22c55e', '#a855f7', '#eab308', '#64748b'
 ]
 const darkSeries = [
-  '#8ab5ff', '#f2a181', '#70c9a1', '#bd99ea',
-  '#e6be71', '#e9a2bd', '#77c3ce', '#a4a5f3',
-  '#d1ae84', '#adcb80', '#e69c97', '#a2b3cc'
+  '#60a5fa', '#34d399', '#818cf8', '#fbbf24', '#22d3ee',
+  '#fb7185', '#a78bfa', '#fb923c', '#2dd4bf', '#f472b6',
+  '#38bdf8', '#4ade80', '#c084fc', '#facc15', '#94a3b8'
 ]
 
 export function useChartPalette() {
@@ -26,12 +26,15 @@ export function useChartPalette() {
       series,
       accent: series[0],
       blue: series[0],
-      orange: series[1],
-      green: series[2],
-      purple: series[3],
-      amber: series[4],
-      cyan: series[6],
-      other: dark.value ? '#a4abb8' : '#808898',
+      green: series[1],
+      indigo: series[2],
+      amber: series[3],
+      cyan: series[4],
+      danger: series[5],
+      purple: series[6],
+      orange: series[7],
+      other: dark.value ? '#94a3b8' : '#64748b',
+      surface: dark.value ? '#1d2027' : '#ffffff',
       text: dark.value ? '#b4bac6' : '#646c7a',
       grid: dark.value ? '#313640' : '#e2e5eb',
       tooltip: {
@@ -39,8 +42,38 @@ export function useChartPalette() {
         titleColor: dark.value ? '#eceef2' : '#171a21',
         bodyColor: dark.value ? '#a4abb8' : '#5d6573',
         borderColor: dark.value ? '#313640' : '#e2e5eb',
-        borderWidth: 1
+        footerColor: dark.value ? '#b4bac6' : '#5d6573',
+        borderWidth: 1,
+        padding: 12,
+        cornerRadius: 8,
+        boxWidth: 8,
+        boxHeight: 8,
+        boxPadding: 5,
+        titleMarginBottom: 6,
+        bodySpacing: 4,
+        footerMarginTop: 6,
+        usePointStyle: true,
+        titleFont: { size: 12, weight: 600 as const },
+        bodyFont: { size: 12 },
+        footerFont: { size: 11 }
       }
     }
   })
+}
+
+// Preserve the dashboard timezone and keep the date even if Chart.js skips midnight.
+export function compactTimeTicks(labels: readonly string[]) {
+  return {
+    autoSkip: true,
+    autoSkipPadding: 14,
+    maxTicksLimit: 8,
+    minRotation: 0,
+    maxRotation: 0,
+    callback(value: string | number) {
+      const label = labels[Number(value)] ?? String(value)
+      const match = /^\d{4}-(\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/.exec(label.trim())
+      if (!match) return label
+      return match[2] ? match[1] + ' ' + match[2] : match[1]
+    }
+  }
 }

@@ -1,12 +1,14 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/Wei-Shaw/sub2api/internal/domain"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/openai"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
 )
@@ -23,12 +25,17 @@ const (
 	// ReasoningEffortMappingDeny is a mapping target that rejects the request
 	// when the matching source reasoning effort is present.
 	ReasoningEffortMappingDeny = "deny"
+	// Persistent is a GPT-6.3 wire mode, not a scalar to inject into older models.
+	ReasoningEffortPersistent = "persistent"
 )
 
 var openAIReasoningEffortValues = []string{"minimal", "low", "medium", "high", "xhigh", "max"}
 var anthropicReasoningEffortValues = []string{"low", "medium", "high", "xhigh", "max"}
 
 func normalizeReasoningEffortMappingSource(raw string) string {
+	if strings.EqualFold(strings.TrimSpace(raw), ReasoningEffortPersistent) {
+		return ReasoningEffortPersistent
+	}
 	if strings.EqualFold(strings.TrimSpace(raw), "none") {
 		return "none"
 	}
@@ -351,7 +358,11 @@ func NormalizeReasoningEffortMappings(platform string, raw []ReasoningEffortMapp
 		if len(from) > maxReasoningEffortValueLen || len(to) > maxReasoningEffortValueLen {
 			return nil, fmt.Errorf("reasoning effort mapping %d values cannot exceed %d characters", i+1, maxReasoningEffortValueLen)
 		}
-		if from != "none" {
+		if from == ReasoningEffortPersistent {
+			if platform != PlatformOpenAI && platform != PlatformComposite {
+				return nil, fmt.Errorf("reasoning effort mapping %d: persistent requires an OpenAI model", i+1)
+			}
+		} else if from != "none" {
 			if _, err := normalizeMaxReasoningEffortForPlatform(platform, from); err != nil {
 				return nil, fmt.Errorf("reasoning effort mapping %d source: %w", i+1, err)
 			}
@@ -520,6 +531,13 @@ func sanitizeGroupReasoningEffortPolicy(group *Group) {
 // so upstream defaults stay in control. It understands both OpenAI and
 // Anthropic request field shapes.
 func ApplyReasoningEffortPolicy(body []byte, maxEffort string, mappings []ReasoningEffortMapping, overLimit string) ([]byte, bool, error) {
+	model := strings.TrimSpace(gjson.GetBytes(body, "model").String())
+	return applyEffortForModels(body, maxEffort, mappings, overLimit, model, model)
+}
+
+// Match administrator rules against the public model. Only the effective
+// upstream model determines how to interpret the GPT-6.3 wire markers.
+func applyEffortForModels(body []byte, maxEffort string, mappings []ReasoningEffortMapping, overLimit, requestModel, targetModel string) ([]byte, bool, error) {
 	maxRank, hasMax := reasoningEffortRank(maxEffort)
 	if len(body) == 0 || (!hasMax && len(mappings) == 0) {
 		return body, false, nil
@@ -527,19 +545,36 @@ func ApplyReasoningEffortPolicy(body []byte, maxEffort string, mappings []Reason
 	deny := hasMax && NormalizeMaxReasoningEffortOverLimit(overLimit) == ReasoningEffortOverLimitDeny
 	canonicalMax := NormalizeMaxReasoningEffort(maxEffort)
 
-	requestModel := strings.TrimSpace(gjson.GetBytes(body, "model").String())
 	result := body
 	changed := false
-	for _, path := range []string{"reasoning.effort", "reasoning_effort", "output_config.effort"} {
+	isGPT63 := openai.GPT63ModelID(targetModel) != ""
+	paths := []string{"reasoning.effort", "reasoning_effort", "output_config.effort"}
+	objectMode := isGPT63 && hasPersistentObject(body)
+	if objectMode {
+		paths = []string{"reasoning.experimental.persistent"}
+	}
+	if isGPT63 {
+		if index, _ := latestGPT63ConfigEffort(body); index >= 0 {
+			paths = append(paths, fmt.Sprintf("input.%d.reasoning.effort", index))
+		}
+	}
+	for _, path := range paths {
+		objectMarker := path == "reasoning.experimental.persistent"
 		field := gjson.GetBytes(result, path)
-		if !field.Exists() || field.Type != gjson.String {
+		if !objectMarker && field.Type != gjson.String {
 			continue
 		}
 		original := strings.TrimSpace(field.String())
 		if original == "" {
 			continue
 		}
-
+		persistent := objectMarker || (isGPT63 && path != "output_config.effort" && isPersistentEffortValue(original))
+		if !persistent && strings.EqualFold(original, ReasoningEffortPersistent) {
+			continue
+		}
+		if persistent {
+			original = ReasoningEffortPersistent
+		}
 		effective, mapped := mapReasoningEffort(original, mappings, requestModel)
 		if mapped && isReasoningEffortMappingDeny(effective) {
 			requested := normalizeReasoningEffortMappingSource(original)
@@ -547,6 +582,16 @@ func ApplyReasoningEffortPolicy(body []byte, maxEffort string, mappings []Reason
 				requested = original
 			}
 			return body, false, &ReasoningEffortMappingDeniedError{Requested: requested}
+		}
+		// Keep the original wire format unless a mapping or ceiling changes it.
+		if persistent && effective == ReasoningEffortPersistent {
+			if !hasMax {
+				continue
+			}
+			if deny {
+				return body, false, &ReasoningEffortOverLimitError{Requested: ReasoningEffortPersistent, Max: canonicalMax}
+			}
+			effective = canonicalMax
 		}
 		if currentRank, recognized := reasoningEffortRank(effective); recognized {
 			effective = NormalizeMaxReasoningEffort(effective)
@@ -561,9 +606,23 @@ func ApplyReasoningEffortPolicy(body []byte, maxEffort string, mappings []Reason
 			continue
 		}
 
+		if objectMarker {
+			pruned, err := sjson.DeleteBytes(result, path)
+			if err != nil {
+				return body, false, err
+			}
+			result = pruned
+			if exp := gjson.GetBytes(result, "reasoning.experimental"); exp.IsObject() && len(exp.Map()) == 0 {
+				result, err = sjson.DeleteBytes(result, "reasoning.experimental")
+				if err != nil {
+					return body, false, err
+				}
+			}
+			path = "reasoning.effort"
+		}
 		updated, err := sjson.SetBytes(result, path, effective)
 		if err != nil {
-			continue
+			return body, false, err
 		}
 		result = updated
 		changed = true
@@ -571,11 +630,11 @@ func ApplyReasoningEffortPolicy(body []byte, maxEffort string, mappings []Reason
 	return result, changed, nil
 }
 
-func applyOpenAIWSReasoningEffortPolicy(payload []byte, hooks *OpenAIWSIngressHooks) ([]byte, error) {
+func applyOpenAIWSReasoningEffortPolicyForModels(payload []byte, hooks *OpenAIWSIngressHooks, clientModel, upstreamModel string) ([]byte, error) {
 	if hooks == nil || (hooks.MaxReasoningEffort == "" && len(hooks.ReasoningEffortMappings) == 0) {
 		return payload, nil
 	}
-	capped, changed, err := ApplyOpenAIReasoningEffortPolicy(payload, hooks.MaxReasoningEffort, hooks.ReasoningEffortMappings, hooks.MaxReasoningEffortOverLimit)
+	capped, changed, err := applyEffortForModels(payload, hooks.MaxReasoningEffort, hooks.ReasoningEffortMappings, hooks.MaxReasoningEffortOverLimit, clientModel, upstreamModel)
 	if err != nil {
 		return payload, err
 	}
@@ -588,4 +647,71 @@ func applyOpenAIWSReasoningEffortPolicy(payload []byte, hooks *OpenAIWSIngressHo
 // ApplyOpenAIReasoningEffortPolicy is retained for OpenAI forwarding callers.
 func ApplyOpenAIReasoningEffortPolicy(body []byte, maxEffort string, mappings []ReasoningEffortMapping, overLimit string) ([]byte, bool, error) {
 	return ApplyReasoningEffortPolicy(body, maxEffort, mappings, overLimit)
+}
+
+func isPersistentEffortValue(effort string) bool {
+	return strings.EqualFold(effort, "disabled") || strings.EqualFold(effort, ReasoningEffortPersistent)
+}
+func hasPersistentObject(body []byte) bool {
+	v := gjson.GetBytes(body, "reasoning.experimental.persistent")
+	return v.IsObject() || v.Type == gjson.True
+}
+
+// A conversation can carry historical configuration updates. Only the last
+// recognized effort is active. Leave earlier turns byte-for-byte intact.
+func latestGPT63ConfigEffort(body []byte) (int, string) {
+	if !bytes.Contains(body, []byte("configuration_update")) && !bytes.Contains(body, []byte("\\u")) {
+		return -1, ""
+	}
+	input := gjson.GetBytes(body, "input")
+	if !input.IsArray() {
+		return -1, ""
+	}
+	last, index, effort := -1, 0, ""
+	input.ForEach(func(_, item gjson.Result) bool {
+		if item.Get("type").Str == "configuration_update" {
+			v := strings.TrimSpace(item.Get("reasoning.effort").Str)
+			if isPersistentEffortValue(v) || normalizeReasoningEffortMappingSource(v) != "" {
+				last, effort = index, v
+			}
+		}
+		index++
+		return true
+	})
+	return last, effort
+}
+
+func hasPersistentEffortMarker(body []byte) bool {
+	if hasPersistentObject(body) {
+		return true
+	}
+	for _, path := range []string{"reasoning.effort", "reasoning_effort"} {
+		if isPersistentEffortValue(strings.TrimSpace(gjson.GetBytes(body, path).Str)) {
+			return true
+		}
+	}
+	_, v := latestGPT63ConfigEffort(body)
+	return isPersistentEffortValue(v)
+}
+
+// HasOpenAIPersistentEffort reports wire markers that need the final model
+// before an HTTP request's policy can be evaluated (including aliases).
+func HasOpenAIPersistentEffort(body []byte) bool {
+	if !bytes.Contains(body, []byte("reasoning")) && !bytes.Contains(body, []byte("\\u")) {
+		return false
+	}
+	return hasPersistentEffortMarker(body)
+}
+
+// ApplyOpenAIEffortForAccount evaluates a deferred policy on a single attempt.
+// A retry can resolve the same public alias to a different upstream model.
+func ApplyOpenAIEffortForAccount(body []byte, account *Account, clientModel string, compact bool, maxEffort string, mappings []ReasoningEffortMapping, overLimit string) ([]byte, *string, error) {
+	routingModel := gjson.GetBytes(body, "model").Str
+	if routingModel == "" {
+		routingModel = clientModel
+	}
+	target := resolveOpenAIAccountUpstreamModelForRequest(account, routingModel, compact)
+	requested := CanonicalRequestedReasoningEffort(body, target)
+	result, _, err := applyEffortForModels(body, maxEffort, mappings, overLimit, clientModel, target)
+	return result, requested, err
 }

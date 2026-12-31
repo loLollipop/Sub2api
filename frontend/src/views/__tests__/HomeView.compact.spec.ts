@@ -105,11 +105,24 @@ describe('HomeView compact mode', () => {
     expect(wrapper.find('iframe').exists()).toBe(false)
   })
 
+  it('keeps secondary compact links reachable below the header on small screens', () => {
+    const wrapper = mountHome({
+      compact_home_enabled: true, doc_url: 'https://docs.example.test',
+      model_plaza_enabled: true, channel_monitor_enabled: true, leaderboard_enabled: true,
+    })
+    const mobile = wrapper.get('[data-testid="compact-home-mobile-links"]')
+    expect(mobile.classes()).toContain('sm:hidden')
+    expect(mobile.findAllComponents(RouterLinkStub).map(link => link.props('to'))).toEqual(['/monitor', '/leaderboard', '/model-plaza'])
+    expect(mobile.get('a[target="_blank"]').attributes('rel')).toBe('noopener noreferrer')
+    const disabled = mountHome({ compact_home_enabled: true, model_plaza_enabled: false, channel_monitor_enabled: false, leaderboard_enabled: false })
+    expect(disabled.find('[data-testid="compact-home-mobile-links"]').exists()).toBe(false)
+  })
+
   it.each([false, true])('gates home browse links while preserving compact mode=%s', compact => {
     const enabled = mountHome({ compact_home_enabled: compact, channel_monitor_enabled: true, leaderboard_enabled: true, model_plaza_enabled: true })
     expect(enabled.findAllComponents(RouterLinkStub).some(link => link.props('to') === '/monitor')).toBe(true)
     expect(enabled.findAllComponents(RouterLinkStub).some(link => link.props('to') === '/leaderboard')).toBe(true)
-    expect(enabled.findAllComponents(RouterLinkStub).some(link => link.props('to') === '/model-plaza')).toBe(!compact)
+    expect(enabled.findAllComponents(RouterLinkStub).some(link => link.props('to') === '/model-plaza')).toBe(true)
     const disabled = mountHome({ compact_home_enabled: compact, channel_monitor_enabled: false, leaderboard_enabled: false, model_plaza_enabled: false })
     for (const path of ['/monitor', '/leaderboard', '/model-plaza']) {
       expect(disabled.findAllComponents(RouterLinkStub).some(link => link.props('to') === path)).toBe(false)
@@ -196,7 +209,7 @@ describe('HomeView compact mode', () => {
   it.each([false, true])('exposes integration only in the default mode=%s', (compact) => {
     authStore.isAuthenticated = true
     const wrapper = mountHome({ compact_home_enabled: compact, model_plaza_enabled: true })
-    expect(wrapper.findAllComponents(RouterLinkStub).some((link) => link.props('to') === '/model-plaza')).toBe(!compact)
+    expect(wrapper.findAllComponents(RouterLinkStub).some((link) => link.props('to') === '/model-plaza')).toBe(true)
     expect(wrapper.find('a[href="#integration"]').exists()).toBe(!compact)
   })
 

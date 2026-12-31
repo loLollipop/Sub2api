@@ -26,8 +26,8 @@ const { t } = useI18n()
 const palette = useChartPalette()
 const colors = computed(() => ({
   ...palette.value,
-  red: '#ef4444',
-  orange: '#f59e0b'
+  red: palette.value.danger,
+  orange: palette.value.amber
 }))
 
 const totalSlaErrors = computed(() =>
@@ -88,7 +88,10 @@ const chartData = computed(() => {
       {
         data: categories.value.map((c) => c.count),
         backgroundColor: categories.value.map((c) => c.color),
-        borderWidth: 0
+        borderWidth: 2,
+        borderColor: colors.value.surface,
+        hoverOffset: 4,
+        borderRadius: 3
       }
     ]
   }

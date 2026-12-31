@@ -296,7 +296,7 @@
           @update:selected-keys="handleSelectedKeysUpdate"
         >
           <template #cell-email="{ value }">
-            <div class="flex min-w-0 items-center gap-2">
+            <div class="table-identity flex min-w-0 items-center gap-2">
               <div
                 class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gray-100 dark:bg-dark-700"
               >
@@ -304,12 +304,12 @@
                   {{ value.charAt(0).toUpperCase() }}
                 </span>
               </div>
-              <span class="min-w-0 font-medium text-gray-900 [overflow-wrap:anywhere] dark:text-white lg:whitespace-nowrap">{{ value }}</span>
+              <span :title="value" class="min-w-0 font-medium text-gray-900 [overflow-wrap:anywhere] dark:text-white md:truncate">{{ value }}</span>
             </div>
           </template>
 
           <template #cell-username="{ value }">
-            <span class="text-sm text-gray-700 dark:text-gray-300">{{ value || '-' }}</span>
+            <span :title="value" class="table-alias block text-sm text-gray-700 dark:text-gray-300 md:truncate">{{ value || '-' }}</span>
           </template>
 
           <template #cell-notes="{ value }">
@@ -570,19 +570,18 @@
           </template>
 
           <template #cell-created_at="{ value }">
-            <span class="whitespace-nowrap text-xs tabular-nums text-gray-500 dark:text-gray-400">{{ formatDateTime(value) }}</span>
+            <TableTimestamp v-if="value" :formatted="formatDateTime(value)" class="text-gray-500 dark:text-gray-400" />
+            <span v-else class="text-xs text-gray-400">—</span>
           </template>
 
           <template #cell-last_used_at="{ value }">
-            <span class="whitespace-nowrap text-xs tabular-nums text-gray-500 dark:text-gray-400">
-              {{ value ? formatDateTime(value) : '-' }}
-            </span>
+            <TableTimestamp v-if="value" :formatted="formatDateTime(value)" class="text-gray-500 dark:text-gray-400" />
+            <span v-else class="text-xs text-gray-400">—</span>
           </template>
 
           <template #cell-last_active_at="{ value }">
-            <span class="whitespace-nowrap text-xs tabular-nums text-gray-500 dark:text-gray-400">
-              {{ value ? formatDateTime(value) : '-' }}
-            </span>
+            <TableTimestamp v-if="value" :formatted="formatDateTime(value)" class="text-gray-500 dark:text-gray-400" />
+            <span v-else class="text-xs text-gray-400">—</span>
           </template>
 
           <template #cell-actions="{ row }">
@@ -788,6 +787,7 @@ import TablePageLayout from '@/components/layout/TablePageLayout.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import HeaderActions from '@/components/layout/HeaderActions.vue'
 import DataTable from '@/components/common/DataTable.vue'
+import TableTimestamp from '@/components/common/TableTimestamp.vue'
 import Pagination from '@/components/common/Pagination.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import EmptyState from '@/components/common/EmptyState.vue'

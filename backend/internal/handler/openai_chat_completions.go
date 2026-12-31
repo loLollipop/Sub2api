@@ -93,7 +93,10 @@ func (h *OpenAIGatewayHandler) ChatCompletions(c *gin.Context) {
 		h.errorResponse(c, http.StatusBadRequest, "invalid_request_error", "Model is not supported by this OpenAI-compatible endpoint for composite groups")
 		return
 	}
-	if cappedBody, changed, err := applyOpenAIReasoningEffortPolicyForRequest(c, apiKey, body); err != nil {
+	deferEffortPolicy := service.HasOpenAIPersistentEffort(body)
+	if deferEffortPolicy {
+		bindRequestedReasoningEffort(c, body, reqModel)
+	} else if cappedBody, changed, err := applyOpenAIReasoningEffortPolicyForRequest(c, apiKey, body); err != nil {
 		respondOpenAIReasoningEffortPolicyError(c, err, h.errorResponse)
 		return
 	} else if changed {
@@ -327,8 +330,26 @@ func (h *OpenAIGatewayHandler) ChatCompletions(c *gin.Context) {
 				}
 			}()
 			service.UpdateGrokRefusalRoute(c, apiKey, clientRequestedUsageFields(c, channelMapping, reqModel, ""))
-			return h.gatewayService.ForwardAsChatCompletions(attemptCtx, c, account, forwardBody, promptCacheKey, "")
+			var requested *string
+			if deferEffortPolicy {
+				maxEffort, mappings, overLimit, _ := openAIReasoningEffortPolicyForRequest(c, apiKey)
+				var policyErr error
+				forwardBody, requested, policyErr = service.ApplyOpenAIEffortForAccount(forwardBody, account, reqModel, false, maxEffort, mappings, overLimit)
+				if policyErr != nil {
+					return nil, policyErr
+				}
+			}
+			result, forwardErr := h.gatewayService.ForwardAsChatCompletions(attemptCtx, c, account, forwardBody, promptCacheKey, "")
+			if result != nil && requested != nil {
+				result.RequestedReasoningEffort = requested
+			}
+			return result, forwardErr
 		}()
+		if service.IsReasoningEffortPolicyDenied(err) {
+			service.MarkOpsClientBusinessLimited(c, service.OpsClientBusinessLimitedReasonLocalPolicyDenied)
+			h.handleStreamingAwareError(c, http.StatusForbidden, "permission_error", err.Error(), streamStarted)
+			return
+		}
 		if service.IsOpenAIAccountPreauthorizationError(err) {
 			h.handlePreauthorizationError(c, err, streamStarted)
 			return

@@ -1694,6 +1694,9 @@ func isOpenAICodexModel(model string) bool {
 // 非空候选；body 未携带 effort 时的模型后缀推导依次尝试每个候选——OAuth 的
 // normalizeCodexModel 会剥掉 upstreamModel 的 effort 后缀，只有原始模型名还留着。
 func extractOpenAIReasoningEffortFromBody(body []byte, modelCandidates ...string) *string {
+	if persistent := persistentReasoningFromBody(body, modelCandidates...); persistent != nil {
+		return persistent
+	}
 	reasoningEffort := strings.TrimSpace(gjson.GetBytes(body, "reasoning.effort").String())
 	if reasoningEffort == "" {
 		reasoningEffort = strings.TrimSpace(gjson.GetBytes(body, "reasoning_effort").String())
@@ -1740,6 +1743,9 @@ var reasoningEffortProbes = []struct {
 // Empty or unknown values return nil. "max" is preserved even for models that
 // later persist "xhigh".
 func CanonicalRequestedReasoningEffort(body []byte, modelCandidates ...string) *string {
+	if persistent := persistentReasoningFromBody(body, modelCandidates...); persistent != nil {
+		return persistent
+	}
 	if raw := explicitRequestedReasoningEffortFromBody(body); raw != "" {
 		canonical := NormalizeMaxReasoningEffort(raw)
 		if canonical == "" {
@@ -2539,6 +2545,9 @@ func getOpenAIRequestBodyMap(_ *gin.Context, body []byte) (map[string]any, error
 
 // extractOpenAIReasoningEffort 的模型候选语义同 extractOpenAIReasoningEffortFromBody。
 func extractOpenAIReasoningEffort(reqBody map[string]any, modelCandidates ...string) *string {
+	if persistent := persistentReasoningFromMap(reqBody, modelCandidates...); persistent != nil {
+		return persistent
+	}
 	if value, present := getOpenAIReasoningEffortFromReqBody(reqBody, firstNonEmpty(modelCandidates...)); present {
 		if value == "" {
 			return nil
@@ -2554,6 +2563,9 @@ func extractOpenAIReasoningEffort(reqBody map[string]any, modelCandidates ...str
 }
 
 func CanonicalRequestedReasoningEffortFromReqBody(reqBody map[string]any, modelCandidates ...string) *string {
+	if persistent := persistentReasoningFromMap(reqBody, modelCandidates...); persistent != nil {
+		return persistent
+	}
 	if reqBody == nil {
 		return CanonicalRequestedReasoningEffort(nil, modelCandidates...)
 	}
@@ -2659,6 +2671,55 @@ func validateGPT61RawEffort(body []byte, model string) error {
 	for _, effort := range []string{"none", "minimal"} {
 		if strings.HasSuffix(strings.ToLower(requestedModel), "-"+effort) {
 			return openai.ValidateGPT61ReasoningEffort(model, effort)
+		}
+	}
+	return nil
+}
+
+func persistentReasoningFromBody(body []byte, models ...string) *string {
+	model := firstNonEmpty(models...)
+	if model == "" {
+		model = gjson.GetBytes(body, "model").Str
+	}
+	if openai.GPT63ModelID(model) == "" || !hasPersistentEffortMarker(body) {
+		return nil
+	}
+	value := ReasoningEffortPersistent
+	return &value
+}
+
+func persistentReasoningFromMap(body map[string]any, models ...string) *string {
+	model := firstNonEmpty(models...)
+	if model == "" {
+		model, _ = body["model"].(string)
+	}
+	if openai.GPT63ModelID(model) == "" {
+		return nil
+	}
+	reasoning, _ := body["reasoning"].(map[string]any)
+	exp, _ := reasoning["experimental"].(map[string]any)
+	_, object := exp["persistent"].(map[string]any)
+	enabled, _ := exp["persistent"].(bool)
+	effort, _ := reasoning["effort"].(string)
+	flat, _ := body["reasoning_effort"].(string)
+	value := ReasoningEffortPersistent
+	if object || enabled || isPersistentEffortValue(strings.TrimSpace(effort)) || isPersistentEffortValue(strings.TrimSpace(flat)) {
+		return &value
+	}
+	input, _ := body["input"].([]any)
+	for i := len(input) - 1; i >= 0; i-- {
+		item, _ := input[i].(map[string]any)
+		if item["type"] != "configuration_update" {
+			continue
+		}
+		r, _ := item["reasoning"].(map[string]any)
+		v, _ := r["effort"].(string)
+		v = strings.TrimSpace(v)
+		if isPersistentEffortValue(v) {
+			return &value
+		}
+		if normalizeReasoningEffortMappingSource(v) != "" {
+			break
 		}
 	}
 	return nil

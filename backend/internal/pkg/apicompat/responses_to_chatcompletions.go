@@ -143,6 +143,7 @@ type ResponsesEventToChatState struct {
 	SawToolCall               bool
 	SawText                   bool
 	SawRefusal                bool
+	refusal                   *chatRefusalStream
 	SawReasoningByOutputIndex map[int]bool
 	RequireReasoningContent   bool
 	ReasoningPartsSeen        map[string]bool
@@ -186,10 +187,20 @@ func ResponsesEventToChatChunks(evt *ResponsesStreamEvent, state *ResponsesEvent
 	case "response.output_text.delta":
 		return resToChatHandleTextDelta(evt, state)
 	case "response.refusal.delta":
-		return resToChatHandleRefusalDelta(evt, state)
+		return resToChatRefusal(evt, state, evt.Delta)
+	case "response.refusal.done":
+		return resToChatRefusal(evt, state, evt.Refusal)
+	case "response.content_part.done":
+		if evt.Part != nil && evt.Part.Type == "refusal" {
+			return resToChatRefusal(evt, state, evt.Part.Refusal)
+		}
+		return nil
 	case "response.output_item.added":
 		return resToChatHandleOutputItemAdded(evt, state)
 	case "response.output_item.done":
+		if evt.Item != nil && evt.Item.Type == "message" {
+			return resToChatRefusal(evt, state, chatRefusalText(*evt.Item))
+		}
 		chunks := resToChatHandleReasoningSnapshot(evt, state)
 		return append(chunks, resToChatHandleToolSnapshot(evt, state)...)
 	case "response.function_call_arguments.delta",
@@ -290,13 +301,100 @@ func resToChatHandleTextDelta(evt *ResponsesStreamEvent, state *ResponsesEventTo
 	return []ChatCompletionsChunk{makeChatDeltaChunk(state, ChatDelta{Content: &content})}
 }
 
-func resToChatHandleRefusalDelta(evt *ResponsesStreamEvent, state *ResponsesEventToChatState) []ChatCompletionsChunk {
-	if evt.Delta == "" {
+// Chat exposes one append-only refusal. Keep the text once and remember where
+// each message and content part started so snapshots can only extend it.
+type chatRefusalStream struct {
+	sent  strings.Builder
+	items map[int]*chatRefusalItem
+}
+
+type chatRefusalItem struct {
+	chatRefusalSpan
+	id    string
+	parts map[int]*chatRefusalSpan
+}
+
+type chatRefusalSpan struct {
+	start int // byte offset in chatRefusalStream.sent
+	done  bool
+}
+
+func (stream *chatRefusalStream) spanFor(evt *ResponsesStreamEvent) *chatRefusalSpan {
+	id := evt.ItemID
+	if evt.Item != nil && evt.Item.ID != "" {
+		id = evt.Item.ID
+	}
+	item := stream.items[evt.OutputIndex]
+	if item == nil || (id != "" && item.id != "" && item.id != id) {
+		item = &chatRefusalItem{
+			chatRefusalSpan: chatRefusalSpan{start: stream.sent.Len()},
+			parts:           make(map[int]*chatRefusalSpan),
+		}
+		stream.items[evt.OutputIndex] = item
+	}
+	if item.id == "" {
+		item.id = id
+	}
+
+	// An item snapshot may omit non-refusal parts and renumber the rest.
+	// Match it against the whole message, not individual content indices.
+	if evt.Type == "response.output_item.done" {
+		return &item.chatRefusalSpan
+	}
+	if item.done {
 		return nil
 	}
-	refusal := evt.Delta
+	if item.parts[evt.ContentIndex] == nil {
+		item.parts[evt.ContentIndex] = &chatRefusalSpan{start: stream.sent.Len()}
+	}
+	return item.parts[evt.ContentIndex]
+}
+
+func resToChatRefusal(evt *ResponsesStreamEvent, state *ResponsesEventToChatState, text string) []ChatCompletionsChunk {
+	if state.Finalized || text == "" {
+		return nil
+	}
+	if state.refusal == nil {
+		state.refusal = &chatRefusalStream{items: make(map[int]*chatRefusalItem)}
+	}
+	stream := state.refusal
+	span := stream.spanFor(evt)
+	if span == nil {
+		return nil
+	}
+	if evt.Type == "response.refusal.delta" {
+		if span.done {
+			return nil
+		}
+	} else {
+		tail, ok := strings.CutPrefix(text, stream.sent.String()[span.start:])
+		if !ok {
+			return nil
+		}
+		span.done = true
+		if tail == "" {
+			return nil
+		}
+		text = tail
+	}
 	state.SawRefusal = true
-	return []ChatCompletionsChunk{makeChatDeltaChunk(state, ChatDelta{Refusal: &refusal})}
+	_, _ = stream.sent.WriteString(text)
+	return []ChatCompletionsChunk{makeChatDeltaChunk(state, ChatDelta{Refusal: &text})}
+}
+
+func chatRefusalText(items ...ResponsesOutput) string {
+	var refusal strings.Builder
+	for _, item := range items {
+		if item.Type != "message" {
+			continue
+		}
+		for _, part := range item.Content {
+			if part.Type == "refusal" {
+				_, _ = refusal.WriteString(part.Refusal)
+			}
+		}
+	}
+	return refusal.String()
 }
 
 func resToChatHandleOutputItemAdded(evt *ResponsesStreamEvent, state *ResponsesEventToChatState) []ChatCompletionsChunk {
@@ -539,21 +637,17 @@ func resToChatHandleCompleted(evt *ResponsesStreamEvent, state *ResponsesEventTo
 			chunks = append(chunks, resToChatHandleTextDelta(&ResponsesStreamEvent{Delta: text}, state)...)
 		}
 	}
-	if !state.SawRefusal && evt.Response != nil {
-		var refusal strings.Builder
-		for _, item := range evt.Response.Output {
-			if item.Type != "message" {
-				continue
-			}
-			for _, part := range item.Content {
-				if part.Type == "refusal" {
-					_, _ = refusal.WriteString(part.Refusal)
-				}
-			}
+	if evt.Response != nil && (evt.Type == "response.completed" || evt.Type == "response.done" || evt.Type == "response.incomplete") {
+		var sent string
+		if state.refusal != nil {
+			sent = state.refusal.sent.String()
 		}
-		if refusal.Len() > 0 {
-			chunks = append(chunks, resToChatHandleCreated(evt, state)...)
-			chunks = append(chunks, resToChatHandleRefusalDelta(&ResponsesStreamEvent{Delta: refusal.String()}, state)...)
+		if tail, ok := strings.CutPrefix(chatRefusalText(evt.Response.Output...), sent); ok && tail != "" {
+			if !state.SawText && !state.SawRefusal {
+				chunks = append(chunks, resToChatHandleCreated(evt, state)...)
+			}
+			state.SawRefusal = true
+			chunks = append(chunks, makeChatDeltaChunk(state, ChatDelta{Refusal: &tail}))
 		}
 	}
 	chunks = append(chunks, makeChatFinishChunk(state, finishReason))

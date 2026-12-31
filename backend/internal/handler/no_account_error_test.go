@@ -378,3 +378,113 @@ func TestGPT55RetirementEmptyListingDoesNotUseDefaults(t *testing.T) {
 	require.Empty(t, modelListingSource(service.PlatformOpenAI, []string{}, []string{"gpt-5.5"}))
 	require.Equal(t, []string{"gpt-5.5"}, modelListingSource(service.PlatformOpenAI, nil, []string{"gpt-5.5"}))
 }
+
+func TestClassifySelectionFailureError_Upstream404OnlyCooldownDoesNotUpgradeTo429(t *testing.T) {
+	fallback := noAccountErrorClassification{
+		Status:  http.StatusServiceUnavailable,
+		ErrType: "api_error",
+		Message: "Service temporarily unavailable",
+	}
+
+	for _, tc := range []struct {
+		name string
+		msg  string
+	}{
+		{
+			name: "legacy_summary_all_upstream_404",
+			msg: "no available accounts supporting model: gpt-5.6-sol " +
+				"(total=37 eligible=0 excluded=0 unschedulable=0 platform_filtered=0 model_unsupported=0 " +
+				"model_rate_limited=34 profit_threshold=0 profit_invalid_account_rate=0 " +
+				"model_rate_limited_reasons=upstream_404_model_not_found:34)",
+		},
+		{
+			name: "openai_scheduler_summary_all_upstream_404",
+			msg:  "no available OpenAI accounts supporting model: gpt-5.6-sol (pool=2, filtered: model_rate_limited=2, model_rate_limited_reasons=upstream_404_model_not_found:2)",
+		},
+		{
+			name: "openai_scheduler_summary_with_trailing_extra",
+			msg:  "no available OpenAI accounts supporting model: gpt-5.6-sol (pool=2, filtered: model_rate_limited=2, model_rate_limited_reasons=upstream_404_model_not_found:2, sticky_preserved=true)",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := classifySelectionFailureError(fmt.Errorf("%s", tc.msg), fallback)
+			require.Equal(t, http.StatusServiceUnavailable, got.Status)
+			require.Equal(t, "api_error", got.ErrType)
+			require.Equal(t, fallback.Message, got.Message)
+		})
+	}
+}
+
+func TestClassifySelectionFailureError_AccountRateLimitWithUpstream404StillUpgrades(t *testing.T) {
+	fallback := noAccountErrorClassification{
+		Status:  http.StatusServiceUnavailable,
+		ErrType: "api_error",
+		Message: "Service temporarily unavailable",
+	}
+
+	got := classifySelectionFailureError(
+		fmt.Errorf("no available OpenAI accounts supporting model: gpt-5.6-sol (pool=3, filtered: model_rate_limited=2 rate_limited=1, model_rate_limited_reasons=upstream_404_model_not_found:2)"),
+		fallback,
+	)
+	require.Equal(t, http.StatusTooManyRequests, got.Status)
+	require.Equal(t, "rate_limit_error", got.ErrType)
+}
+
+func TestClassifySelectionFailureError_NonRateLimitCooldownReasonsAndModelNameSafety(t *testing.T) {
+	fallback := noAccountErrorClassification{
+		Status:  http.StatusServiceUnavailable,
+		ErrType: "api_error",
+		Message: "Service temporarily unavailable",
+	}
+
+	nonRateLimitReasons := []string{
+		"upstream_404_model_not_found",
+		"upstream_401_model_not_found",
+		"upstream_400_codex_plan_gated_model",
+		"openai_image_capability_lost",
+		"temp_unschedulable",
+		"cline_pass_unavailable",
+	}
+	for _, reason := range nonRateLimitReasons {
+		t.Run("non_rate_limit_reason/"+reason, func(t *testing.T) {
+			msg := fmt.Sprintf("no available OpenAI accounts supporting model: gpt-5.6-sol (pool=2, filtered: model_rate_limited=2, model_rate_limited_reasons=%s:2)", reason)
+			got := classifySelectionFailureError(fmt.Errorf("%s", msg), fallback)
+			require.Equal(t, http.StatusServiceUnavailable, got.Status)
+			require.Equal(t, "api_error", got.ErrType)
+		})
+	}
+
+	t.Run("mixed_non_rate_limit_reasons_only_stays_503", func(t *testing.T) {
+		msg := "no available OpenAI accounts supporting model: gpt-5.6-sol (pool=2, filtered: model_rate_limited=2, model_rate_limited_reasons=upstream_404_model_not_found:1,temp_unschedulable:1)"
+		got := classifySelectionFailureError(fmt.Errorf("%s", msg), fallback)
+		require.Equal(t, http.StatusServiceUnavailable, got.Status)
+	})
+
+	t.Run("mixed_non_rate_limit_and_rate_limit_reason_upgrades_to_429", func(t *testing.T) {
+		msg := "no available OpenAI accounts supporting model: gpt-5.6-sol (pool=2, filtered: model_rate_limited=2, model_rate_limited_reasons=upstream_404_model_not_found:1,upstream_429:1)"
+		got := classifySelectionFailureError(fmt.Errorf("%s", msg), fallback)
+		require.Equal(t, http.StatusTooManyRequests, got.Status)
+		require.Equal(t, "rate_limit_error", got.ErrType)
+	})
+
+	t.Run("adversarial_model_name_with_rate_limited_token_does_not_false_429", func(t *testing.T) {
+		msg := "no available OpenAI accounts supporting model: bad-rate_limited=1 (pool=1, filtered: excluded=1)"
+		got := classifySelectionFailureError(fmt.Errorf("%s", msg), fallback)
+		require.Equal(t, http.StatusServiceUnavailable, got.Status)
+		require.Equal(t, "api_error", got.ErrType)
+
+		unparenthesized := "no available OpenAI accounts supporting model: bad-rate_limited=1"
+		got = classifySelectionFailureError(fmt.Errorf("%s", unparenthesized), fallback)
+		require.Equal(t, http.StatusServiceUnavailable, got.Status)
+		require.Equal(t, "api_error", got.ErrType)
+	})
+}
+
+func TestSelectionChannelRestrictionIsTyped(t *testing.T) {
+	fallback := noAccountErrorClassification{Status: http.StatusServiceUnavailable, ErrType: "api_error"}
+	require.Equal(t, fallback, classifySelectionFailureError(fmt.Errorf("%w (channel pricing restriction)", service.ErrNoAvailableAccounts), fallback))
+	cls := classifySelectionFailureError(fmt.Errorf("wrapped: %w", service.ErrChannelModelRestricted), fallback)
+	require.Equal(t, http.StatusNotFound, cls.Status)
+	require.Equal(t, "model_not_found", cls.ErrType)
+	require.True(t, cls.ModelNotFound)
+}

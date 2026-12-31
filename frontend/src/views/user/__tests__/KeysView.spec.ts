@@ -195,6 +195,7 @@ const DataTableStub = {
           <slot name="cell-id" :value="row.id" :row="row" />
         </div>
         <slot name="cell-name" :value="row.name" :row="row" />
+        <slot name="cell-key" :value="row.key" :row="row" />
         <slot name="cell-actions" :row="row" />
         <slot name="cell-group" :row="row" />
         <div data-test="usage"><slot name="cell-usage" :row="row" /></div>
@@ -322,6 +323,33 @@ describe('user KeysView column settings', () => {
     getAvailableGroups.mockResolvedValue([])
     getUserGroupRates.mockResolvedValue({})
     isCurrentStep.mockReturnValue(false)
+  })
+
+  it('keeps key text masked and caps the visible quota bar without changing usage', async () => {
+    const key = { ...createApiKey(), key: 'sk-demo-keep-this-private-1234', quota: 10, quota_used: 12 }
+    listKeys.mockResolvedValueOnce({ items: [key], total: 1, page: 1, page_size: 20, pages: 1 })
+    const wrapper = await mountView()
+    const cell = wrapper.get('[data-test="key-cell-content"]')
+    expect(cell.html()).not.toContain('keep-this-private')
+    expect(cell.get('code').text()).toContain('1234')
+    expect(cell.get('button').attributes('aria-label')).toBeTruthy()
+    const bar = wrapper.get('[data-test="key-quota-inline"] [role="progressbar"]')
+    expect(bar.attributes('aria-valuenow')).toBe('100')
+    expect(wrapper.getComponent({ name: 'DataTable' }).props('data')[0].quota_used).toBe(12)
+    wrapper.unmount()
+  })
+
+  it('dismisses the group picker with Escape without submitting a change', async () => {
+    const wrapper = await mountView()
+    const button = wrapper.get('button[title="Click to change group"]')
+    await button.trigger('click')
+    expect(button.attributes('aria-controls')).toBe('key-group-picker')
+    expect(button.attributes('aria-expanded')).toBe('true')
+    await wrapper.get('#key-group-picker input').trigger('keydown.esc')
+    expect(button.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.find('#key-group-picker').exists()).toBe(false)
+    expect(updateKey).not.toHaveBeenCalled()
+    wrapper.unmount()
   })
 
   it('renders keys while usage loads independently and then fills the cells', async () => {

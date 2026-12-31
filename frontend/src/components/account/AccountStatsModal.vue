@@ -457,7 +457,7 @@ import EndpointDistributionChart from '@/components/charts/EndpointDistributionC
 import Icon from '@/components/icons/Icon.vue'
 import { adminAPI } from '@/api/admin'
 import type { Account, AccountUsageStatsResponse } from '@/types'
-import { useChartPalette } from '@/composables/useChartPalette'
+import { compactTimeTicks, useChartPalette } from '@/composables/useChartPalette'
 
 ChartJS.register(
   CategoryScale,
@@ -527,6 +527,7 @@ const trendChartData = computed(() => {
 
 // Line chart options with dual Y-axis
 const lineChartOptions = computed(() => ({
+  elements: { point: { radius: 0, hoverRadius: 4, hitRadius: 8 }, line: { borderWidth: 2 } },
   responsive: true,
   maintainAspectRatio: false,
   interaction: {
@@ -539,8 +540,10 @@ const lineChartOptions = computed(() => ({
       labels: {
         color: chartColors.value.text,
         usePointStyle: true,
-        pointStyle: 'circle',
-        padding: 15,
+        pointStyle: 'circle' as const,
+        boxWidth: 7,
+        boxHeight: 7,
+        padding: 12,
         font: {
           size: 11
         }
@@ -562,16 +565,12 @@ const lineChartOptions = computed(() => ({
   },
   scales: {
     x: {
-      grid: {
-        color: chartColors.value.grid
-      },
+      grid: { display: false },
+      border: { display: false },
       ticks: {
+        ...compactTimeTicks(stats.value?.history.map(point => point.label) ?? []),
         color: chartColors.value.text,
-        font: {
-          size: 10
-        },
-        maxRotation: 45,
-        minRotation: 0
+        font: { size: 11 }
       }
     },
     y: {

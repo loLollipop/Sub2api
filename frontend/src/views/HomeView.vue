@@ -20,9 +20,9 @@
     class="compact-home-theme flex min-h-svh flex-col"
   >
     <GGBondBackdrop variant="home" />
-    <header class="compact-home-header px-4 py-4 sm:px-6">
+    <header class="compact-home-header px-3 py-3 sm:px-6 sm:py-4">
       <nav class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 sm:gap-4">
-        <div class="flex min-w-36 flex-1 items-center gap-3">
+        <div class="flex min-w-0 flex-1 items-center gap-2 sm:min-w-36 sm:gap-3">
           <img
             :src="siteLogo || '/logo.svg'"
             alt="Logo"
@@ -34,16 +34,16 @@
           <router-link
             v-if="showChannelStatus"
             to="/monitor"
-            class="inline-flex min-h-10 items-center px-2 text-sm text-gray-600 hover:text-primary-600 dark:text-gray-300"
+            class="hidden min-h-10 items-center px-2 sm:inline-flex text-sm text-gray-600 hover:text-primary-600 dark:text-gray-300"
           >{{ t('nav.channelStatus') }}</router-link>
-          <router-link v-if="leaderboardEnabled" to="/leaderboard" class="px-2 text-sm text-gray-600 hover:text-primary-600 dark:text-gray-300">{{ t('leaderboard.title') }}</router-link>
+          <router-link v-if="leaderboardEnabled" to="/leaderboard" class="hidden px-2 sm:inline-flex text-sm text-gray-600 hover:text-primary-600 dark:text-gray-300">{{ t('leaderboard.title') }}</router-link>
           <LocaleSwitcher />
           <a
             v-if="docUrl"
             :href="docUrl"
             target="_blank"
             rel="noopener noreferrer"
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:text-dark-400 dark:hover:bg-dark-800"
+            class="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 sm:flex dark:text-dark-400 dark:hover:bg-dark-800"
             :title="t('home.viewDocs')"
           >
             <Icon name="book" size="md" />
@@ -58,12 +58,22 @@
           </button>
           <router-link
             :to="isAuthenticated ? dashboardPath : '/login'"
-            class="btn btn-primary min-h-10 shrink-0"
+            class="btn btn-primary min-h-11 shrink-0 sm:min-h-10"
           >
             {{ isAuthenticated ? t('home.dashboard') : t('home.login') }}
           </router-link>
         </div>
       </nav>
+      <div
+        v-if="showChannelStatus || leaderboardEnabled || docUrl || modelPlazaEnabled"
+        class="mt-2 flex flex-wrap items-center justify-center gap-x-3 sm:hidden"
+        data-testid="compact-home-mobile-links"
+      >
+        <router-link v-if="showChannelStatus" to="/monitor" class="compact-mobile-link">{{ t('nav.channelStatus') }}</router-link>
+        <router-link v-if="leaderboardEnabled" to="/leaderboard" class="compact-mobile-link">{{ t('leaderboard.title') }}</router-link>
+        <router-link v-if="modelPlazaEnabled" to="/model-plaza" class="compact-mobile-link">{{ t('modelPlaza.title') }}</router-link>
+        <a v-if="docUrl" :href="docUrl" target="_blank" rel="noopener noreferrer" class="compact-mobile-link">{{ t('home.viewDocs') }}</a>
+      </div>
     </header>
 
     <main class="flex min-w-0 flex-1 items-center justify-center px-4 py-16 sm:px-6">
@@ -127,6 +137,7 @@ const { t } = useI18n()
 
 const authStore = useAuthStore()
 const appStore = useAppStore()
+const modelPlazaEnabled = computed(() => isFeatureFlagEnabled(FeatureFlags.modelPlaza))
 const leaderboardEnabled = computed(() => isFeatureFlagEnabled(FeatureFlags.leaderboard))
 const showChannelStatus = computed(() =>
   isChannelMonitorRouteEnabled() && (!appStore.backendModeEnabled || authStore.isAdmin)
@@ -194,6 +205,21 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.compact-mobile-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 4px;
+  border-radius: 6px;
+  font-size: 0.875rem;
+}
+
+.compact-mobile-link:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 2px;
+}
+
+
 .compact-home-theme {
   position: relative;
   isolation: isolate;

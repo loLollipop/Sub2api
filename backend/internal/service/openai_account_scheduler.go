@@ -584,8 +584,8 @@ func (s *defaultOpenAIAccountScheduler) selectBySessionHash(
 	if ok, reason := s.isAccountRequestCompatibleReason(ctx, account, req); !ok {
 		return nil, reason == "model_not_supported" && s.service.preserveStickyForModel(ctx, account, req), nil
 	}
+	// A WS probe can share its session hash with a healthy HTTP binding.
 	if !s.isAccountTransportCompatible(account, req.RequiredTransport) {
-		clearBinding()
 		return nil, false, nil
 	}
 	original := account
@@ -593,8 +593,11 @@ func (s *defaultOpenAIAccountScheduler) selectBySessionHash(
 	if account == nil && s.service.preserveStickyForModel(ctx, original, req) {
 		return nil, true, nil
 	}
-	if account == nil || !s.service.openAIAccountMatchesSchedulingGroup(account, req.GroupID) || !s.isAccountRequestCompatible(ctx, account, req) || !s.isAccountTransportCompatible(account, req.RequiredTransport) {
+	if account == nil || !s.service.openAIAccountMatchesSchedulingGroup(account, req.GroupID) || !s.isAccountRequestCompatible(ctx, account, req) {
 		clearBinding()
+		return nil, false, nil
+	}
+	if !s.isAccountTransportCompatible(account, req.RequiredTransport) {
 		return nil, false, nil
 	}
 	// Free-tier soft gate: sticky session must not pin an over-quota free OAuth account.
@@ -1718,6 +1721,10 @@ func (s *defaultOpenAIAccountScheduler) selectByLoadBalance(
 		})
 	}
 	if len(filtered) == 0 {
+		if filterStats.reasons["channel_upstream_restricted"] > 0 &&
+			s.service.allOpenAIModelRoutesRestricted(ctx, req.GroupID, req.Platform, req.RequestedModel, req.RequireCompact) {
+			return nil, 0, 0, 0, newChannelModelRestrictedError(req.RequestedModel)
+		}
 		return nil, 0, 0, 0, noAvailableOpenAISelectionError(req.RequestedModel, false, filterStats.summary(""))
 	}
 
@@ -2738,7 +2745,7 @@ func (s *OpenAIGatewayService) selectAccountWithSchedulerOnce(
 		decision.Layer = openAIAccountScheduleLayerLoadBalance
 		if guardianParentAccountID > 0 {
 			if s.checkChannelPricingRestriction(ctx, groupID, requestedModel) {
-				return nil, decision, fmt.Errorf("%w supporting model: %s (channel pricing restriction)", ErrNoAvailableAccounts, requestedModel)
+				return nil, decision, newChannelModelRestrictedError(requestedModel)
 			}
 			fallbackScheduler := &defaultOpenAIAccountScheduler{service: s, stats: newOpenAIAccountRuntimeStats()}
 			selection, _, err := fallbackScheduler.selectBySessionHash(ctx, OpenAIAccountScheduleRequest{
@@ -2826,7 +2833,7 @@ func (s *OpenAIGatewayService) selectAccountWithSchedulerOnce(
 		slog.Warn("channel pricing restriction blocked request",
 			"group_id", derefGroupID(groupID),
 			"model", requestedModel)
-		return nil, decision, fmt.Errorf("%w supporting model: %s (channel pricing restriction)", ErrNoAvailableAccounts, requestedModel)
+		return nil, decision, newChannelModelRestrictedError(requestedModel)
 	}
 
 	var stickyAccountID int64
@@ -2894,13 +2901,19 @@ func (s *OpenAIGatewayService) isOpenAIAccountTransportCompatible(account *Accou
 		return false
 	}
 	if requiredTransport == OpenAIUpstreamTransportResponsesWebsocketV2Ingress {
+		if account.Platform == PlatformGrok ||
+			(s.pluginManager != nil && s.pluginManager.ShouldRouteOpenAIOAuth(account)) {
+			return true
+		}
 		if s.cfg == nil || !s.cfg.Gateway.OpenAIWS.ModeRouterV2Enabled {
 			return s.getOpenAIWSProtocolResolver().Resolve(account).Transport == OpenAIUpstreamTransportResponsesWebsocketV2
 		}
 		mode := account.ResolveOpenAIResponsesWebSocketV2Mode(s.cfg.Gateway.OpenAIWS.IngressModeDefault)
 		switch mode {
-		case OpenAIWSIngressModeCtxPool, OpenAIWSIngressModePassthrough, OpenAIWSIngressModeHTTPBridge, OpenAIWSIngressModeShared, OpenAIWSIngressModeDedicated:
+		case OpenAIWSIngressModeHTTPBridge:
 			return true
+		case OpenAIWSIngressModeCtxPool, OpenAIWSIngressModePassthrough, OpenAIWSIngressModeShared, OpenAIWSIngressModeDedicated:
+			return s.getOpenAIWSProtocolResolver().Resolve(account).Transport == OpenAIUpstreamTransportResponsesWebsocketV2
 		default:
 			return false
 		}

@@ -2328,12 +2328,36 @@ func (a *Account) IsOpenAIResponsesWebSocketV2Enabled() bool {
 	if a == nil || !a.IsOpenAI() || a.Extra == nil {
 		return false
 	}
+	resolveModeEnabled := func(key string) (bool, bool) {
+		raw, ok := a.Extra[key]
+		if !ok {
+			return false, false
+		}
+		modeStr, ok := raw.(string)
+		if !ok {
+			return false, false
+		}
+		switch normalizeOpenAIWSIngressMode(modeStr) {
+		case OpenAIWSIngressModeCtxPool, OpenAIWSIngressModePassthrough, OpenAIWSIngressModeShared, OpenAIWSIngressModeDedicated:
+			return true, true
+		case OpenAIWSIngressModeOff, OpenAIWSIngressModeHTTPBridge:
+			return false, true
+		default:
+			return false, false
+		}
+	}
 	if a.IsOpenAIOAuthLike() {
+		if enabled, ok := resolveModeEnabled("openai_oauth_responses_websockets_v2_mode"); ok {
+			return enabled
+		}
 		if enabled, ok := a.Extra["openai_oauth_responses_websockets_v2_enabled"].(bool); ok {
 			return enabled
 		}
 	}
 	if a.IsOpenAIApiKey() {
+		if enabled, ok := resolveModeEnabled("openai_apikey_responses_websockets_v2_mode"); ok {
+			return enabled
+		}
 		if enabled, ok := a.Extra["openai_apikey_responses_websockets_v2_enabled"].(bool); ok {
 			return enabled
 		}

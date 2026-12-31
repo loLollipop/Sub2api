@@ -39,7 +39,7 @@ import {
 } from 'chart.js'
 import { Line } from 'vue-chartjs'
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
-import { useChartPalette } from '@/composables/useChartPalette'
+import { compactTimeTicks, useChartPalette } from '@/composables/useChartPalette'
 import type { TrendDataPoint } from '@/types'
 
 ChartJS.register(
@@ -74,18 +74,22 @@ const chartColors = computed(() => ({
   cacheHitRate: palette.value.purple
 }))
 
-// 纵向渐变：峰顶约 18% 透明度，往下淡出到 2%，谷底透明。宽 1px 足够采样。
-function makeAreaGradient(color: string) {
+function makeAreaGradient(color: string, peakAlpha = 0.18, midAlpha = 0.06) {
   const gradientCache = new WeakMap<object, CanvasGradient>()
+  const toAlphaHex = (a: number) => Math.round(Math.min(1, Math.max(0, a)) * 255).toString(16).padStart(2, '0')
+  const peak = toAlphaHex(peakAlpha)
+  const mid = toAlphaHex(midAlpha)
   return (context: { chart: { chartArea?: { top: number; bottom: number; left: number; right: number }; canvas: HTMLCanvasElement } }) => {
     const { chartArea, canvas } = context.chart
     if (!chartArea || !canvas) return `${color}0c`
     const key = chartArea as unknown as object
     let gradient = gradientCache.get(key)
     if (!gradient) {
-      gradient = canvas.getContext('2d')!.createLinearGradient(0, chartArea.top, 0, chartArea.bottom)
-      gradient.addColorStop(0, `${color}2e`)
-      gradient.addColorStop(0.72, `${color}14`)
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return `${color}0c`
+      gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom)
+      gradient.addColorStop(0, `${color}${peak}`)
+      gradient.addColorStop(0.7, `${color}${mid}`)
       gradient.addColorStop(1, `${color}00`)
       gradientCache.set(key, gradient)
     }
@@ -105,7 +109,7 @@ const chartData = computed(() => {
       // 纵向渐变填充：峰顶浓、谷底透明，比平铺低透明度更有深度
       backgroundColor: makeAreaGradient(chartColors.value.accent),
       borderWidth: 2,
-      pointRadius: 2,
+      pointRadius: props.trendData.length > 20 ? 0 : 2,
       pointHoverRadius: 4,
       pointBackgroundColor: chartColors.value.accent,
       fill: true,
@@ -115,7 +119,7 @@ const chartData = computed(() => {
         label: 'Input',
         data: props.trendData.map((d) => d.input_tokens),
         borderColor: chartColors.value.input,
-        backgroundColor: `${chartColors.value.input}20`,
+        backgroundColor: makeAreaGradient(chartColors.value.input, 0.12, 0.04),
         fill: true,
         tension: 0.3
       },
@@ -123,7 +127,7 @@ const chartData = computed(() => {
         label: 'Output',
         data: props.trendData.map((d) => d.output_tokens),
         borderColor: chartColors.value.output,
-        backgroundColor: `${chartColors.value.output}20`,
+        backgroundColor: makeAreaGradient(chartColors.value.output, 0.12, 0.04),
         fill: true,
         tension: 0.3
       },
@@ -131,7 +135,7 @@ const chartData = computed(() => {
         label: 'Cache Creation',
         data: props.trendData.map((d) => d.cache_creation_tokens),
         borderColor: chartColors.value.cacheCreation,
-        backgroundColor: `${chartColors.value.cacheCreation}20`,
+        backgroundColor: makeAreaGradient(chartColors.value.cacheCreation, 0.12, 0.04),
         fill: true,
         tension: 0.3
       },
@@ -139,7 +143,7 @@ const chartData = computed(() => {
         label: 'Cache Read',
         data: props.trendData.map((d) => d.cache_read_tokens),
         borderColor: chartColors.value.cacheRead,
-        backgroundColor: `${chartColors.value.cacheRead}20`,
+        backgroundColor: makeAreaGradient(chartColors.value.cacheRead, 0.12, 0.04),
         fill: true,
         tension: 0.3
       },
@@ -162,6 +166,7 @@ const chartData = computed(() => {
 
 const lineOptions = computed(() => ({
   ...(props.animationDuration === undefined ? {} : { animation: { duration: props.animationDuration } }),
+  elements: { point: { radius: 0, hoverRadius: 4, hitRadius: 8 }, line: { borderWidth: 2 } },
   responsive: true,
   maintainAspectRatio: false,
   interaction: {
@@ -175,14 +180,17 @@ const lineOptions = computed(() => ({
       labels: {
         color: chartColors.value.text,
         usePointStyle: true,
-        pointStyle: 'circle',
-        padding: 15,
+        pointStyle: 'circle' as const,
+        boxWidth: 7,
+        boxHeight: 7,
+        padding: 12,
         font: {
           size: 11
         }
       }
     },
     tooltip: {
+      ...palette.value.tooltip,
       callbacks: {
         label: (context: any) => {
           if (context.dataset.yAxisID === 'yPercent') {
@@ -203,15 +211,12 @@ const lineOptions = computed(() => ({
   },
   scales: {
     x: {
-      grid: {
-        display: props.mode !== 'total',
-        color: chartColors.value.grid
-      },
+      grid: { display: false },
+      border: { display: false },
       ticks: {
+        ...compactTimeTicks(props.trendData?.map(point => point.date) ?? []),
         color: chartColors.value.text,
-        font: {
-          size: 10
-        }
+        font: { size: 11 }
       }
     },
     y: {

@@ -178,6 +178,36 @@ func TestExtractContentModerationInput_ResponsesLastIsAssistantSkipped(t *testin
 	require.Empty(t, input.Images)
 }
 
+func TestExtractContentModerationInput_ResponsesTrailingConfiguration(t *testing.T) {
+	const user = `{"type":"message","role":"user","content":[{"type":"input_text","text":"latest"}]}`
+	const config = `{"type":"configuration_update","reasoning":{"effort":"high"}}`
+	const developer = `{"type":"message","role":"developer","content":"request metadata"}`
+	const system = `{"type":"message","role":"system","content":"instructions"}`
+
+	for _, tt := range []struct {
+		name  string
+		items string
+		want  string
+	}{
+		{"configuration after latest user", `{"role":"user","content":"earlier"},` + user + "," + config, "latest"},
+		{"developer after user", user + "," + developer, "latest"},
+		{"system after user", user + "," + system, "latest"},
+		{"multiple trailing items", user + "," + config + "," + developer + "," + system, "latest"},
+		{"only configuration", system + "," + developer + "," + config, ""},
+		{"tool result ends turn", user + `,{"type":"function_call","call_id":"c1"},{"type":"function_call_output","call_id":"c1","output":"done"},` + config, ""},
+		{"assistant ends turn", user + `,{"role":"assistant","content":"answer"},` + developer, ""},
+		{"empty user ends turn", user + `,{"role":"user","content":""},` + config, ""},
+		{"unknown item ends turn", user + `,{"type":"other"},` + config, ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			body := []byte(`{"input":[` + tt.items + `]}`)
+			input := ExtractContentModerationInput(ContentModerationProtocolOpenAIResponses, body)
+			require.Equal(t, tt.want, input.Text)
+			require.Empty(t, input.Images)
+		})
+	}
+}
+
 func TestExtractContentModerationLastUserTurn_OpenAIChatKeepsLatestTurn(t *testing.T) {
 	body := []byte(`{
 		"messages": [

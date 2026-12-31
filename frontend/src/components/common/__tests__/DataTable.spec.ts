@@ -182,6 +182,28 @@ describe('DataTable', () => {
     expect(nameHeader.findAll('svg')[1].classes()).toContain('text-primary-600')
   })
 
+  it('sorts from the keyboard without hijacking a nested header button', async () => {
+    const wrapper = mount(DataTable, {
+      props: {
+        columns: [{ key: 'name', label: 'Name', sortable: true }, { key: 'status', label: 'Status' }],
+        data: [{ id: 1, name: 'Beta' }, { id: 2, name: 'Alpha' }],
+        defaultSortKey: 'name',
+        defaultSortOrder: 'asc'
+      },
+      slots: { 'header-name': '<button>Options</button>' }
+    })
+    const name = wrapper.get('th[data-column="name"]')
+    expect(name.attributes('tabindex')).toBe('0')
+    expect(wrapper.get('th[data-column="status"]').attributes('tabindex')).toBeUndefined()
+    await name.get('button').trigger('keydown.enter')
+    expect(name.attributes('aria-sort')).toBe('ascending')
+    await name.trigger('keydown.enter')
+    expect(name.attributes('aria-sort')).toBe('descending')
+    await name.trigger('keydown', { key: ' ', code: 'Space' })
+    expect(name.attributes('aria-sort')).toBe('ascending')
+    wrapper.unmount()
+  })
+
   it('keeps row hover visual-only without changing table geometry', () => {
     const wrapper = mount(DataTable, {
       props: {

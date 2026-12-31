@@ -100,7 +100,7 @@ func (s *GatewayService) SelectAccountForModelWithExclusions(ctx context.Context
 		slog.Warn("channel pricing restriction blocked request",
 			"group_id", derefGroupID(groupID),
 			"model", requestedModel)
-		return nil, fmt.Errorf("%w supporting model: %s (channel pricing restriction)", ErrNoAvailableAccounts, requestedModel)
+		return nil, newChannelModelRestrictedError(requestedModel)
 	}
 
 	// anthropic/gemini 分组支持混合调度（包含启用了 mixed_scheduling 的 antigravity 账户）
@@ -154,7 +154,7 @@ func (s *GatewayService) SelectAccountWithLoadAwareness(ctx context.Context, gro
 		slog.Warn("channel pricing restriction blocked request",
 			"group_id", derefGroupID(groupID),
 			"model", requestedModel)
-		return nil, fmt.Errorf("%w supporting model: %s (channel pricing restriction)", ErrNoAvailableAccounts, requestedModel)
+		return nil, newChannelModelRestrictedError(requestedModel)
 	}
 
 	var stickyAccountID int64
@@ -727,13 +727,13 @@ func (s *GatewayService) SelectAccountWithLoadAwareness(ctx context.Context, gro
 	}
 
 	if len(candidates) == 0 {
-		if channelRestrictedCount > 0 {
+		if channelRestrictedCount > 0 && s.allModelRoutesRestricted(ctx, groupID, platform, useMixed, requestedModel, isChannelRestricted) {
 			slog.Warn("channel pricing restriction blocked request",
 				"group_id", derefGroupID(groupID),
 				"model", requestedModel,
 				"restricted_accounts", channelRestrictedCount,
 				"total_accounts", len(accounts))
-			return nil, fmt.Errorf("%w supporting model: %s (channel pricing restriction)", ErrNoAvailableAccounts, requestedModel)
+			return nil, newChannelModelRestrictedError(requestedModel)
 		}
 		return nil, ErrNoAvailableAccounts
 	}
@@ -2529,6 +2529,10 @@ func (s *GatewayService) selectAccountForModelWithPlatform(ctx context.Context, 
 	// needsUpstreamCheck 仅在主选择循环中使用；粘性会话命中时跳过此检查，
 	// 因为粘性会话优先保持连接一致性，且 upstream 计费基准极少使用。
 	needsUpstreamCheck := s.needsUpstreamChannelRestrictionCheck(ctx, groupID)
+	isChannelRestricted := func(acc *Account) bool {
+		return needsUpstreamCheck && s.isUpstreamModelRestrictedByChannel(ctx, *groupID, acc, requestedModel)
+	}
+	channelRestricted := false
 	var selected *Account
 	for i := range accounts {
 		acc := &accounts[i]
@@ -2554,7 +2558,8 @@ func (s *GatewayService) selectAccountForModelWithPlatform(ctx context.Context, 
 		if requestedModel != "" && !s.isModelSupportedByAccountWithContext(ctx, acc, requestedModel) {
 			continue
 		}
-		if needsUpstreamCheck && s.isUpstreamModelRestrictedByChannel(ctx, *groupID, acc, requestedModel) {
+		if isChannelRestricted(acc) {
+			channelRestricted = true
 			continue
 		}
 		if !s.isAccountSchedulableForModelSelection(ctx, acc, requestedModel) {
@@ -2594,6 +2599,9 @@ func (s *GatewayService) selectAccountForModelWithPlatform(ctx context.Context, 
 	}
 
 	if selected == nil {
+		if channelRestricted && s.allModelRoutesRestricted(ctx, groupID, platform, false, requestedModel, isChannelRestricted) {
+			return nil, newChannelModelRestrictedError(requestedModel)
+		}
 		stats := s.logDetailedSelectionFailure(ctx, groupID, sessionHash, requestedModel, platform, accounts, excludedIDs, false)
 		if requestedModel != "" {
 			return nil, fmt.Errorf("%w supporting model: %s (%s)", ErrNoAvailableAccounts, requestedModel, summarizeSelectionFailureStats(stats))
@@ -2791,6 +2799,10 @@ func (s *GatewayService) selectAccountWithMixedScheduling(ctx context.Context, g
 	// 3. 按优先级+最久未用选择（考虑模型支持和混合调度）
 	// needsUpstreamCheck 仅在主选择循环中使用；粘性会话命中时跳过此检查。
 	needsUpstreamCheck := s.needsUpstreamChannelRestrictionCheck(ctx, groupID)
+	isChannelRestricted := func(acc *Account) bool {
+		return needsUpstreamCheck && s.isUpstreamModelRestrictedByChannel(ctx, *groupID, acc, requestedModel)
+	}
+	channelRestricted := false
 	var selected *Account
 	for i := range accounts {
 		acc := &accounts[i]
@@ -2820,7 +2832,8 @@ func (s *GatewayService) selectAccountWithMixedScheduling(ctx context.Context, g
 		if requestedModel != "" && !s.isModelSupportedByAccountWithContext(ctx, acc, requestedModel) {
 			continue
 		}
-		if needsUpstreamCheck && s.isUpstreamModelRestrictedByChannel(ctx, *groupID, acc, requestedModel) {
+		if isChannelRestricted(acc) {
+			channelRestricted = true
 			continue
 		}
 		if !s.isAccountSchedulableForModelSelection(ctx, acc, requestedModel) {
@@ -2860,6 +2873,9 @@ func (s *GatewayService) selectAccountWithMixedScheduling(ctx context.Context, g
 	}
 
 	if selected == nil {
+		if channelRestricted && s.allModelRoutesRestricted(ctx, groupID, nativePlatform, true, requestedModel, isChannelRestricted) {
+			return nil, newChannelModelRestrictedError(requestedModel)
+		}
 		stats := s.logDetailedSelectionFailure(ctx, groupID, sessionHash, requestedModel, nativePlatform, accounts, excludedIDs, true)
 		if requestedModel != "" {
 			return nil, fmt.Errorf("%w supporting model: %s (%s)", ErrNoAvailableAccounts, requestedModel, summarizeSelectionFailureStats(stats))
@@ -2878,18 +2894,19 @@ func (s *GatewayService) selectAccountWithMixedScheduling(ctx context.Context, g
 }
 
 type selectionFailureStats struct {
-	Total              int
-	Eligible           int
-	Excluded           int
-	Unschedulable      int
-	PlatformFiltered   int
-	ModelUnsupported   int
-	ModelRateLimited   int
-	ProfitThreshold    int
-	ProfitInvalidRate  int
-	SamplePlatformIDs  []int64
-	SampleMappingIDs   []int64
-	SampleRateLimitIDs []string
+	Total                int
+	Eligible             int
+	Excluded             int
+	Unschedulable        int
+	PlatformFiltered     int
+	ModelUnsupported     int
+	ModelRateLimited     int
+	ModelCooldownReasons map[string]int
+	ProfitThreshold      int
+	ProfitInvalidRate    int
+	SamplePlatformIDs    []int64
+	SampleMappingIDs     []int64
+	SampleRateLimitIDs   []string
 }
 
 type selectionFailureDiagnosis struct {
@@ -2959,6 +2976,15 @@ func (s *GatewayService) collectSelectionFailureStats(
 			stats.SampleMappingIDs = appendSelectionFailureSampleID(stats.SampleMappingIDs, acc.ID)
 		case "model_rate_limited":
 			stats.ModelRateLimited++
+			if reason, ok := acc.activeModelRateLimitReasonWithContext(ctx, requestedModel); ok {
+				switch reason = strings.ToLower(strings.TrimSpace(reason)); reason {
+				case upstreamModelNotFoundReason, "upstream_401_model_not_found", upstreamCodexPlanGatedModelReason, "openai_image_capability_lost", "temp_unschedulable", "cline_pass_unavailable":
+					if stats.ModelCooldownReasons == nil {
+						stats.ModelCooldownReasons = make(map[string]int)
+					}
+					stats.ModelCooldownReasons[reason]++
+				}
+			}
 			remaining := acc.GetRateLimitRemainingTimeWithContext(ctx, requestedModel).Truncate(time.Second)
 			stats.SampleRateLimitIDs = appendSelectionFailureRateSample(stats.SampleRateLimitIDs, acc.ID, remaining)
 		case openAIProfitFilterReasonThreshold:
@@ -3048,7 +3074,7 @@ func appendSelectionFailureRateSample(samples []string, accountID int64, remaini
 }
 
 func summarizeSelectionFailureStats(stats selectionFailureStats) string {
-	return fmt.Sprintf(
+	summary := fmt.Sprintf(
 		"total=%d eligible=%d excluded=%d unschedulable=%d platform_filtered=%d model_unsupported=%d model_rate_limited=%d profit_threshold=%d profit_invalid_account_rate=%d",
 		stats.Total,
 		stats.Eligible,
@@ -3060,6 +3086,16 @@ func summarizeSelectionFailureStats(stats selectionFailureStats) string {
 		stats.ProfitThreshold,
 		stats.ProfitInvalidRate,
 	)
+
+	if len(stats.ModelCooldownReasons) > 0 {
+		items := make([]string, 0, len(stats.ModelCooldownReasons))
+		for reason, count := range stats.ModelCooldownReasons {
+			items = append(items, reason+":"+strconv.Itoa(count))
+		}
+		sort.Strings(items)
+		summary += " model_rate_limited_reasons=" + strings.Join(items, ",")
+	}
+	return summary
 }
 
 // isModelSupportedByAccountWithContext 根据账户平台检查模型支持（带 context）
@@ -3117,4 +3153,37 @@ func (s *GatewayService) isModelSupportedByAccount(account *Account, requestedMo
 	}
 	// 其他平台使用账户的模型支持检查
 	return account.IsModelSupported(requestedModel)
+}
+
+// Only diagnose a permanent channel restriction when every enabled route
+// serving this model is blocked, including temporarily unavailable routes.
+func (s *GatewayService) allModelRoutesRestricted(ctx context.Context, groupID *int64, platform string, mixed bool, model string, restricted func(*Account) bool) bool {
+	if s.accountRepo == nil || groupID == nil || schedulerSnapshotOnlyFromContext(ctx) {
+		return false
+	}
+	platforms := []string{platform}
+	if mixed {
+		platforms = append(platforms, PlatformAntigravity)
+	}
+	queryID := groupID
+	simple := !mixed && s.cfg != nil && s.cfg.RunMode == config.RunModeSimple
+	if simple {
+		queryID = nil
+	}
+	accounts, err := s.accountRepo.ListModelAvailabilityCandidates(ctx, queryID, platforms, simple)
+	if err != nil {
+		return false
+	}
+	found := false
+	for i := range accounts {
+		acc := &accounts[i]
+		if acc.Status != StatusActive || !acc.Schedulable || !s.isAccountAllowedForPlatform(acc, platform, mixed) || !s.isModelSupportedByAccountWithContext(ctx, acc, model) {
+			continue
+		}
+		if !restricted(acc) {
+			return false
+		}
+		found = true
+	}
+	return found
 }

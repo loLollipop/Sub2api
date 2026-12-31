@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
@@ -54,7 +55,24 @@ func clientNoAccountMessage(cls noAccountErrorClassification) string {
 	}
 }
 
-var selectionModelRateLimitedPattern = regexp.MustCompile(`(?:model_rate_limited|rate_limited)=(\d+)`)
+var (
+	selectionAccountRateLimitedPattern = regexp.MustCompile(`(?:^|[^a-z0-9_])rate_limited=(\d+)`)
+	selectionModelRateLimitedPattern   = regexp.MustCompile(`(?:^|[^a-z0-9_])model_rate_limited=(\d+)`)
+	selectionModelRateLimitReasonsRe   = regexp.MustCompile(`(?:^|[^a-z0-9_])model_rate_limited_reasons=([a-z0-9_:,]+)`)
+)
+
+// nonRateLimitModelCooldownReasons lists deterministic non-rate-limit cooldown
+// reasons stored in model_rate_limits that must not trigger HTTP 429
+// "All available accounts are currently rate-limited".
+var nonRateLimitModelCooldownReasons = map[string]struct{}{
+	"upstream_404_model_not_found":        {},
+	"upstream_401_model_not_found":        {},
+	"upstream_400_codex_plan_gated_model": {},
+	"openai_image_capability_lost":        {},
+	"temp_unschedulable":                  {},
+	"cline_pass_unavailable":              {},
+}
+
 var selectionPoolPattern = regexp.MustCompile(`pool=(\d+)`)
 var selectionModelNotSupportedPattern = regexp.MustCompile(`model_not_supported=(\d+)`)
 var selectionModelPlanGatedPattern = regexp.MustCompile(`model_plan_gated=(\d+)`)
@@ -83,6 +101,33 @@ func selectionFailureDetails(message string) string {
 	return message[start+1 : len(message)-1]
 }
 
+// Only count cooldowns that actually indicate rate limiting. Older nodes
+// may omit the reason breakdown, in which case keep the existing verdict.
+func selectionHasRateLimit(details string) bool {
+	if selectionFailureCount(selectionAccountRateLimitedPattern, details) > 0 {
+		return true
+	}
+	remaining := selectionFailureCount(selectionModelRateLimitedPattern, details)
+	if remaining == 0 {
+		return false
+	}
+	if match := selectionModelRateLimitReasonsRe.FindStringSubmatch(strings.ToLower(details)); len(match) == 2 {
+		for _, item := range strings.Split(match[1], ",") {
+			name, raw, ok := strings.Cut(item, ":")
+			if _, skip := nonRateLimitModelCooldownReasons[name]; !ok || !skip {
+				continue
+			}
+			if n, err := strconv.Atoi(raw); err == nil && n > 0 {
+				if n >= remaining {
+					return false
+				}
+				remaining -= n
+			}
+		}
+	}
+	return true
+}
+
 // classifySelectionFailureError uses the scheduler-owned diagnostic suffix to
 // distinguish real model rate limits from deterministic upstream model or plan
 // rejection. It never parses the user-controlled model portion of the error.
@@ -107,11 +152,17 @@ func classifySelectionFailureError(err error, fallback noAccountErrorClassificat
 	if fallback.ModelNotFound {
 		return fallback
 	}
+	if errors.Is(err, service.ErrChannelModelRestricted) {
+		return noAccountErrorClassification{
+			Status: http.StatusNotFound, ErrType: "model_not_found", ModelNotFound: true,
+			Message: "The requested model is unavailable under the configured channel pricing restriction.",
+		}
+	}
 	details := selectionFailureDetails(err.Error())
 	if details == "" {
 		return fallback
 	}
-	if selectionFailureCount(selectionModelRateLimitedPattern, details) > 0 {
+	if selectionHasRateLimit(details) {
 		return noAccountErrorClassification{
 			Status:  http.StatusTooManyRequests,
 			ErrType: "rate_limit_error",

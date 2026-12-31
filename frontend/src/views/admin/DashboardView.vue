@@ -189,7 +189,7 @@ import DateRangePicker from '@/components/common/DateRangePicker.vue'
 import Select from '@/components/common/Select.vue'
 import ModelDistributionChart from '@/components/charts/ModelDistributionChart.vue'
 import TokenUsageTrend from '@/components/charts/TokenUsageTrend.vue'
-import { useChartPalette } from '@/composables/useChartPalette'
+import { compactTimeTicks, useChartPalette } from '@/composables/useChartPalette'
 import { useBatchImageAccess } from '@/composables/useBatchImageAccess'
 
 import {
@@ -298,8 +298,10 @@ const lineOptions = computed(() => ({
       labels: {
         color: chartColors.value.text,
         usePointStyle: true,
-        pointStyle: 'circle',
-        padding: 15,
+        pointStyle: 'circle' as const,
+        boxWidth: 7,
+        boxHeight: 7,
+        padding: 12,
         font: {
           size: 11
         }
@@ -322,11 +324,11 @@ const lineOptions = computed(() => ({
   scales: {
     x: {
       grid: { display: false },
+      border: { display: false },
       ticks: {
+        ...compactTimeTicks(userTrendChartData.value?.labels ?? []),
         color: chartColors.value.text,
-        font: {
-          size: 10
-        }
+        font: { size: 11 }
       }
     },
     y: {
@@ -385,7 +387,7 @@ const userTrendChartData = computed(() => {
     backgroundColor: `${colors[idx % colors.length]}20`,
     fill: false,
     borderWidth: 2,
-    pointRadius: 2,
+    pointRadius: sortedDates.length > 20 ? 0 : 2,
     pointHoverRadius: 4,
     tension: 0.25
   }))

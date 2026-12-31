@@ -147,3 +147,70 @@ func TestOpenAISelfOwnedFirstLegacyMappedPaidKey(t *testing.T) {
 	require.NotNil(t, got)
 	require.Equal(t, int64(72), got.ID)
 }
+
+// A WS-only paid route must not displace an HTTP self-owned binding when
+// the effective user rate or the group profit guard forbids that route.
+func TestOpenAIWSProbeRespectsSelfOwnedProfitAndPersonalRate(t *testing.T) {
+	for _, advanced := range []string{"false", "true"} {
+		for _, tc := range []struct {
+			name                          string
+			groupRate, personalRate, cost float64
+			allowPaid                     bool
+		}{
+			{"pro_paid_allowed", .25, 0, .15, true},
+			{"pro_insufficient_margin", .25, 0, .18, false},
+			{"stable_personal_override", .15, .01, .15, false},
+		} {
+			t.Run("advanced="+advanced+"/"+tc.name, func(t *testing.T) {
+				resetOpenAIAdvancedSchedulerSettingCacheForTest()
+				defer resetOpenAIAdvancedSchedulerSettingCacheForTest()
+				g := profitControlTestGroup(512, .30, .02)
+				g.RateMultiplier = tc.groupRate
+				pool := selfOwnedTestPool(g.ID)
+				*pool[1].RateMultiplier = tc.cost
+				pool[1].Extra = map[string]any{"openai_apikey_responses_websockets_v2_enabled": true}
+				cfg := newSchedulerTestOpenAIWSV2Config()
+				cache := &schedulerTestGatewayCache{}
+				svc := &OpenAIGatewayService{accountRepo: schedulerTestOpenAIAccountRepo{accounts: pool}, cache: cache, cfg: cfg,
+					rateLimitService:   newOpenAIAdvancedSchedulerRateLimitService(advanced),
+					concurrencyService: NewConcurrencyService(schedulerTestConcurrencyCache{loadMap: map[int64]*AccountLoadInfo{71: {AccountID: 71}, 72: {AccountID: 72}}}),
+				}
+				ctx := profitControlTestCtx(g)
+				if tc.personalRate > 0 {
+					svc.userGroupRateResolver = newUserGroupRateResolver(&userGroupRateResolverRepoStub{rate: &tc.personalRate}, nil, time.Minute, nil, "test")
+					ctx = context.WithValue(ctx, ctxkey.UserID, int64(77))
+				}
+				const session = "probe_with_profit_guard"
+				require.NoError(t, svc.BindStickySession(ctx, &g.ID, session, 71))
+				selectFor := func(transport OpenAIUpstreamTransport) (*AccountSelectionResult, error) {
+					result, _, err := svc.SelectAccountWithScheduler(ctx, &g.ID, "", session, "gpt-5.1", nil, transport, false)
+					if result != nil && result.ReleaseFunc != nil {
+						result.ReleaseFunc()
+					}
+					return result, err
+				}
+				ws, err := selectFor(OpenAIUpstreamTransportResponsesWebsocketV2Ingress)
+				if tc.allowPaid {
+					require.NoError(t, err)
+					require.NotNil(t, ws)
+					require.Equal(t, int64(72), ws.Account.ID)
+					require.True(t, ws.ProfitGateActive())
+				} else {
+					require.Error(t, err)
+					require.Nil(t, ws)
+					require.Equal(t, int64(71), cache.sessionBindings["openai:"+session])
+					httpPick, err := selectFor(OpenAIUpstreamTransportHTTPSSE)
+					require.NoError(t, err)
+					require.NotNil(t, httpPick)
+					require.Equal(t, int64(71), httpPick.Account.ID)
+					require.True(t, httpPick.ProfitGateActive())
+					if tc.personalRate > 0 {
+						require.Equal(t, .01, svc.ResolveUserGroupRateMultiplier(ctx, 77, g.ID, g.RateMultiplier))
+						require.InDelta(t, .0068, httpPick.profitGate.threshold, 1e-12)
+					}
+				}
+				require.Equal(t, tc.groupRate, g.RateMultiplier)
+			})
+		}
+	}
+}

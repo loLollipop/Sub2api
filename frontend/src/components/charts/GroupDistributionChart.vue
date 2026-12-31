@@ -203,7 +203,10 @@ const chartData = computed(() => {
       {
         data: displayGroupStats.value.map((g) => toFiniteNumber(props.metric === 'actual_cost' ? g.actual_cost : g.total_tokens)),
         backgroundColor: displayGroupStats.value.map((_, index) => palette.value.series[index % palette.value.series.length]),
-        borderWidth: 0
+        borderColor: palette.value.surface,
+        borderWidth: 2,
+        hoverOffset: 5,
+        borderRadius: 3
       }
     ]
   }
@@ -213,11 +216,14 @@ const doughnutOptions = computed(() => ({
   ...(props.animationDuration === undefined ? {} : { animation: { duration: props.animationDuration } }),
   responsive: true,
   maintainAspectRatio: false,
+  cutout: '68%',
+  layout: { padding: 5 },
   plugins: {
     legend: {
       display: false
     },
     tooltip: {
+      ...palette.value.tooltip,
       callbacks: {
         label: (context: any) => {
           const value = context.raw as number

@@ -121,12 +121,14 @@
           </template>
 
           <template #cell-key="{ value, row }">
-            <div class="flex items-center gap-1.5">
+            <div class="key-mask-row flex min-w-0 items-center gap-1" data-test="key-cell-content">
               <code class="code whitespace-nowrap text-xs">
                 {{ maskApiKey(value) }}
               </code>
               <button
                 @click="copyToClipboard(value, row.id)"
+                type="button"
+                :aria-label="copiedKeyId === row.id ? t('keys.copied') : t('keys.copyToClipboard')"
                 class="rounded-lg p-1.5 transition-colors hover:bg-gray-100 dark:hover:bg-dark-700"
                 :class="
                   copiedKeyId === row.id
@@ -147,8 +149,8 @@
           </template>
 
           <template #cell-name="{ value, row }">
-            <div class="flex items-center gap-1.5">
-              <span class="font-medium [overflow-wrap:anywhere] text-gray-900 dark:text-white">{{ value }}</span>
+            <div class="table-identity flex min-w-0 items-center gap-1.5">
+              <span :title="value" class="min-w-0 font-medium [overflow-wrap:anywhere] text-gray-900 dark:text-white md:truncate">{{ value }}</span>
               <Icon
                 v-if="row.ip_whitelist?.length > 0 || row.ip_blacklist?.length > 0"
                 name="shield"
@@ -163,6 +165,9 @@
             <div class="group/dropdown relative">
               <button
                 :ref="(el) => setGroupButtonRef(row.id, el)"
+                type="button"
+                :aria-expanded="isSmartRoutingKey(row) ? undefined : groupSelectorKeyId === row.id"
+                :aria-controls="groupSelectorKeyId === row.id ? 'key-group-picker' : undefined"
                 @click="openGroupSelector(row)"
                 :class="{ 'lg:flex-col lg:items-start lg:gap-1': isSmartRoutingKey(row) }"
                 class="-mx-2 -my-1 flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 transition-colors hover:bg-gray-100 dark:hover:bg-dark-700"
@@ -170,6 +175,8 @@
               >
                 <GroupBadge
                   v-if="row.group"
+                  class="key-group-badge"
+                  :title="row.group.name"
                   :name="row.group.name"
                   :platform="row.group.platform"
                   :subscription-type="row.group.subscription_type"
@@ -210,7 +217,7 @@
           </template>
 
           <template #cell-usage="{ row }">
-            <div class="min-w-32 text-xs leading-[18px] tabular-nums">
+            <div class="key-spend text-xs leading-[17px] tabular-nums">
               <div class="flex items-baseline justify-between gap-2">
                 <span class="text-gray-500 dark:text-gray-400">{{ t('keys.today') }}:</span>
                 <span
@@ -235,7 +242,7 @@
                 <span v-else :title="t('usage.statsUnavailable')">—</span>
               </div>
               <!-- Quota progress (if quota is set) -->
-              <div v-if="row.quota > 0" class="mt-1">
+              <div v-if="row.quota > 0" class="mt-0.5" data-test="key-quota-inline">
                 <div class="flex items-baseline justify-between gap-2">
                   <span class="text-gray-500 dark:text-gray-400">{{ t('keys.quota') }}:</span>
                   <span :class="[
@@ -255,7 +262,12 @@
                       row.quota_used >= row.quota * 0.8 ? 'bg-yellow-500' :
                       'bg-primary-500'
                     ]"
-                    :style="{ width: Math.min((row.quota_used / row.quota) * 100, 100) + '%' }"
+                    role="progressbar"
+                    :aria-label="t('keys.quota')"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    :aria-valuenow="Math.round(quotaPercent(row))"
+                    :style="{ width: quotaPercent(row) + '%' }"
                   />
                 </div>
               </div>
@@ -293,13 +305,12 @@
           </template>
 
           <template #cell-expires_at="{ value }">
-            <span v-if="value" :class="[
-              'whitespace-nowrap key-timestamp text-xs tabular-nums',
-              new Date(value) < new Date() ? 'text-red-500 dark:text-red-400' : 'text-gray-500 dark:text-dark-400'
-            ]">
-              {{ formatDateTime(value) }}
-            </span>
-            <span v-else class="whitespace-nowrap text-xs tabular-nums text-gray-400 dark:text-dark-500">{{ t('keys.noExpiration') }}</span>
+            <TableTimestamp
+              v-if="value"
+              :formatted="formatDateTime(value)"
+              :class="new Date(value) < now ? 'text-red-500 dark:text-red-400' : 'text-gray-500 dark:text-dark-400'"
+            />
+            <span v-else class="whitespace-nowrap text-xs text-gray-400 dark:text-dark-500">{{ t('keys.noExpiration') }}</span>
           </template>
 
           <template #cell-status="{ value }">
@@ -315,10 +326,8 @@
           </template>
 
           <template #cell-last_used_at="{ value }">
-            <span v-if="value" class="key-timestamp text-xs tabular-nums text-gray-500 dark:text-gray-400">
-              {{ formatDateTime(value) }}
-            </span>
-            <span v-else class="text-sm text-gray-400 dark:text-dark-500">-</span>
+            <TableTimestamp v-if="value" :formatted="formatDateTime(value)" class="text-gray-500 dark:text-gray-400" />
+            <span v-else class="text-xs text-gray-400">—</span>
           </template>
 
           <template #cell-last_used_ip="{ value }">
@@ -329,7 +338,8 @@
           </template>
 
           <template #cell-created_at="{ value }">
-            <span class="key-timestamp text-xs tabular-nums text-gray-500 dark:text-gray-400">{{ formatDateTime(value) }}</span>
+            <TableTimestamp v-if="value" :formatted="formatDateTime(value)" class="text-gray-500 dark:text-gray-400" />
+            <span v-else class="text-xs text-gray-400">—</span>
           </template>
 
           <template #cell-actions="{ row }">
@@ -1097,13 +1107,19 @@
     <Teleport to="body">
       <div
         v-if="groupSelectorKeyId !== null && dropdownPosition"
+        id="key-group-picker"
         ref="dropdownRef"
-        class="animate-in fade-in slide-in-from-top-2 fixed z-[100000020] w-max max-w-[calc(100vw-16px)] overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-black/5 duration-200 sm:min-w-[380px] dark:bg-dark-800 dark:ring-white/10"
+        role="dialog"
+        :aria-label="t('keys.selectGroup')"
+        @keydown.esc.stop.prevent="dismissGroupPicker(true)"
+        @focusout="onPickerBlur"
+        class="animate-in fade-in slide-in-from-top-2 fixed z-[100000020] flex w-[380px] max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-black/5 duration-200 dark:bg-dark-800 dark:ring-white/10"
         style="pointer-events: auto !important;"
         :style="{
           top: dropdownPosition.top !== undefined ? dropdownPosition.top + 'px' : undefined,
           bottom: dropdownPosition.bottom !== undefined ? dropdownPosition.bottom + 'px' : undefined,
-          left: dropdownPosition.left + 'px'
+          left: dropdownPosition.left + 'px',
+          maxHeight: 'calc(100dvh - ' + ((dropdownPosition.bottom ?? dropdownPosition.top ?? 0) + 8) + 'px)'
         }"
       >
         <!-- Search box -->
@@ -1112,6 +1128,7 @@
             <Icon name="searchSmall" size="none" class="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" :stroke-width="2" />
             <input
               v-model="groupSearchQuery"
+              :aria-label="t('keys.searchGroup')"
               type="text"
               class="w-full rounded-lg border border-gray-200 bg-gray-50 py-1.5 pl-8 pr-3 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-primary-300 focus:ring-1 focus:ring-primary-300 dark:border-dark-600 dark:bg-dark-700 dark:text-white dark:placeholder-gray-500 dark:focus:border-primary-600 dark:focus:ring-primary-600"
               :placeholder="t('keys.searchGroup')"
@@ -1120,7 +1137,7 @@
           </div>
         </div>
         <!-- Group list -->
-        <div class="max-h-80 overflow-y-auto p-1.5">
+        <div class="min-h-0 max-h-80 overflow-y-auto overscroll-contain p-1.5">
           <button
             v-for="option in filteredGroupOptions"
             :key="option.value ?? 'null'"
@@ -1167,7 +1184,7 @@
 <script setup lang="ts">
 import { GROUP_PLATFORM_OPTIONS } from '@/constants/platforms'
 import '@/styles/console-workspace.css'
-	import { ref, reactive, computed, watch, onMounted, onUnmounted, type ComponentPublicInstance } from 'vue'
+	import { ref, reactive, computed, watch, onMounted, onUnmounted, nextTick, type ComponentPublicInstance } from 'vue'
 	import { useI18n } from 'vue-i18n'
 	import { useAppStore } from '@/stores/app'
 	import { useOnboardingStore } from '@/stores/onboarding'
@@ -1182,6 +1199,7 @@ import TablePageLayout from '@/components/layout/TablePageLayout.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import HeaderActions from '@/components/layout/HeaderActions.vue'
 	import DataTable from '@/components/common/DataTable.vue'
+import TableTimestamp from '@/components/common/TableTimestamp.vue'
 	import Pagination from '@/components/common/Pagination.vue'
 	import BaseDialog from '@/components/common/BaseDialog.vue'
 	import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
@@ -1245,6 +1263,9 @@ const allColumns = computed<Column[]>(() => [
   { key: 'created_at', label: t('keys.created'), sortable: true },
   { key: 'actions', label: t('common.actions'), sortable: false }
 ])
+
+const quotaPercent = (row: ApiKey) =>
+  row.quota > 0 ? Math.max(0, Math.min(((row.quota_used || 0) / row.quota) * 100, 100)) : 0
 
 const ALWAYS_VISIBLE_COLUMNS = new Set(['name', 'actions'])
 const DEFAULT_HIDDEN_COLUMNS = ['id', 'rate_limit', 'last_used_at', 'last_used_ip']
@@ -1838,14 +1859,28 @@ const toggleKeyStatus = async (key: ApiKey) => {
   }
 }
 
+const dismissGroupPicker = (restoreFocus = false) => {
+  const id = groupSelectorKeyId.value
+  groupSelectorKeyId.value = null
+  dropdownPosition.value = null
+  if (restoreFocus && id != null) groupButtonRefs.value.get(id)?.focus({ preventScroll: true })
+}
+
+const onPickerBlur = (event: FocusEvent) => {
+  if (!(event.relatedTarget instanceof Node)) return
+  const target = event.relatedTarget
+  const id = groupSelectorKeyId.value
+  if (dropdownRef.value?.contains(target) || (id != null && groupButtonRefs.value.get(id)?.contains(target))) return
+  dismissGroupPicker()
+}
+
 const openGroupSelector = (key: ApiKey) => {
   if (isSmartRoutingKey(key)) {
     appStore.showError(t('keys.smartRoutingChangeInEditor'))
     return
   }
   if (groupSelectorKeyId.value === key.id) {
-    groupSelectorKeyId.value = null
-    dropdownPosition.value = null
+    dismissGroupPicker(true)
   } else {
     const buttonEl = groupButtonRefs.value.get(key.id)
     if (buttonEl) {
@@ -1873,13 +1908,16 @@ const openGroupSelector = (key: ApiKey) => {
     }
     groupSelectorKeyId.value = key.id
     groupSearchQuery.value = ''
+    // Avoid summoning the software keyboard on touch screens.
+    if (!window.matchMedia('(pointer: coarse)').matches) {
+      void nextTick(() => dropdownRef.value?.querySelector('input')?.focus({ preventScroll: true }))
+    }
     void loadGroupStatuses()
   }
 }
 
 const changeGroup = async (key: ApiKey, newGroupId: number | null) => {
-  groupSelectorKeyId.value = null
-  dropdownPosition.value = null
+  dismissGroupPicker(true)
   if (isSmartRoutingKey(key)) {
     appStore.showError(t('keys.smartRoutingChangeInEditor'))
     return
@@ -1899,8 +1937,7 @@ const closeGroupSelector = (event: MouseEvent) => {
   const target = event.target as HTMLElement
   // Check if click is inside the dropdown or the trigger button
   if (!target.closest('.group\\/dropdown') && !dropdownRef.value?.contains(target)) {
-    groupSelectorKeyId.value = null
-    dropdownPosition.value = null
+    dismissGroupPicker()
   }
   if (columnDropdownRef.value && !columnDropdownRef.value.contains(target)) {
     showColumnDropdown.value = false

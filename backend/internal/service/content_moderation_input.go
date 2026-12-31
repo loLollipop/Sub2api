@@ -128,12 +128,8 @@ func collectLastResponsesInput(input gjson.Result, parts *[]string, images *[]st
 	case input.Type == gjson.String:
 		addModerationText(parts, input.String())
 	case input.IsArray():
-		array := input.Array()
-		if len(array) == 0 {
-			return
-		}
-		last := array[len(array)-1]
-		if !isResponsesUserTextItem(last) {
+		last, ok := lastResponsesTurnItem(input)
+		if !ok || !isResponsesUserTextItem(last) {
 			return
 		}
 		collectContentValue(last.Get("content"), parts, images)
@@ -150,6 +146,33 @@ func collectLastResponsesInput(input gjson.Result, parts *[]string, images *[]st
 	}
 }
 
+// Codex can append configuration or instructions after a user message.
+// Tool and assistant items still end the turn, so never look past them.
+func lastResponsesTurnItem(input gjson.Result) (gjson.Result, bool) {
+	var last gjson.Result
+	var found bool
+	input.ForEach(func(_, item gjson.Result) bool {
+		if isResponsesNonTurnItem(item) {
+			return true
+		}
+		last = item
+		found = true
+		return true
+	})
+	return last, found
+}
+
+func isResponsesNonTurnItem(item gjson.Result) bool {
+	if strings.ToLower(strings.TrimSpace(item.Get("type").String())) == "configuration_update" {
+		return true
+	}
+	switch strings.ToLower(strings.TrimSpace(item.Get("role").String())) {
+	case "system", "developer":
+		return true
+	}
+	return false
+}
+
 func isResponsesUserTextItem(item gjson.Result) bool {
 	role := strings.ToLower(strings.TrimSpace(item.Get("role").String()))
 	if role == "user" {
@@ -162,7 +185,7 @@ func isResponsesUserTextItem(item gjson.Result) bool {
 }
 
 // Audit display may look past tool/reasoning output. Classification continues
-// to use collectLastResponsesInput, which examines only the final item.
+// to use collectLastResponsesInput, which examines only the final turn item.
 func collectLastResponsesUserTurnForDisplay(input gjson.Result, parts *[]string, images *[]string) {
 	if input.Type == gjson.String {
 		addModerationText(parts, input.String())

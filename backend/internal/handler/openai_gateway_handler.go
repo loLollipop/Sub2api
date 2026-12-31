@@ -528,7 +528,10 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 		h.errorResponse(c, http.StatusBadRequest, "invalid_request_error", "Model is not supported by this OpenAI-compatible endpoint for composite groups")
 		return
 	}
-	if cappedBody, changed, err := applyOpenAIReasoningEffortPolicyForRequest(c, apiKey, body); err != nil {
+	deferEffortPolicy := service.HasOpenAIPersistentEffort(body)
+	if deferEffortPolicy {
+		bindRequestedReasoningEffort(c, body, reqModel)
+	} else if cappedBody, changed, err := applyOpenAIReasoningEffortPolicyForRequest(c, apiKey, body); err != nil {
 		respondOpenAIReasoningEffortPolicyError(c, err, h.errorResponse)
 		return
 	} else if changed {
@@ -924,8 +927,26 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 				}
 			}()
 			service.UpdateGrokRefusalRoute(c, apiKey, clientRequestedUsageFields(c, channelMapping, reqModel, ""))
-			return h.gatewayService.Forward(attemptCtx, c, account, attemptBody)
+			var requested *string
+			if deferEffortPolicy {
+				maxEffort, mappings, overLimit, _ := openAIReasoningEffortPolicyForRequest(c, apiKey)
+				var policyErr error
+				attemptBody, requested, policyErr = service.ApplyOpenAIEffortForAccount(attemptBody, account, reqModel, legacyCompact, maxEffort, mappings, overLimit)
+				if policyErr != nil {
+					return nil, policyErr
+				}
+			}
+			result, forwardErr := h.gatewayService.Forward(attemptCtx, c, account, attemptBody)
+			if result != nil && requested != nil {
+				result.RequestedReasoningEffort = requested
+			}
+			return result, forwardErr
 		}()
+		if service.IsReasoningEffortPolicyDenied(err) {
+			service.MarkOpsClientBusinessLimited(c, service.OpsClientBusinessLimitedReasonLocalPolicyDenied)
+			h.handleStreamingAwareError(c, http.StatusForbidden, "permission_error", err.Error(), streamStarted)
+			return
+		}
 		if service.IsOpenAIAccountPreauthorizationError(err) {
 			h.handlePreauthorizationError(c, err, streamStarted)
 			return
@@ -1039,7 +1060,7 @@ func (h *OpenAIGatewayHandler) Responses(c *gin.Context) {
 						streamStarted = true
 					}
 					shouldRetryNext := failoverErr.ShouldRetryNextAccount()
-					if shouldRetryNext && account.Platform == service.PlatformOpenAI && openAIFirstOutputFailoverExhausted(failoverErr, &firstOutputTimeoutSwitchCount) {
+					if shouldRetryNext && account.Platform == service.PlatformOpenAI && openAIFirstOutputFailoverExhausted(h.cfg, failoverErr, &firstOutputTimeoutSwitchCount) {
 						submitResponsesUsage(result)
 						h.handleFailoverExhausted(c, failoverErr, streamStarted)
 						return
@@ -2688,6 +2709,14 @@ func (h *OpenAIGatewayHandler) ResponsesWebSocket(c *gin.Context) {
 			closeOpenAIWSFailoverExhausted(c, wsConn, failoverErr)
 			return false
 		}
+		// A turn-1 continuation pinned to previous_response_id cannot switch to
+		// another account unless full-input replay cleared previousResponseID.
+		// Short-circuit here instead of falling into a spurious 400
+		// previous_response_not_found on the next account.
+		if previousResponseID != "" && requestPlatform == service.PlatformOpenAI {
+			closeOpenAIWSFailoverExhausted(c, wsConn, failoverErr)
+			return false
+		}
 		if ctx.Err() != nil {
 			return false
 		}
@@ -3932,14 +3961,18 @@ func openAIForwardMayFailover(c *gin.Context, writerSizeBeforeForward int, failo
 	return failoverErr != nil && failoverErr.SafeToFailoverAfterWrite
 }
 
-func openAIFirstOutputFailoverExhausted(failoverErr *service.UpstreamFailoverError, switchCount *int) bool {
+func openAIFirstOutputFailoverExhausted(cfg *config.Config, failoverErr *service.UpstreamFailoverError, switchCount *int) bool {
 	if failoverErr == nil || !failoverErr.SafeToFailoverAfterWrite || switchCount == nil {
 		return false
 	}
-	if *switchCount >= 1 {
+	maxSwitches := 1
+	if cfg != nil && cfg.Gateway.OpenAIFirstOutputTimeoutMaxSwitches > 0 && cfg.Gateway.OpenAIFirstOutputTimeoutMaxSwitches <= 3 {
+		maxSwitches = cfg.Gateway.OpenAIFirstOutputTimeoutMaxSwitches
+	}
+	if *switchCount >= maxSwitches {
 		return true
 	}
-	*switchCount++
+	*switchCount = *switchCount + 1
 	return false
 }
 
@@ -4112,9 +4145,12 @@ func closeOpenAIWSFailoverExhausted(c *gin.Context, conn *coderws.Conn, failover
 			errorCode = reason
 		}
 		if failoverErr.Stage == service.GatewayFailureStageAccountAuth {
-			intendedStatus = http.StatusServiceUnavailable
-			errorType = "api_error"
-			message = service.GrokCredentialUnavailableClientMessage
+			intendedStatus, message = credentialFailoverClientResponse(failoverErr)
+			if failoverErr.Reason == service.OpenAIUpstreamAccessStateReason {
+				errorType = "upstream_error"
+			} else {
+				errorType = "api_error"
+			}
 			closeStatus = coderws.StatusTryAgainLater
 		} else {
 			switch failoverErr.StatusCode {
@@ -4123,7 +4159,8 @@ func closeOpenAIWSFailoverExhausted(c *gin.Context, conn *coderws.Conn, failover
 				errorType = "rate_limit_error"
 				message = "upstream rate limit exceeded, please retry later"
 				closeStatus = coderws.StatusTryAgainLater
-			case 529, http.StatusInternalServerError, http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+			case 529, http.StatusInternalServerError, http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout,
+				520, 521, 522, 523, 524:
 				intendedStatus = failoverErr.StatusCode
 				message = "upstream service temporarily unavailable"
 				closeStatus = coderws.StatusTryAgainLater
@@ -4132,6 +4169,11 @@ func closeOpenAIWSFailoverExhausted(c *gin.Context, conn *coderws.Conn, failover
 				errorType = "authentication_error"
 				message = "upstream websocket authentication failed"
 				closeStatus = coderws.StatusPolicyViolation
+			case http.StatusNotFound, http.StatusMethodNotAllowed, http.StatusUpgradeRequired, http.StatusNotImplemented:
+				intendedStatus = http.StatusBadGateway
+				errorType = "upstream_error"
+				message = "upstream websocket handshake rejected"
+				closeStatus = coderws.StatusInternalError
 			}
 		}
 	}

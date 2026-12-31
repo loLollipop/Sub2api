@@ -405,10 +405,12 @@ func openAIModelCooldownSelectionFailureReason(ctx context.Context, account *Acc
 	reason, _ := account.activeModelRateLimitReasonWithContext(ctx, requestedModel)
 	normalizedReason := strings.ToLower(strings.TrimSpace(reason))
 	switch normalizedReason {
-	case upstreamModelNotFoundReason:
+	case upstreamModelNotFoundReason, "upstream_401_model_not_found":
 		return "model_not_supported"
 	case upstreamCodexPlanGatedModelReason:
 		return "model_plan_gated"
+	case "openai_image_capability_lost", "temp_unschedulable", "cline_pass_unavailable":
+		return "model_temporarily_unavailable"
 	default:
 		return "model_rate_limited"
 	}
@@ -958,7 +960,7 @@ func (s *OpenAIGatewayService) selectAccountForModelWithExclusions(ctx context.C
 		slog.Warn("channel pricing restriction blocked request",
 			"group_id", derefGroupID(groupID),
 			"model", requestedModel)
-		return nil, false, fmt.Errorf("%w supporting model: %s (channel pricing restriction)", ErrNoAvailableAccounts, requestedModel)
+		return nil, false, newChannelModelRestrictedError(requestedModel)
 	}
 
 	// 1. 尝试粘性会话命中
@@ -1001,6 +1003,9 @@ func (s *OpenAIGatewayService) selectAccountForModelWithExclusions(ctx context.C
 	}
 
 	if selected == nil {
+		if filterStats.reasons["channel_restricted"] > 0 && s.allOpenAIModelRoutesRestricted(ctx, groupID, platform, requestedModel, requireCompact) {
+			return nil, false, newChannelModelRestrictedError(requestedModel)
+		}
 		return nil, false, noAvailableOpenAISelectionError(requestedModel, compactBlocked, filterStats.summary(""))
 	}
 
@@ -1077,6 +1082,9 @@ func (s *OpenAIGatewayService) tryStickySessionHit(ctx context.Context, groupID 
 		_ = s.deleteStickySessionAccountID(ctx, groupID, sessionHash)
 		return nil, false
 	}
+	if !s.matchesLegacyOpenAITransport(ctx, account) {
+		return nil, false
+	}
 	if s.openAIConverterStickyHasNativeReplacement(ctx, account, OpenAIAccountScheduleRequest{
 		GroupID: groupID, Platform: platform, RequestedModel: requestedModel,
 		ExcludedIDs: excludedIDs, RequireCompact: requireCompact, RequiredCapability: requiredCapability,
@@ -1088,6 +1096,17 @@ func (s *OpenAIGatewayService) tryStickySessionHit(ctx context.Context, groupID 
 	// Refresh session TTL and return account,false
 	_ = s.refreshStickySessionTTL(ctx, groupID, sessionHash, openaiStickySessionTTL)
 	return account, false
+}
+
+// The legacy selector must validate transport before acquiring a slot or
+// replacing a binding. A failed probe must leave the HTTP session intact.
+func (s *OpenAIGatewayService) matchesLegacyOpenAITransport(ctx context.Context, account *Account) bool {
+	if ctx == nil {
+		return true
+	}
+	req, ok := ctx.Value(openAIStickyNativeRequirementsContextKey{}).(OpenAIAccountScheduleRequest)
+	return !ok || (s.isOpenAIAccountTransportCompatible(account, req.RequiredTransport) &&
+		account.SupportsOpenAIImageCapability(req.RequiredImageCapability))
 }
 
 // Legacy selectors receive transport/image requirements through the common
@@ -1184,6 +1203,10 @@ func (s *OpenAIGatewayService) selectBestAccount(ctx context.Context, groupID *i
 		fresh = s.recheckSelectedOpenAIAccountFromDBBeforeProfit(ctx, fresh, groupID, platform, requestedModel, false, requiredCapability, requireCompact)
 		if fresh == nil {
 			filterStats.exclude("ineligible")
+			continue
+		}
+		if !s.matchesLegacyOpenAITransport(ctx, fresh) {
+			filterStats.exclude("transport_incompatible")
 			continue
 		}
 		if needsUpstreamCheck && s.isUpstreamModelRestrictedByChannel(ctx, *groupID, fresh, requestedModel, requireCompact) {
@@ -1311,7 +1334,7 @@ func (s *OpenAIGatewayService) selectAccountWithLoadAwareness(ctx context.Contex
 		slog.Warn("channel pricing restriction blocked request",
 			"group_id", derefGroupID(groupID),
 			"model", requestedModel)
-		return nil, fmt.Errorf("%w supporting model: %s (channel pricing restriction)", ErrNoAvailableAccounts, requestedModel)
+		return nil, newChannelModelRestrictedError(requestedModel)
 	}
 
 	cfg := s.schedulingConfig()
@@ -1389,11 +1412,11 @@ func (s *OpenAIGatewayService) selectAccountWithLoadAwareness(ctx context.Contex
 					_ = s.deleteStickySessionAccountID(ctx, groupID, sessionHash)
 				} else if !parentHealthyForShadow(account, s.parentAccountLookup(ctx)) {
 					_ = s.deleteStickySessionAccountID(ctx, groupID, sessionHash)
-				} else if s.openAIConverterStickyHasNativeReplacement(ctx, account, OpenAIAccountScheduleRequest{
+				} else if !s.matchesLegacyOpenAITransport(ctx, account) || s.openAIConverterStickyHasNativeReplacement(ctx, account, OpenAIAccountScheduleRequest{
 					GroupID: groupID, Platform: platform, RequestedModel: requestedModel,
 					ExcludedIDs: excludedIDs, RequireCompact: requireCompact, RequiredCapability: requiredCapability,
 				}) {
-					// An eligible native replacement may supersede an ordinary converter sticky.
+					// Keep the current binding while probing for a compatible replacement.
 				} else {
 					result, err := s.tryAcquireAccountSlot(ctx, accountID, account.Concurrency)
 					if err == nil && result != nil && result.Acquired {
@@ -1493,6 +1516,10 @@ func (s *OpenAIGatewayService) selectAccountWithLoadAwareness(ctx context.Contex
 			filterStats.exclude("channel_upstream_restricted")
 			continue
 		}
+		if !s.matchesLegacyOpenAITransport(ctx, acc) {
+			filterStats.exclude("transport_incompatible")
+			continue
+		}
 		baseCandidateCount++
 		candidates = append(candidates, acc)
 	}
@@ -1503,7 +1530,7 @@ func (s *OpenAIGatewayService) selectAccountWithLoadAwareness(ctx context.Contex
 		} else if handled {
 			for i := range overdraft {
 				acc := &overdraft[i]
-				if isExcluded(acc.ID) ||
+				if isExcluded(acc.ID) || !s.matchesLegacyOpenAITransport(ctx, acc) ||
 					!isOpenAICompatibleAccountEligibleForRequest(ctx, acc, platform, requestedModel, requireCompact, requiredCapability) ||
 					!parentHealthyForShadow(acc, parentLookupL2) ||
 					s.isOpenAIAccountRequestRuntimeBlocked(acc, requestedModel, requireCompact) ||
@@ -1516,6 +1543,9 @@ func (s *OpenAIGatewayService) selectAccountWithLoadAwareness(ctx context.Contex
 		}
 	}
 	if len(candidates) == 0 {
+		if filterStats.reasons["channel_upstream_restricted"] > 0 && s.allOpenAIModelRoutesRestricted(ctx, groupID, platform, requestedModel, requireCompact) {
+			return nil, newChannelModelRestrictedError(requestedModel)
+		}
 		return nil, noAvailableOpenAISelectionError(requestedModel, false, filterStats.summary(""))
 	}
 	rateOrder := openAILegacyUpstreamRateOrder{}
@@ -1605,7 +1635,7 @@ func (s *OpenAIGatewayService) selectAccountWithLoadAwareness(ctx context.Contex
 				continue
 			}
 			fresh = s.recheckSelectedOpenAIAccountFromDB(ctx, fresh, groupID, platform, requestedModel, requireCompact, requiredCapability)
-			if fresh == nil {
+			if fresh == nil || !s.matchesLegacyOpenAITransport(ctx, fresh) {
 				continue
 			}
 			if needsUpstreamCheck && s.isUpstreamModelRestrictedByChannel(ctx, *groupID, fresh, requestedModel, requireCompact) {
@@ -1647,7 +1677,7 @@ func (s *OpenAIGatewayService) selectAccountWithLoadAwareness(ctx context.Contex
 				continue
 			}
 			fresh = s.recheckSelectedOpenAIAccountFromDB(ctx, fresh, groupID, platform, requestedModel, requireCompact, requiredCapability)
-			if fresh == nil {
+			if fresh == nil || !s.matchesLegacyOpenAITransport(ctx, fresh) {
 				continue
 			}
 			if needsUpstreamCheck && s.isUpstreamModelRestrictedByChannel(ctx, *groupID, fresh, requestedModel, requireCompact) {
@@ -1700,7 +1730,7 @@ func (s *OpenAIGatewayService) selectAccountWithLoadAwareness(ctx context.Contex
 			continue
 		}
 		fresh = s.recheckSelectedOpenAIAccountFromDB(ctx, fresh, groupID, platform, requestedModel, requireCompact, requiredCapability)
-		if fresh == nil {
+		if fresh == nil || !s.matchesLegacyOpenAITransport(ctx, fresh) {
 			continue
 		}
 		if needsUpstreamCheck && s.isUpstreamModelRestrictedByChannel(ctx, *groupID, fresh, requestedModel, requireCompact) {
@@ -2178,4 +2208,33 @@ func (s *OpenAIGatewayService) schedulingConfig() config.GatewaySchedulingConfig
 		LoadBatchEnabled:         true,
 		SlotCleanupInterval:      30 * time.Second,
 	}
+}
+
+// Consult persistent candidates only after selection failed. A capable peer
+// excluded by a temporary limit or profit gate must keep the retryable result.
+func (s *OpenAIGatewayService) allOpenAIModelRoutesRestricted(ctx context.Context, groupID *int64, platform, model string, compact bool) bool {
+	if s.accountRepo == nil || groupID == nil || schedulerSnapshotOnlyFromContext(ctx) || !s.needsUpstreamChannelRestrictionCheck(ctx, groupID) {
+		return false
+	}
+	queryID := groupID
+	simple := s.cfg != nil && s.cfg.RunMode == config.RunModeSimple
+	if simple {
+		queryID = nil
+	}
+	accounts, err := s.accountRepo.ListModelAvailabilityCandidates(ctx, queryID, []string{NormalizeOpenAICompatiblePlatform(platform)}, simple)
+	if err != nil {
+		return false
+	}
+	found := false
+	for i := range accounts {
+		acc := &accounts[i]
+		if acc.Status != StatusActive || !acc.Schedulable || !acc.IsModelSupported(model) {
+			continue
+		}
+		if !s.isUpstreamModelRestrictedByChannel(ctx, *groupID, acc, model, compact) {
+			return false
+		}
+		found = true
+	}
+	return found
 }

@@ -470,3 +470,24 @@ export function formatRelativeWithDateTime(date: string | Date | null | undefine
 
   return `${relativeTime} · ${dateTime}`
 }
+
+// Split the already localized value without changing the selected timezone.
+export function splitFormattedDateTime(formatted: string | null | undefined): { date: string; time: string } {
+  const trimmed = (formatted || '').trim()
+  if (!trimmed || trimmed === '-' || trimmed === '—') {
+    return { date: trimmed || '—', time: '' }
+  }
+  const commaIdx = trimmed.indexOf(', ')
+  if (commaIdx !== -1) {
+    return {
+      date: trimmed.slice(0, commaIdx),
+      time: trimmed.slice(commaIdx + 2).trim(),
+    }
+  }
+  const spaceIdx = trimmed.indexOf(' ')
+  if (spaceIdx === -1) return { date: trimmed, time: '' }
+  return {
+    date: trimmed.slice(0, spaceIdx),
+    time: trimmed.slice(spaceIdx + 1).trim(),
+  }
+}

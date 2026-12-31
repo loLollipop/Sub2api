@@ -1,6 +1,6 @@
 <template>
   <AppLayout>
-    <TablePageLayout>
+    <TablePageLayout class="admin-redeem-workbench">
       <template #header><PageHeader :title="t('admin.redeem.title')" :count="pagination.total" /></template>
       <template #filters>
         <div class="flex flex-wrap items-center gap-3">
@@ -92,11 +92,11 @@
 
           <template #cell-code="{ value }">
             <div class="flex items-center space-x-2">
-              <code class="font-mono text-sm text-gray-900 dark:text-gray-100">{{ value }}</code>
+              <code :title="value" class="redeem-code min-w-0 font-mono text-xs text-gray-900 [overflow-wrap:anywhere] dark:text-gray-100 md:truncate">{{ value }}</code>
               <button
                 @click="copyToClipboard(value)"
                 :class="[
-                  'flex items-center transition-colors',
+                  'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors',
                   copiedCode === value
                     ? 'text-green-500'
                     : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
@@ -153,15 +153,14 @@
           </template>
 
           <template #cell-used_by="{ value, row }">
-            <span class="text-sm text-gray-500 dark:text-dark-400">
+            <span :title="row.user?.email" class="table-identity block text-sm text-gray-500 [overflow-wrap:anywhere] dark:text-dark-400 md:truncate">
               {{ row.user?.email || (value ? t('admin.redeem.userPrefix', { id: value }) : '-') }}
             </span>
           </template>
 
           <template #cell-used_at="{ value }">
-            <span class="text-sm text-gray-500 dark:text-dark-400">{{
-              value ? formatDateTime(value) : '-'
-            }}</span>
+            <TableTimestamp v-if="value" :formatted="formatDateTime(value)" class="text-gray-500 dark:text-dark-400" />
+            <span v-else>—</span>
           </template>
 
           <template #cell-expires_at="{ value, row }">
@@ -173,7 +172,8 @@
                   : 'text-gray-500 dark:text-dark-400'
               ]"
             >
-              {{ value ? formatDateTime(value) : t('admin.redeem.neverExpires') }}
+              <TableTimestamp v-if="value" :formatted="formatDateTime(value)" />
+              <template v-else>{{ t('admin.redeem.neverExpires') }}</template>
             </span>
           </template>
 
@@ -584,6 +584,7 @@ import TablePageLayout from '@/components/layout/TablePageLayout.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import HeaderActions from '@/components/layout/HeaderActions.vue'
 import DataTable from '@/components/common/DataTable.vue'
+import TableTimestamp from '@/components/common/TableTimestamp.vue'
 import Pagination from '@/components/common/Pagination.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import BaseDialog from '@/components/common/BaseDialog.vue'

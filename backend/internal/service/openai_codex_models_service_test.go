@@ -204,6 +204,7 @@ func requireCompleteConfiguredCodexModel(t *testing.T, model map[string]any, slu
 	require.Equal(t, "list", model["visibility"])
 	require.Equal(t, true, model["supported_in_api"])
 	require.NotNil(t, model["priority"])
+	require.NotEmpty(t, model["base_instructions"])
 	require.Equal(t, []any{}, model["additional_speed_tiers"])
 	require.IsType(t, []any{}, model["service_tiers"])
 	require.Contains(t, model, "default_service_tier")
@@ -412,6 +413,34 @@ func TestNewConfiguredCodexModelDescriptorUsesProviderMetadataAndSafeFallback(t 
 	require.NotEmpty(t, custom.ModelMessages.InstructionsTemplate)
 	require.Equal(t, "auto", custom.DefaultReasoningSummary)
 	require.Equal(t, configuredCodexTruncationPolicy{Mode: "bytes", Limit: 10_000}, custom.TruncationPolicy)
+}
+
+func TestBuildCodexModelsManifestIncludesBaseInstructions(t *testing.T) {
+	// In this fork custom models can share GPT-5.5's fallback. Include a
+	// model with its own template to catch a global constant fallback.
+	ids := []string{"custom-model", "gpt-5.5", "gpt-6-astra", "gpt-6.2-astra"}
+	body, err := BuildCodexModelsManifest(ids)
+	require.NoError(t, err)
+	models := decodeCodexManifestModels(t, body)
+	require.Len(t, models, len(ids))
+	for i, model := range models[:3] {
+		require.Equal(t, ids[i], model["slug"])
+		require.Equal(t, openai.CodexBaseInstructionsForModel(ids[i]), model["base_instructions"])
+		messages, ok := model["model_messages"].(map[string]any)
+		require.True(t, ok)
+		require.NotEmpty(t, model["base_instructions"])
+		require.NotEmpty(t, messages["instructions_template"])
+		require.Equal(t, messages["instructions_template"], model["base_instructions"])
+	}
+	require.NotEqual(t, models[1]["base_instructions"], models[2]["base_instructions"])
+
+	var official struct {
+		BaseInstructions string `json:"base_instructions"`
+	}
+	require.NoError(t, json.Unmarshal(openai.CodexGPT62AstraMetadata, &official))
+	require.NotEmpty(t, official.BaseInstructions)
+	require.Equal(t, ids[3], models[3]["slug"])
+	require.Equal(t, official.BaseInstructions, models[3]["base_instructions"])
 }
 
 func TestBuildCodexModelsManifestUsesGPT6AstraInstructions(t *testing.T) {
@@ -2049,7 +2078,7 @@ func TestCompleteAPIKeyCodexModelsManifestForClientPreservesProviderMetadata(t *
 
 	svc := &OpenAIGatewayService{}
 	manifest := &OpenAIModelsResponse{
-		Body: []byte(`{"models":[{"slug":"grok-4.6","description":"Provider supplied","service_tiers":[{"id":"provider-priority","name":"Provider Fast","description":"Provider supplied tier."}],"model_messages":{"auto_review":{"enabled":true}},"truncation_policy":{"mode":"tokens"},"unknown":{"kept":true}}],"metadata":{"source":"upstream"}}`),
+		Body: []byte(`{"models":[{"slug":"grok-4.6","base_instructions":"Provider instructions","description":"Provider supplied","service_tiers":[{"id":"provider-priority","name":"Provider Fast","description":"Provider supplied tier."}],"model_messages":{"auto_review":{"enabled":true}},"truncation_policy":{"mode":"tokens"},"unknown":{"kept":true}}],"metadata":{"source":"upstream"}}`),
 	}
 	account := newCodexModelsAPIKeyTestAccount("https://upstream.example/v1")
 
@@ -2057,6 +2086,7 @@ func TestCompleteAPIKeyCodexModelsManifestForClientPreservesProviderMetadata(t *
 	models := decodeCodexManifestModels(t, manifest.Body)
 	require.Len(t, models, 1)
 	requireCompleteConfiguredCodexModel(t, models[0], "grok-4.6")
+	require.Equal(t, "Provider instructions", models[0]["base_instructions"])
 	require.Equal(t, "Provider supplied", models[0]["description"])
 	require.Equal(t, map[string]any{"kept": true}, models[0]["unknown"])
 	require.Equal(t, []any{

@@ -614,3 +614,177 @@ body:has(.console-signal) > .select-dropdown-portal {
   }
 
 }
+
+/* Only data workspaces opt into full width. Keep the existing reading
+   measure for forms, dashboards and content pages. */
+@media (min-width: 768px) {
+  .console-signal .signal-main:has(> .table-page-layout:not(.mobile-mode)) {
+    max-width: none;
+  }
+
+  .console-signal .signal-main :is(.admin-users-workbench, .groups-workspace, .admin-subscriptions-workbench, .admin-redeem-workbench, .signal-keys, .accounts-workspace) {
+    --cell-gutter: clamp(6px, 0.5vw, 10px);
+    --cell-height-pad: clamp(8px, 0.62vw, 12px);
+  }
+
+  /* Let optional columns scroll inside the table. Never squeeze action
+     buttons, or change the measured offsets of pinned checkboxes. */
+  .console-signal .signal-main :is(.admin-users-workbench, .groups-workspace, .admin-subscriptions-workbench, .admin-redeem-workbench, .signal-keys, .accounts-workspace) .table-wrapper :is(thead, tbody) > tr > [data-column]:not(.sticky-select-col) {
+    padding-inline: var(--cell-gutter);
+  }
+
+  .console-signal .signal-main :is(.admin-users-workbench, .groups-workspace, .admin-subscriptions-workbench, .admin-redeem-workbench, .signal-keys, .accounts-workspace) .table-wrapper thead > tr > th[data-column] {
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: normal;
+    padding-block: 10px;
+    white-space: nowrap;
+  }
+
+  .console-signal .signal-main :is(.admin-users-workbench, .groups-workspace, .admin-subscriptions-workbench, .admin-redeem-workbench, .signal-keys, .accounts-workspace) .table-wrapper tbody > tr > td[data-column] {
+    padding-block: var(--cell-height-pad);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .table-page-layout .table-identity { max-width: clamp(11rem, 14.5vw, 18rem); }
+  .admin-users-workbench .table-alias { max-width: clamp(6.25rem, 8vw, 12rem); }
+  .groups-workspace .table-identity { max-width: clamp(8.25rem, 11vw, 16rem); }
+  .groups-workspace .group-quota-lines { max-width: clamp(9.75rem, 12.5vw, 16rem); white-space: normal; }
+  .admin-redeem-workbench .redeem-code { max-width: clamp(9rem, 12vw, 17rem); }
+  .admin-subscriptions-workbench .subscription-group { max-width: clamp(9rem, 12vw, 15rem); }
+  .admin-subscriptions-workbench .subscription-windows { width: clamp(15rem, 19vw, 21rem); }
+  .admin-subscriptions-workbench .subscription-windows .reset-info { white-space: normal; }
+  .signal-keys .table-identity { max-width: clamp(6rem, 8.5vw, 12rem); }
+  .signal-keys .key-group-badge { min-width: 0; max-width: clamp(9rem, 11.5vw, 16rem); }
+  .signal-keys .key-group-badge > span:not(.truncate) { flex-shrink: 0; }
+  .signal-keys .key-spend { min-width: 7.15rem; }
+  .signal-keys .key-mask-row .code { padding: 3px 5px; font-size: 11.5px; }
+  .signal-keys .key-mask-row button { padding: 5px; }
+  .signal-keys [data-testid="quick-connect"] { padding-inline: 6px; gap: 4px; }
+}
+
+.table-wrapper th[tabindex="0"]:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: -3px;
+}
+
+@media (max-width: 767px) {
+  .table-page-layout .data-table-mobile [data-field] > div {
+    overflow-wrap: anywhere;
+  }
+  .table-page-layout .data-table-mobile [data-field] > span {
+    flex-shrink: 0;
+    max-width: 40%;
+    overflow-wrap: anywhere;
+  }
+  .admin-subscriptions-workbench .data-table-mobile [data-field="usage"] {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .admin-subscriptions-workbench .data-table-mobile [data-field="usage"] > div {
+    width: 100%;
+    text-align: left;
+  }
+  .signal-keys .key-group-badge {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  .signal-keys .key-group-badge .truncate {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .signal-keys .data-table-mobile [data-testid="quick-connect"],
+  .signal-keys .key-mask-row button,
+  .admin-redeem-workbench .data-table-mobile [data-field="code"] button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* Account rows have both balance and rate columns. Let the contents wrap
+   before expanding the scroll area. Never truncate amounts or countdowns. */
+@media (min-width: 768px) {
+  .accounts-workspace .table-wrapper .account-state {
+    max-width: 5.25rem;
+  }
+  .accounts-workspace .table-wrapper .account-state > .flex-col > span:not(.badge) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .accounts-workspace .table-wrapper td:is([data-column="custom_usage"], [data-column="upstream_billing_rate"]) {
+    white-space: normal;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1839px) {
+  .console-signal .signal-main .signal-keys .table-wrapper { --cell-gutter: 5px; }
+  .console-signal .signal-main .accounts-workspace .table-wrapper { --cell-gutter: 4px; }
+
+  .accounts-workspace .table-wrapper .account-row-identity {
+    max-width: clamp(7rem, 8vw - 4px, 9rem);
+  }
+  .accounts-workspace .table-wrapper .account-row-identity a { max-width: 100%; }
+  .accounts-workspace .table-wrapper [data-column="groups"] > div {
+    min-width: 6rem;
+    max-width: clamp(6.5rem, 10vw - 40px, 9rem);
+  }
+  .accounts-workspace .table-wrapper .account-platform > div {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .accounts-workspace .table-wrapper .account-platform > div > span {
+    padding: 2px 4px;
+  }
+  .accounts-workspace .table-wrapper .account-state { max-width: 4.5rem; }
+  .accounts-workspace .table-wrapper [data-column="usage"] > div {
+    max-width: clamp(9rem, 12vw - 29px, 12rem);
+    white-space: normal;
+  }
+  .accounts-workspace .table-wrapper .account-window > .flex,
+  .accounts-workspace .table-wrapper .account-window > .flex > .flex {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .accounts-workspace .table-wrapper .account-window .rounded-full.w-8 {
+    width: 1.5rem;
+  }
+  .accounts-workspace .table-wrapper [data-column="custom_usage"] > div {
+    max-width: clamp(5.5rem, 10vw - 56px, 8rem);
+  }
+  .accounts-workspace .table-wrapper [data-column="custom_usage"] [aria-live] > div:has(time),
+  .accounts-workspace .table-wrapper [data-column="custom_usage"] [data-testid="custom-usage-remaining"] {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .accounts-workspace .table-wrapper [data-column="upstream_billing_rate"] > div {
+    max-width: clamp(4.5rem, 10vw - 72px, 8rem);
+    white-space: normal;
+  }
+  .accounts-workspace .table-wrapper td[data-column="upstream_billing_rate"] > div {
+    flex-wrap: wrap;
+  }
+  .accounts-workspace .table-wrapper th[data-column="upstream_billing_rate"] > div {
+    flex-wrap: nowrap;
+    line-height: 1.25;
+  }
+}
+
+@media (min-width: 1280px) and (max-width: 1439px) {
+  .console-signal .signal-main :is(.admin-users-workbench, .groups-workspace, .signal-keys, .accounts-workspace) .table-scroll-container {
+    /* Keep the toolbar within the layout. Only the table borrows 12px on each side. */
+    margin-inline: -12px;
+    width: calc(100% + 24px);
+    max-width: none;
+  }
+  .console-signal .signal-main :is(.admin-users-workbench, .groups-workspace, .signal-keys) .table-wrapper {
+    --cell-gutter: 5px;
+  }
+  .signal-keys .key-group-badge { max-width: 8.25rem; }
+  .accounts-workspace .table-wrapper .account-row-identity { max-width: 6.5rem; }
+  .accounts-workspace .table-wrapper [data-column="groups"] > div { max-width: 6rem; }
+  .accounts-workspace .table-wrapper th:is([data-column="status"], [data-column="schedulable"], [data-column="priority"]) > div {
+    flex-direction: column;
+    gap: 1px;
+    align-items: start;
+  }
+}

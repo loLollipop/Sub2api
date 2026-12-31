@@ -3925,3 +3925,34 @@ func TestOpenAIGatewayService_SelectAccountWithScheduler_SubscriptionPriorityWai
 	require.Equal(t, int64(38011), selection.WaitPlan.AccountID)
 	require.Equal(t, openAIAccountScheduleLayerLoadBalance, decision.Layer)
 }
+
+func TestOpenAISchedulerWSProbePreservesHTTPBinding(t *testing.T) {
+	for _, advanced := range []string{"false", "true"} {
+		t.Run("advanced="+advanced, func(t *testing.T) {
+			resetOpenAIAdvancedSchedulerSettingCacheForTest()
+			defer resetOpenAIAdvancedSchedulerSettingCacheForTest()
+			ctx := context.Background()
+			groupID := int64(1011)
+			const session = "ws_probe"
+			cache := &schedulerTestGatewayCache{sessionBindings: map[string]int64{"openai:" + session: 2201}}
+			accounts := []Account{{ID: 2201, Platform: PlatformOpenAI, Type: AccountTypeAPIKey, Status: StatusActive, Schedulable: true, Concurrency: 1, GroupIDs: []int64{groupID}}}
+			cfg := newSchedulerTestOpenAIWSV2Config()
+			s := &OpenAIGatewayService{
+				accountRepo: schedulerTestOpenAIAccountRepo{accounts: accounts}, cache: cache, cfg: cfg,
+				rateLimitService:   newOpenAIAdvancedSchedulerRateLimitService(advanced),
+				concurrencyService: NewConcurrencyService(schedulerTestConcurrencyCache{loadMap: map[int64]*AccountLoadInfo{2201: {AccountID: 2201}}}),
+			}
+			sel, _, err := s.SelectAccountWithScheduler(ctx, &groupID, "", session, "gpt-5.1", nil, OpenAIUpstreamTransportResponsesWebsocketV2Ingress, false)
+			require.Error(t, err)
+			require.Nil(t, sel)
+			require.Equal(t, int64(2201), cache.sessionBindings["openai:"+session])
+			sel, _, err = s.SelectAccountWithScheduler(ctx, &groupID, "", session, "gpt-5.1", nil, OpenAIUpstreamTransportHTTPSSE, false)
+			require.NoError(t, err)
+			require.NotNil(t, sel)
+			if sel.ReleaseFunc != nil {
+				defer sel.ReleaseFunc()
+			}
+			require.Equal(t, int64(2201), sel.Account.ID)
+		})
+	}
+}

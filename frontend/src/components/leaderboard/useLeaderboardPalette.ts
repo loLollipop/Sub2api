@@ -12,7 +12,7 @@ export function useLeaderboardPalette() {
       gemini: colors.orange,
       grok: colors.series[11],
       deepseek: colors.cyan,
-      qwen: colors.series[7],
+      qwen: colors.indigo,
       kimi: colors.green,
       zhipu: colors.series[5],
       minimax: colors.series[10],

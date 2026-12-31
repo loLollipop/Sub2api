@@ -152,7 +152,7 @@
           @sort="handleSort"
         >
           <template #cell-name="{ value }">
-            <span class="font-medium text-gray-900 [overflow-wrap:anywhere] dark:text-white">{{
+            <span :title="value" class="table-identity block font-medium text-gray-900 [overflow-wrap:anywhere] dark:text-white md:truncate">{{
               value
             }}</span>
           </template>
@@ -219,7 +219,7 @@
                     row.weekly_limit_usd != null ||
                     row.monthly_limit_usd != null
                   "
-                  class="flex flex-wrap items-center gap-x-1 gap-y-0.5"
+                  class="group-quota-lines flex flex-wrap items-center gap-x-1 gap-y-0.5"
                 >
                   <span v-if="row.daily_limit_usd != null" class="whitespace-nowrap">
                     <span
@@ -301,45 +301,15 @@
           </template>
 
           <template #cell-account_count="{ row }">
-            <div class="space-y-0.5 whitespace-nowrap text-xs tabular-nums">
-              <div>
-                <span class="text-gray-500 dark:text-gray-400">{{
-                  t("admin.groups.accountsAvailable")
-                }}</span>
-                <span
-                  class="ml-1 font-medium text-emerald-600 dark:text-emerald-400"
-                  >{{ row.active_account_count || 0 }}</span
-                >
-                <span
-                  class="ml-0.5 text-gray-500 dark:text-gray-400"
-                  >{{ t("admin.groups.accountsUnit") }}</span
-                >
+            <div class="text-xs leading-5 tabular-nums">
+              <div :title="groupAccountCountLabel(row)" :aria-label="groupAccountCountLabel(row)">
+                <span class="mr-1 text-gray-500 dark:text-gray-400">{{ t("admin.groups.accountsAvailable") }}</span>
+                <span class="font-semibold text-emerald-600 dark:text-emerald-400">{{ row.active_account_count || 0 }}</span>
+                <span class="text-gray-400"> / </span>
+                <span>{{ row.account_count || 0 }}</span>
               </div>
-              <div v-if="row.rate_limited_account_count">
-                <span class="text-gray-500 dark:text-gray-400">{{
-                  t("admin.groups.accountsRateLimited")
-                }}</span>
-                <span
-                  class="ml-1 font-medium text-amber-600 dark:text-amber-400"
-                  >{{ row.rate_limited_account_count }}</span
-                >
-                <span
-                  class="ml-0.5 text-gray-500 dark:text-gray-400"
-                  >{{ t("admin.groups.accountsUnit") }}</span
-                >
-              </div>
-              <div>
-                <span class="text-gray-500 dark:text-gray-400">{{
-                  t("admin.groups.accountsTotal")
-                }}</span>
-                <span
-                  class="ml-1 font-medium text-gray-700 dark:text-gray-300"
-                  >{{ row.account_count || 0 }}</span
-                >
-                <span
-                  class="ml-0.5 text-gray-500 dark:text-gray-400"
-                  >{{ t("admin.groups.accountsUnit") }}</span
-                >
+              <div v-if="row.rate_limited_account_count" class="text-amber-700 dark:text-amber-400">
+                {{ t("admin.groups.accountsRateLimited") }} {{ row.rate_limited_account_count }}
               </div>
             </div>
           </template>
@@ -4585,6 +4555,9 @@ const onboardingStore = useOnboardingStore();
 
 const ALWAYS_VISIBLE_COLUMNS = new Set(["name", "actions"]);
 // Default hidden columns (hidden on first load / after schema bumps).
+const groupAccountCountLabel = (row: AdminGroup) =>
+  [t("admin.groups.accountsAvailable"), row.active_account_count || 0, "/", t("admin.groups.accountsTotal"), row.account_count || 0].join(" ");
+
 const DEFAULT_HIDDEN_COLUMNS = ["id"];
 const HIDDEN_COLUMNS_KEY = "group-hidden-columns";
 // Bump when adding new default-hidden columns so existing admins pick them up once.

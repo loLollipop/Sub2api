@@ -19,7 +19,7 @@ import type { ChartState } from '../types'
 import { formatHistoryLabel, sumNumbers } from '../utils/opsFormatters'
 import HelpTooltip from '@/components/common/HelpTooltip.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
-import { useChartPalette } from '@/composables/useChartPalette'
+import { compactTimeTicks, useChartPalette } from '@/composables/useChartPalette'
 
 ChartJS.register(Title, Tooltip, Legend, LineElement, LinearScale, PointElement, CategoryScale, Filler)
 
@@ -39,8 +39,8 @@ const { t } = useI18n()
 const palette = useChartPalette()
 const colors = computed(() => ({
   ...palette.value,
-  red: '#ef4444',
-  redAlpha: '#ef444420',
+  red: palette.value.danger,
+  redAlpha: palette.value.danger + '20',
   purpleAlpha: `${palette.value.purple}20`
 }))
 
@@ -115,7 +115,7 @@ const options = computed(() => {
       legend: {
         position: 'top' as const,
         align: 'end' as const,
-        labels: { color: c.text, usePointStyle: true, boxWidth: 6, font: { size: 10 } }
+        labels: { color: c.text, usePointStyle: true, boxWidth: 7, boxHeight: 7, font: { size: 11 } }
       },
       tooltip: {
         ...c.tooltip,
@@ -130,9 +130,7 @@ const options = computed(() => {
         ticks: {
           color: c.text,
           font: { size: 10 },
-          maxTicksLimit: 8,
-          autoSkip: true,
-          autoSkipPadding: 10
+          ...compactTimeTicks(chartData.value?.labels ?? [])
         }
       },
       y: {
